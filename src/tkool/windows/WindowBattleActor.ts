@@ -1,35 +1,52 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { $gameParty } from "../managers/globals";
+import { $gameTemp } from "../managers/globals";
 import { Window_BattleStatus } from "./WindowBattleStatus";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_BattleActor extends Window_BattleStatus {
-	constructor(x: number, y: number) {
-		super(x, y);
+	[key: string]: any;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(x: number, y: number) {
-		super.initialize();
-		this.x = x;
-		this.y = y;
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_BattleStatus.prototype.initialize.call(this, rect);
 		this.openness = 255;
 		this.hide();
 	}
 
-	show() {
-		this.select(0);
-		super.show();
+	show(..._args: any[]): any {
+		this.forceSelect(0);
+		$gameTemp.clearTouchState();
+		Window_BattleStatus.prototype.show.call(this);
 	}
 
-	hide() {
-		super.hide();
+	hide(..._args: any[]): any {
+		Window_BattleStatus.prototype.hide.call(this);
 		$gameParty.select(null);
 	}
 
-	select(index: number) {
-		super.select(index);
-		$gameParty.select(this.actor());
+	select(index?: any, ..._args: any[]): any {
+		Window_BattleStatus.prototype.select.call(this, index);
+		$gameParty.select(this.actor(index));
 	}
 
-	actor() {
-		return $gameParty.members()[this.index()];
+	processTouch(..._args: any[]): any {
+		Window_BattleStatus.prototype.processTouch.call(this);
+		if (this.isOpenAndActive()) {
+			const target: any = $gameTemp.touchTarget();
+			if (target) {
+				const members: any = $gameParty.battleMembers();
+				if (members.includes(target)) {
+					this.select(members.indexOf(target));
+					if ($gameTemp.touchState() === "click") {
+						this.processOk();
+					}
+				}
+				$gameTemp.clearTouchState();
+			}
+		}
 	}
 }

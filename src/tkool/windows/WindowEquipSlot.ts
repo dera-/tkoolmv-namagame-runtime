@@ -1,81 +1,94 @@
-import { $dataSystem } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { ColorManager } from "../managers/ColorManager";
 import type { Game_Actor } from "../objects/GameActor";
 import type { Window_EquipItem } from "./WindowEquipItem";
 import type { Window_EquipStatus } from "./WindowEquipStatus";
-import { Window_Selectable } from "./WindowSelectable";
+import { Window_StatusBase } from "./WindowStatusBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Window_EquipSlot extends Window_Selectable {
+export class Window_EquipSlot extends Window_StatusBase {
+	[key: string]: any;
+
 	_actor: Game_Actor;
+
 	_itemWindow: Window_EquipItem;
+
 	_statusWindow: Window_EquipStatus;
 
-	constructor(x: number, y: number, width: number, height: number) {
-		super(x, y, width, height);
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(x: number, y: number, width: number, height: number): void {
-		super.initialize(x, y, width, height);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_StatusBase.prototype.initialize.call(this, rect);
 		this._actor = null;
 		this.refresh();
 	}
 
-	setActor(actor: Game_Actor): void {
+	setActor(actor?: any, ..._args: any[]): any {
 		if (this._actor !== actor) {
 			this._actor = actor;
 			this.refresh();
 		}
 	}
 
-	update(): void {
-		super.update();
+	update(..._args: any[]): any {
+		Window_StatusBase.prototype.update.call(this);
 		if (this._itemWindow) {
 			this._itemWindow.setSlotId(this.index());
 		}
 	}
 
-	maxItems(): number {
+	maxItems(..._args: any[]): any {
 		return this._actor ? this._actor.equipSlots().length : 0;
 	}
 
-	item(): any {
-		return this._actor ? this._actor.equips()[this.index()] : null;
+	item(..._args: any[]): any {
+		return this.itemAt(this.index());
 	}
 
-	drawItem(index: number): void {
+	itemAt(index?: any, ..._args: any[]): any {
+		return this._actor ? this._actor.equips()[index] : null;
+	}
+
+	drawItem(index?: any, ..._args: any[]): any {
 		if (this._actor) {
-			const rect = this.itemRectForText(index);
-			this.changeTextColor(this.systemColor());
+			const slotName: any = this.actorSlotName(this._actor, index);
+			const item: any = this.itemAt(index);
+			const slotNameWidth: any = this.slotNameWidth();
+			const rect: any = this.itemLineRect(index);
+			const itemWidth: any = rect.width - slotNameWidth;
+			this.changeTextColor(ColorManager.systemColor());
 			this.changePaintOpacity(this.isEnabled(index));
-			this.drawText(this.slotName(index), rect.x, rect.y, 138, this.lineHeight());
-			this.drawItemName(this._actor.equips()[index], rect.x + 138, rect.y);
+			this.drawText(slotName, rect.x, rect.y, slotNameWidth, rect.height);
+			this.drawItemName(item, rect.x + slotNameWidth, rect.y, itemWidth);
 			this.changePaintOpacity(true);
 		}
 	}
 
-	slotName(index: number): string {
-		const slots = this._actor.equipSlots();
-		return this._actor ? $dataSystem.equipTypes[slots[index]] : "";
+	slotNameWidth(..._args: any[]): any {
+		return 138;
 	}
 
-	isEnabled(index: number): boolean {
+	isEnabled(index?: any, ..._args: any[]): any {
 		return this._actor ? this._actor.isEquipChangeOk(index) : false;
 	}
 
-	isCurrentItemEnabled(): boolean {
+	isCurrentItemEnabled(..._args: any[]): any {
 		return this.isEnabled(this.index());
 	}
 
-	setStatusWindow(statusWindow: Window_EquipStatus): void {
+	setStatusWindow(statusWindow?: any, ..._args: any[]): any {
 		this._statusWindow = statusWindow;
 		this.callUpdateHelp();
 	}
 
-	setItemWindow(itemWindow: Window_EquipItem): void {
+	setItemWindow(itemWindow?: any, ..._args: any[]): any {
 		this._itemWindow = itemWindow;
 	}
 
-	updateHelp(): void {
-		super.updateHelp();
+	updateHelp(..._args: any[]): any {
+		Window_StatusBase.prototype.updateHelp.call(this);
 		this.setHelpWindowItem(this.item());
 		if (this._statusWindow) {
 			this._statusWindow.setTempActor(null);

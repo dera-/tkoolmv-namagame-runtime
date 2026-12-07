@@ -1,47 +1,91 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Utils } from "../core/Utils";
 import { DataManager } from "../managers/DataManager";
 import { $dataStates, $gameParty, $dataSkills } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_BattlerBase {
 	static TRAIT_ELEMENT_RATE: number = 11;
+
 	static TRAIT_DEBUFF_RATE: number = 12;
+
 	static TRAIT_STATE_RATE: number = 13;
+
 	static TRAIT_STATE_RESIST: number = 14;
+
 	static TRAIT_PARAM: number = 21;
+
 	static TRAIT_XPARAM: number = 22;
+
 	static TRAIT_SPARAM: number = 23;
+
 	static TRAIT_ATTACK_ELEMENT: number = 31;
+
 	static TRAIT_ATTACK_STATE: number = 32;
+
 	static TRAIT_ATTACK_SPEED: number = 33;
+
 	static TRAIT_ATTACK_TIMES: number = 34;
+
 	static TRAIT_STYPE_ADD: number = 41;
+
 	static TRAIT_STYPE_SEAL: number = 42;
+
 	static TRAIT_SKILL_ADD: number = 43;
+
 	static TRAIT_SKILL_SEAL: number = 44;
+
 	static TRAIT_EQUIP_WTYPE: number = 51;
+
 	static TRAIT_EQUIP_ATYPE: number = 52;
+
 	static TRAIT_EQUIP_LOCK: number = 53;
+
 	static TRAIT_EQUIP_SEAL: number = 54;
+
 	static TRAIT_SLOT_TYPE: number = 55;
+
 	static TRAIT_ACTION_PLUS: number = 61;
+
 	static TRAIT_SPECIAL_FLAG: number = 62;
+
 	static TRAIT_COLLAPSE_TYPE: number = 63;
+
 	static TRAIT_PARTY_ABILITY: number = 64;
+
 	static FLAG_ID_AUTO_BATTLE: number = 0;
+
 	static FLAG_ID_GUARD: number = 1;
+
 	static FLAG_ID_SUBSTITUTE: number = 2;
+
 	static FLAG_ID_PRESERVE_TP: number = 3;
+
 	static ICON_BUFF_START: number = 32;
+
 	static ICON_DEBUFF_START: number = 48;
 
-	private _hp: number;
-	private _mp: number;
-	private _tp: number;
-	private _hidden: boolean;
-	private _paramPlus: number[];
-	private _states: any[];
-	private _stateTurns: any;
-	private _buffs: number[];
-	private _buffTurns: number[];
+	static TRAIT_ATTACK_SKILL: any;
+
+	[key: string]: any;
+
+	_hp: number;
+
+	_mp: number;
+
+	_tp: number;
+
+	_hidden: boolean;
+
+	_paramPlus: number[];
+
+	_states: any[];
+
+	_stateTurns: any;
+
+	_buffs: number[];
+
+	_buffTurns: number[];
 
 	constructor(...args: any[]) {
 		if (Object.getPrototypeOf(this) === Game_BattlerBase.prototype) {
@@ -52,102 +96,132 @@ export class Game_BattlerBase {
 	get hp() {
 		return this._hp;
 	}
+
 	get mp() {
 		return this._mp;
 	}
+
 	get tp() {
 		return this._tp;
 	}
+
 	get mhp() {
 		return this.param(0);
 	}
+
 	get mmp() {
 		return this.param(1);
 	}
+
 	get atk() {
 		return this.param(2);
 	}
+
 	get def() {
 		return this.param(3);
 	}
+
 	get mat() {
 		return this.param(4);
 	}
+
 	get mdf() {
 		return this.param(5);
 	}
+
 	get agi() {
 		return this.param(6);
 	}
+
 	get luk() {
 		return this.param(7);
 	}
+
 	get hit() {
 		return this.xparam(0);
 	}
+
 	get eva() {
 		return this.xparam(1);
 	}
+
 	get cri() {
 		return this.xparam(2);
 	}
+
 	get cev() {
 		return this.xparam(3);
 	}
+
 	get mev() {
 		return this.xparam(4);
 	}
+
 	get mrf() {
 		return this.xparam(5);
 	}
+
 	get cnt() {
 		return this.xparam(6);
 	}
+
 	get hrg() {
 		return this.xparam(7);
 	}
+
 	get mrg() {
 		return this.xparam(8);
 	}
+
 	get trg() {
 		return this.xparam(9);
 	}
+
 	get tgr() {
 		return this.sparam(0);
 	}
+
 	get grd() {
 		return this.sparam(1);
 	}
+
 	get rec() {
 		return this.sparam(2);
 	}
+
 	get pha() {
 		return this.sparam(3);
 	}
+
 	get mcr() {
 		return this.sparam(4);
 	}
+
 	get tcr() {
 		return this.sparam(5);
 	}
+
 	get pdr() {
 		return this.sparam(6);
 	}
+
 	get mdr() {
 		return this.sparam(7);
 	}
+
 	get fdr() {
 		return this.sparam(8);
 	}
+
 	get exr() {
 		return this.sparam(9);
 	}
 
-	initialize(..._args: any[]) {
+	initialize(..._args: any[]): any {
 		this.initMembers();
 	}
 
-	initMembers() {
+	initMembers(..._args: any[]): any {
 		this._hp = 1;
 		this._mp = 0;
 		this._tp = 0;
@@ -157,154 +231,143 @@ export class Game_BattlerBase {
 		this.clearBuffs();
 	}
 
-	clearParamPlus() {
+	clearParamPlus(..._args: any[]): any {
 		this._paramPlus = [0, 0, 0, 0, 0, 0, 0, 0];
 	}
 
-	clearStates() {
+	clearStates(..._args: any[]): any {
 		this._states = [];
 		this._stateTurns = {};
 	}
 
-	eraseState(stateId: number) {
-		const index = this._states.indexOf(stateId);
-		if (index >= 0) {
-			this._states.splice(index, 1);
-		}
+	eraseState(stateId?: any, ..._args: any[]): any {
+		Utils.remove(this._states, stateId);
 		delete this._stateTurns[stateId];
 	}
 
-	isStateAffected(stateId: number): boolean {
-		// return this._states.contains(stateId);
-		return this._states.indexOf(stateId) >= 0;
+	isStateAffected(stateId?: any, ..._args: any[]): any {
+		return this._states.includes(stateId);
 	}
 
-	isDeathStateAffected() {
+	isDeathStateAffected(..._args: any[]): any {
 		return this.isStateAffected(this.deathStateId());
 	}
 
-	deathStateId() {
+	deathStateId(..._args: any[]): any {
 		return 1;
 	}
 
-	resetStateCounts(stateId: number) {
-		const state = $dataStates[stateId];
-		const variance = 1 + Math.max(state.maxTurns - state.minTurns, 0);
-		this._stateTurns[stateId] = state.minTurns + Math.floor(variance * g.game.vars.random.generate());
+	resetStateCounts(stateId?: any, ..._args: any[]): any {
+		const state: any = $dataStates[stateId];
+		const variance: any = 1 + Math.max(state.maxTurns - state.minTurns, 0);
+		this._stateTurns[stateId] = state.minTurns + Utils.randomInt(variance);
 	}
 
-	isStateExpired(stateId: number) {
+	isStateExpired(stateId?: any, ..._args: any[]): any {
 		return this._stateTurns[stateId] === 0;
 	}
 
-	updateStateTurns() {
-		this._states.forEach((stateId: number) => {
+	updateStateTurns(..._args: any[]): any {
+		for (const stateId of this._states) {
 			if (this._stateTurns[stateId] > 0) {
 				this._stateTurns[stateId]--;
 			}
-		});
+		}
 	}
 
-	clearBuffs() {
+	clearBuffs(..._args: any[]): any {
 		this._buffs = [0, 0, 0, 0, 0, 0, 0, 0];
 		this._buffTurns = [0, 0, 0, 0, 0, 0, 0, 0];
 	}
 
-	eraseBuff(paramId: number) {
+	eraseBuff(paramId?: any, ..._args: any[]): any {
 		this._buffs[paramId] = 0;
 		this._buffTurns[paramId] = 0;
 	}
 
-	buffLength() {
+	buffLength(..._args: any[]): any {
 		return this._buffs.length;
 	}
 
-	buff(paramId: number) {
+	buff(paramId?: any, ..._args: any[]): any {
 		return this._buffs[paramId];
 	}
 
-	isBuffAffected(paramId: number) {
+	isBuffAffected(paramId?: any, ..._args: any[]): any {
 		return this._buffs[paramId] > 0;
 	}
 
-	isDebuffAffected(paramId: number) {
+	isDebuffAffected(paramId?: any, ..._args: any[]): any {
 		return this._buffs[paramId] < 0;
 	}
 
-	isBuffOrDebuffAffected(paramId: number) {
+	isBuffOrDebuffAffected(paramId?: any, ..._args: any[]): any {
 		return this._buffs[paramId] !== 0;
 	}
 
-	isMaxBuffAffected(paramId: number) {
+	isMaxBuffAffected(paramId?: any, ..._args: any[]): any {
 		return this._buffs[paramId] === 2;
 	}
 
-	isMaxDebuffAffected(paramId: number) {
+	isMaxDebuffAffected(paramId?: any, ..._args: any[]): any {
 		return this._buffs[paramId] === -2;
 	}
 
-	increaseBuff(paramId: number) {
+	increaseBuff(paramId?: any, ..._args: any[]): any {
 		if (!this.isMaxBuffAffected(paramId)) {
 			this._buffs[paramId]++;
 		}
 	}
 
-	decreaseBuff(paramId: number) {
+	decreaseBuff(paramId?: any, ..._args: any[]): any {
 		if (!this.isMaxDebuffAffected(paramId)) {
 			this._buffs[paramId]--;
 		}
 	}
 
-	overwriteBuffTurns(paramId: number, turns: number) {
+	overwriteBuffTurns(paramId?: any, turns?: any, ..._args: any[]): any {
 		if (this._buffTurns[paramId] < turns) {
 			this._buffTurns[paramId] = turns;
 		}
 	}
 
-	isBuffExpired(paramId: number) {
+	isBuffExpired(paramId?: any, ..._args: any[]): any {
 		return this._buffTurns[paramId] === 0;
 	}
 
-	updateBuffTurns() {
-		for (let i = 0; i < this._buffTurns.length; i++) {
+	updateBuffTurns(..._args: any[]): any {
+		for (let i: any = 0; i < this._buffTurns.length; i++) {
 			if (this._buffTurns[i] > 0) {
 				this._buffTurns[i]--;
 			}
 		}
 	}
 
-	die() {
+	die(..._args: any[]): any {
 		this._hp = 0;
 		this.clearStates();
 		this.clearBuffs();
 	}
 
-	revive() {
+	revive(..._args: any[]): any {
 		if (this._hp === 0) {
 			this._hp = 1;
 		}
 	}
 
-	states() {
-		return this._states.map(id => {
-			return $dataStates[id];
-		});
+	states(..._args: any[]): any {
+		return this._states.map((id: any) => $dataStates[id]);
 	}
 
-	stateIcons(): number[] {
-		// NOTE: SpriteStateIconから number[] と推測
+	stateIcons(..._args: any[]): any {
 		return this.states()
-			.map(state => {
-				return state.iconIndex;
-			})
-			.filter(iconIndex => {
-				return iconIndex > 0;
-			});
+			.map((state: any) => state.iconIndex)
+			.filter((iconIndex: any) => iconIndex > 0);
 	}
 
-	buffIcons() {
-		const icons = [];
-		for (let i = 0; i < this._buffs.length; i++) {
+	buffIcons(..._args: any[]): any {
+		const icons: any = [];
+		for (let i: any = 0; i < this._buffs.length; i++) {
 			if (this._buffs[i] !== 0) {
 				icons.push(this.buffIconIndex(this._buffs[i], i));
 			}
@@ -312,7 +375,7 @@ export class Game_BattlerBase {
 		return icons;
 	}
 
-	buffIconIndex(buffLevel: number, paramId: number) {
+	buffIconIndex(buffLevel?: any, paramId?: any, ..._args: any[]): any {
 		if (buffLevel > 0) {
 			return Game_BattlerBase.ICON_BUFF_START + (buffLevel - 1) * 8 + paramId;
 		} else if (buffLevel < 0) {
@@ -322,349 +385,322 @@ export class Game_BattlerBase {
 		}
 	}
 
-	allIcons() {
+	allIcons(..._args: any[]): any {
 		return this.stateIcons().concat(this.buffIcons());
 	}
 
-	traitObjects() {
+	traitObjects(..._args: any[]): any {
 		// Returns an array of the all objects having traits. States only here.
 		return this.states();
 	}
 
-	allTraits() {
-		return this.traitObjects().reduce((r, obj) => {
-			return r.concat(obj.traits);
-		}, []);
+	allTraits(..._args: any[]): any {
+		return this.traitObjects().reduce((r: any, obj: any) => r.concat(obj.traits), []);
 	}
 
-	traits(code: number) {
-		return this.allTraits().filter((trait: any) => {
-			return trait.code === code;
-		});
+	traits(code?: any, ..._args: any[]): any {
+		return this.allTraits().filter((trait: any) => trait.code === code);
 	}
 
-	traitsWithId(code: number, id: number) {
-		return this.allTraits().filter((trait: any) => {
-			return trait.code === code && trait.dataId === id;
-		});
+	traitsWithId(code?: any, id?: any, ..._args: any[]): any {
+		return this.allTraits().filter((trait: any) => trait.code === code && trait.dataId === id);
 	}
 
-	traitsPi(code: number, id: number) {
-		return this.traitsWithId(code, id).reduce((r: number, trait: any) => {
-			return r * trait.value;
-		}, 1);
+	traitsPi(code?: any, id?: any, ..._args: any[]): any {
+		return this.traitsWithId(code, id).reduce((r: any, trait: any) => r * trait.value, 1);
 	}
 
-	traitsSum(code: number, id: number) {
-		return this.traitsWithId(code, id).reduce((r: number, trait: any) => {
-			return r + trait.value;
-		}, 0);
+	traitsSum(code?: any, id?: any, ..._args: any[]): any {
+		return this.traitsWithId(code, id).reduce((r: any, trait: any) => r + trait.value, 0);
 	}
 
-	traitsSumAll(code: number): number {
-		return this.traits(code).reduce((r: number, trait: any) => {
-			return r + trait.value;
-		}, 0);
+	traitsSumAll(code?: any, ..._args: any[]): any {
+		return this.traits(code).reduce((r: any, trait: any) => r + trait.value, 0);
 	}
 
-	traitsSet(code: number): number[] {
-		return this.traits(code).reduce(
-			(r: any, trait: any) => {
-				return r.concat(trait.dataId);
-			},
-			[] // (optional) コールバックの最初の呼び出しのとき最初の引数になる
-		);
+	traitsSet(code?: any, ..._args: any[]): any {
+		return this.traits(code).reduce((r: any, trait: any) => r.concat(trait.dataId), []);
 	}
 
-	paramBase(_paramId: number) {
+	paramBase(..._args: any[]): any {
 		return 0;
 	}
 
-	paramPlus(paramId: number) {
+	paramPlus(paramId?: any, ..._args: any[]): any {
 		return this._paramPlus[paramId];
 	}
 
-	paramMin(paramId: number) {
-		if (paramId === 1) {
-			return 0; // MMP
-		} else {
-			return 1;
-		}
+	paramBasePlus(paramId?: any, ..._args: any[]): any {
+		return Math.max(0, this.paramBase(paramId) + this.paramPlus(paramId));
 	}
 
-	paramMax(paramId: number) {
+	paramMin(paramId?: any, ..._args: any[]): any {
 		if (paramId === 0) {
-			return 999999; // MHP
-		} else if (paramId === 1) {
-			return 9999; // MMP
+			return 1; // MHP
 		} else {
-			return 999;
+			return 0;
 		}
 	}
 
-	paramRate(paramId: number) {
+	paramMax(..._args: any[]): any {
+		return Infinity;
+	}
+
+	paramRate(paramId?: any, ..._args: any[]): any {
 		return this.traitsPi(Game_BattlerBase.TRAIT_PARAM, paramId);
 	}
 
-	paramBuffRate(paramId: number) {
+	paramBuffRate(paramId?: any, ..._args: any[]): any {
 		return this._buffs[paramId] * 0.25 + 1.0;
 	}
 
-	param(paramId: number) {
-		let value = this.paramBase(paramId) + this.paramPlus(paramId);
-		value *= this.paramRate(paramId) * this.paramBuffRate(paramId);
-		const maxValue = this.paramMax(paramId);
-		const minValue = this.paramMin(paramId);
-		// return Math.round(value.clamp(minValue, maxValue));
-		return Math.round(Math.min(maxValue, Math.max(value, minValue)));
+	param(paramId?: any, ..._args: any[]): any {
+		const value: any = this.paramBasePlus(paramId) * this.paramRate(paramId) * this.paramBuffRate(paramId);
+		const maxValue: any = this.paramMax(paramId);
+		const minValue: any = this.paramMin(paramId);
+		return Math.round(Utils.clamp(value, minValue, maxValue));
 	}
 
-	xparam(xparamId: number) {
+	xparam(xparamId?: any, ..._args: any[]): any {
 		return this.traitsSum(Game_BattlerBase.TRAIT_XPARAM, xparamId);
 	}
 
-	sparam(sparamId: number) {
+	sparam(sparamId?: any, ..._args: any[]): any {
 		return this.traitsPi(Game_BattlerBase.TRAIT_SPARAM, sparamId);
 	}
 
-	elementRate(elementId: number) {
+	elementRate(elementId?: any, ..._args: any[]): any {
 		return this.traitsPi(Game_BattlerBase.TRAIT_ELEMENT_RATE, elementId);
 	}
 
-	debuffRate(paramId: number) {
+	debuffRate(paramId?: any, ..._args: any[]): any {
 		return this.traitsPi(Game_BattlerBase.TRAIT_DEBUFF_RATE, paramId);
 	}
 
-	stateRate(stateId: number) {
+	stateRate(stateId?: any, ..._args: any[]): any {
 		return this.traitsPi(Game_BattlerBase.TRAIT_STATE_RATE, stateId);
 	}
 
-	stateResistSet() {
+	stateResistSet(..._args: any[]): any {
 		return this.traitsSet(Game_BattlerBase.TRAIT_STATE_RESIST);
 	}
 
-	isStateResist(stateId: number) {
-		// return this.stateResistSet().contains(stateId);
-		return this.stateResistSet().indexOf(stateId) >= 0;
+	isStateResist(stateId?: any, ..._args: any[]): any {
+		return this.stateResistSet().includes(stateId);
 	}
 
-	attackElements() {
+	attackElements(..._args: any[]): any {
 		return this.traitsSet(Game_BattlerBase.TRAIT_ATTACK_ELEMENT);
 	}
 
-	attackStates() {
+	attackStates(..._args: any[]): any {
 		return this.traitsSet(Game_BattlerBase.TRAIT_ATTACK_STATE);
 	}
 
-	attackStatesRate(stateId: number) {
+	attackStatesRate(stateId?: any, ..._args: any[]): any {
 		return this.traitsSum(Game_BattlerBase.TRAIT_ATTACK_STATE, stateId);
 	}
 
-	attackSpeed() {
+	attackSpeed(..._args: any[]): any {
 		return this.traitsSumAll(Game_BattlerBase.TRAIT_ATTACK_SPEED);
 	}
 
-	attackTimesAdd() {
+	attackTimesAdd(..._args: any[]): any {
 		return Math.max(this.traitsSumAll(Game_BattlerBase.TRAIT_ATTACK_TIMES), 0);
 	}
 
-	addedSkillTypes() {
+	attackSkillId(..._args: any[]): any {
+		const set: any = this.traitsSet(Game_BattlerBase.TRAIT_ATTACK_SKILL);
+		return set.length > 0 ? Math.max(...set) : 1;
+	}
+
+	addedSkillTypes(..._args: any[]): any {
 		return this.traitsSet(Game_BattlerBase.TRAIT_STYPE_ADD);
 	}
 
-	isSkillTypeSealed(stypeId: number) {
-		// return this.traitsSet(Game_BattlerBase.TRAIT_STYPE_SEAL).contains(stypeId);
-		return this.traitsSet(Game_BattlerBase.TRAIT_STYPE_SEAL).indexOf(stypeId) >= 0;
+	isSkillTypeSealed(stypeId?: any, ..._args: any[]): any {
+		return this.traitsSet(Game_BattlerBase.TRAIT_STYPE_SEAL).includes(stypeId);
 	}
 
-	addedSkills() {
+	addedSkills(..._args: any[]): any {
 		return this.traitsSet(Game_BattlerBase.TRAIT_SKILL_ADD);
 	}
 
-	isSkillSealed(skillId: number) {
-		// return this.traitsSet(Game_BattlerBase.TRAIT_SKILL_SEAL).contains(skillId);
-		return this.traitsSet(Game_BattlerBase.TRAIT_SKILL_SEAL).indexOf(skillId) >= 0;
+	isSkillSealed(skillId?: any, ..._args: any[]): any {
+		return this.traitsSet(Game_BattlerBase.TRAIT_SKILL_SEAL).includes(skillId);
 	}
 
-	isEquipWtypeOk(wtypeId: number) {
-		// return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_WTYPE).contains(wtypeId);
-		return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_WTYPE).indexOf(wtypeId) >= 0;
+	isEquipWtypeOk(wtypeId?: any, ..._args: any[]): any {
+		return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_WTYPE).includes(wtypeId);
 	}
 
-	isEquipAtypeOk(atypeId: number) {
-		// return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_ATYPE).contains(atypeId);
-		return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_ATYPE).indexOf(atypeId) >= 0;
+	isEquipAtypeOk(atypeId?: any, ..._args: any[]): any {
+		return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_ATYPE).includes(atypeId);
 	}
 
-	isEquipTypeLocked(etypeId: number) {
-		// return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_LOCK).contains(etypeId);
-		return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_LOCK).indexOf(etypeId) >= 0;
+	isEquipTypeLocked(etypeId?: any, ..._args: any[]): any {
+		return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_LOCK).includes(etypeId);
 	}
 
-	isEquipTypeSealed(etypeId: number) {
-		// return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_SEAL).contains(etypeId);
-		return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_SEAL).indexOf(etypeId) >= 0;
+	isEquipTypeSealed(etypeId?: any, ..._args: any[]): any {
+		return this.traitsSet(Game_BattlerBase.TRAIT_EQUIP_SEAL).includes(etypeId);
 	}
 
-	slotType() {
-		const set = this.traitsSet(Game_BattlerBase.TRAIT_SLOT_TYPE);
-		return set.length > 0 ? Math.max.apply(null, set) : 0;
+	slotType(..._args: any[]): any {
+		const set: any = this.traitsSet(Game_BattlerBase.TRAIT_SLOT_TYPE);
+		return set.length > 0 ? Math.max(...set) : 0;
 	}
 
-	isDualWield() {
+	isDualWield(..._args: any[]): any {
 		return this.slotType() === 1;
 	}
 
-	actionPlusSet() {
-		return this.traits(Game_BattlerBase.TRAIT_ACTION_PLUS).map((trait: any) => {
-			return trait.value;
-		});
+	actionPlusSet(..._args: any[]): any {
+		return this.traits(Game_BattlerBase.TRAIT_ACTION_PLUS).map((trait: any) => trait.value);
 	}
 
-	specialFlag(flagId: number) {
-		return this.traits(Game_BattlerBase.TRAIT_SPECIAL_FLAG).some((trait: any) => {
-			return trait.dataId === flagId;
-		});
+	specialFlag(flagId?: any, ..._args: any[]): any {
+		return this.traits(Game_BattlerBase.TRAIT_SPECIAL_FLAG).some((trait: any) => trait.dataId === flagId);
 	}
 
-	collapseType() {
-		const set = this.traitsSet(Game_BattlerBase.TRAIT_COLLAPSE_TYPE);
-		return set.length > 0 ? Math.max.apply(null, set) : 0;
+	collapseType(..._args: any[]): any {
+		const set: any = this.traitsSet(Game_BattlerBase.TRAIT_COLLAPSE_TYPE);
+		return set.length > 0 ? Math.max(...set) : 0;
 	}
 
-	partyAbility(abilityId: number) {
-		return this.traits(Game_BattlerBase.TRAIT_PARTY_ABILITY).some((trait: any) => {
-			return trait.dataId === abilityId;
-		});
+	partyAbility(abilityId?: any, ..._args: any[]): any {
+		return this.traits(Game_BattlerBase.TRAIT_PARTY_ABILITY).some((trait: any) => trait.dataId === abilityId);
 	}
 
-	isAutoBattle() {
+	isAutoBattle(..._args: any[]): any {
 		return this.specialFlag(Game_BattlerBase.FLAG_ID_AUTO_BATTLE);
 	}
 
-	isGuard() {
+	isGuard(..._args: any[]): any {
 		return this.specialFlag(Game_BattlerBase.FLAG_ID_GUARD) && this.canMove();
 	}
 
-	isSubstitute() {
+	isSubstitute(..._args: any[]): any {
 		return this.specialFlag(Game_BattlerBase.FLAG_ID_SUBSTITUTE) && this.canMove();
 	}
 
-	isPreserveTp() {
+	isPreserveTp(..._args: any[]): any {
 		return this.specialFlag(Game_BattlerBase.FLAG_ID_PRESERVE_TP);
 	}
 
-	addParam(paramId: number, value: number) {
+	addParam(paramId?: any, value?: any, ..._args: any[]): any {
 		this._paramPlus[paramId] += value;
 		this.refresh();
 	}
 
-	setHp(hp: number) {
+	setHp(hp?: any, ..._args: any[]): any {
 		this._hp = hp;
 		this.refresh();
 	}
 
-	setMp(mp: number) {
+	setMp(mp?: any, ..._args: any[]): any {
 		this._mp = mp;
 		this.refresh();
 	}
 
-	setTp(tp: number) {
+	setTp(tp?: any, ..._args: any[]): any {
 		this._tp = tp;
 		this.refresh();
 	}
 
-	maxTp() {
+	maxTp(..._args: any[]): any {
 		return 100;
 	}
 
-	refresh() {
-		this.stateResistSet().forEach((stateId: number) => {
+	refresh(..._args: any[]): any {
+		for (const stateId of this.stateResistSet()) {
 			this.eraseState(stateId);
-		});
-		this._hp = /* this._hp.clamp(0, this.mhp)*/ Math.min(this.mhp, Math.max(this._hp, 0));
-		this._mp = /* this._mp.clamp(0, this.mmp)*/ Math.min(this.mmp, Math.max(this._mp, 0));
-		this._tp = /* this._tp.clamp(0, this.maxTp())*/ Math.min(this.maxTp(), Math.max(this._tp, 0));
+		}
+		this._hp = Utils.clamp(this._hp, 0, this.mhp);
+		this._mp = Utils.clamp(this._mp, 0, this.mmp);
+		this._tp = Utils.clamp(this._tp, 0, this.maxTp());
 	}
 
-	recoverAll() {
+	recoverAll(..._args: any[]): any {
 		this.clearStates();
 		this._hp = this.mhp;
 		this._mp = this.mmp;
 	}
 
-	hpRate() {
+	hpRate(..._args: any[]): any {
 		return this.hp / this.mhp;
 	}
 
-	mpRate() {
+	mpRate(..._args: any[]): any {
 		return this.mmp > 0 ? this.mp / this.mmp : 0;
 	}
 
-	tpRate() {
+	tpRate(..._args: any[]): any {
 		return this.tp / this.maxTp();
 	}
 
-	hide() {
+	hide(..._args: any[]): any {
 		this._hidden = true;
 	}
 
-	appear() {
+	appear(..._args: any[]): any {
 		this._hidden = false;
 	}
 
-	isHidden() {
+	isHidden(..._args: any[]): any {
 		return this._hidden;
 	}
 
-	isAppeared() {
+	isAppeared(..._args: any[]): any {
 		return !this.isHidden();
 	}
 
-	isDead() {
+	isDead(..._args: any[]): any {
 		return this.isAppeared() && this.isDeathStateAffected();
 	}
 
-	isAlive() {
+	isAlive(..._args: any[]): any {
 		return this.isAppeared() && !this.isDeathStateAffected();
 	}
 
-	isDying() {
+	isDying(..._args: any[]): any {
 		return this.isAlive() && this._hp < this.mhp / 4;
 	}
 
-	isRestricted() {
+	isRestricted(..._args: any[]): any {
 		return this.isAppeared() && this.restriction() > 0;
 	}
 
-	canInput() {
-		return this.isAppeared() && !this.isRestricted() && !this.isAutoBattle();
+	canInput(..._args: any[]): any {
+		// prettier-ignore
+		return this.isAppeared() && this.isActor() &&
+        !this.isRestricted() && !this.isAutoBattle();
 	}
 
-	canMove() {
+	canMove(..._args: any[]): any {
 		return this.isAppeared() && this.restriction() < 4;
 	}
 
-	isConfused() {
+	isConfused(..._args: any[]): any {
 		return this.isAppeared() && this.restriction() >= 1 && this.restriction() <= 3;
 	}
 
-	confusionLevel() {
+	confusionLevel(..._args: any[]): any {
 		return this.isConfused() ? this.restriction() : 0;
 	}
 
-	isActor() {
+	isActor(..._args: any[]): any {
 		return false;
 	}
 
-	isEnemy() {
+	isEnemy(..._args: any[]): any {
 		return false;
 	}
 
-	sortStates() {
-		this._states.sort((a, b) => {
-			const p1 = $dataStates[a].priority;
-			const p2 = $dataStates[b].priority;
+	sortStates(..._args: any[]): any {
+		this._states.sort((a: any, b: any) => {
+			const p1: any = $dataStates[a].priority;
+			const p2: any = $dataStates[b].priority;
 			if (p1 !== p2) {
 				return p2 - p1;
 			}
@@ -672,22 +708,16 @@ export class Game_BattlerBase {
 		});
 	}
 
-	restriction() {
-		return Math.max.apply(
-			null,
-			this.states()
-				.map(state => {
-					return state.restriction;
-				})
-				.concat(0)
-		);
+	restriction(..._args: any[]): any {
+		const restrictions: any = this.states().map((state: any) => state.restriction);
+		return Math.max(0, ...restrictions);
 	}
 
-	addNewState(stateId: number) {
+	addNewState(stateId?: any, ..._args: any[]): any {
 		if (stateId === this.deathStateId()) {
 			this.die();
 		}
-		const restricted = this.isRestricted();
+		const restricted: any = this.isRestricted();
 		this._states.push(stateId);
 		this.sortStates();
 		if (!restricted && this.isRestricted()) {
@@ -695,22 +725,21 @@ export class Game_BattlerBase {
 		}
 	}
 
-	onRestrict() {
+	onRestrict(..._args: any[]): any {
 		//
 	}
 
-	mostImportantStateText() {
-		const states = this.states();
-		for (let i = 0; i < states.length; i++) {
-			if (states[i].message3) {
-				return states[i].message3;
+	mostImportantStateText(..._args: any[]): any {
+		for (const state of this.states()) {
+			if (state.message3) {
+				return state.message3;
 			}
 		}
 		return "";
 	}
 
-	stateMotionIndex() {
-		const states = this.states();
+	stateMotionIndex(..._args: any[]): any {
+		const states: any = this.states();
 		if (states.length > 0) {
 			return states[0].motion;
 		} else {
@@ -718,8 +747,8 @@ export class Game_BattlerBase {
 		}
 	}
 
-	stateOverlayIndex() {
-		const states = this.states();
+	stateOverlayIndex(..._args: any[]): any {
+		const states: any = this.states();
 		if (states.length > 0) {
 			return states[0].overlay;
 		} else {
@@ -727,28 +756,28 @@ export class Game_BattlerBase {
 		}
 	}
 
-	isSkillWtypeOk(_skill: any) {
+	isSkillWtypeOk(..._args: any[]): any {
 		return true;
 	}
 
-	skillMpCost(skill: any) {
+	skillMpCost(skill?: any, ..._args: any[]): any {
 		return Math.floor(skill.mpCost * this.mcr);
 	}
 
-	skillTpCost(skill: any) {
+	skillTpCost(skill?: any, ..._args: any[]): any {
 		return skill.tpCost;
 	}
 
-	canPaySkillCost(skill: any) {
+	canPaySkillCost(skill?: any, ..._args: any[]): any {
 		return this._tp >= this.skillTpCost(skill) && this._mp >= this.skillMpCost(skill);
 	}
 
-	paySkillCost(skill: any) {
+	paySkillCost(skill?: any, ..._args: any[]): any {
 		this._mp -= this.skillMpCost(skill);
 		this._tp -= this.skillTpCost(skill);
 	}
 
-	isOccasionOk(item: any) {
+	isOccasionOk(item?: any, ..._args: any[]): any {
 		if ($gameParty.inBattle()) {
 			return item.occasion === 0 || item.occasion === 1;
 		} else {
@@ -756,11 +785,11 @@ export class Game_BattlerBase {
 		}
 	}
 
-	meetsUsableItemConditions(item: any) {
+	meetsUsableItemConditions(item?: any, ..._args: any[]): any {
 		return this.canMove() && this.isOccasionOk(item);
 	}
 
-	meetsSkillConditions(skill: any) {
+	meetsSkillConditions(skill?: any, ..._args: any[]): any {
 		return (
 			this.meetsUsableItemConditions(skill) &&
 			this.isSkillWtypeOk(skill) &&
@@ -770,11 +799,11 @@ export class Game_BattlerBase {
 		);
 	}
 
-	meetsItemConditions(item: any) {
+	meetsItemConditions(item?: any, ..._args: any[]): any {
 		return this.meetsUsableItemConditions(item) && $gameParty.hasItem(item);
 	}
 
-	canUse(item: any) {
+	canUse(item?: any, ..._args: any[]): any {
 		if (!item) {
 			return false;
 		} else if (DataManager.isSkill(item)) {
@@ -786,7 +815,7 @@ export class Game_BattlerBase {
 		}
 	}
 
-	canEquip(item: any) {
+	canEquip(item?: any, ..._args: any[]): any {
 		if (!item) {
 			return false;
 		} else if (DataManager.isWeapon(item)) {
@@ -798,27 +827,245 @@ export class Game_BattlerBase {
 		}
 	}
 
-	canEquipWeapon(item: any) {
+	canEquipWeapon(item?: any, ..._args: any[]): any {
 		return this.isEquipWtypeOk(item.wtypeId) && !this.isEquipTypeSealed(item.etypeId);
 	}
 
-	canEquipArmor(item: any) {
+	canEquipArmor(item?: any, ..._args: any[]): any {
 		return this.isEquipAtypeOk(item.atypeId) && !this.isEquipTypeSealed(item.etypeId);
 	}
 
-	attackSkillId() {
-		return 1;
-	}
-
-	guardSkillId() {
+	guardSkillId(..._args: any[]): any {
 		return 2;
 	}
 
-	canAttack() {
+	canAttack(..._args: any[]): any {
 		return this.canUse($dataSkills[this.attackSkillId()]);
 	}
 
-	canGuard() {
+	canGuard(..._args: any[]): any {
 		return this.canUse($dataSkills[this.guardSkillId()]);
 	}
 }
+
+Object.defineProperties(Game_BattlerBase.prototype, {
+	// Hit Points
+	hp: {
+		get: function () {
+			return this._hp;
+		},
+		configurable: true
+	},
+	// Magic Points
+	mp: {
+		get: function () {
+			return this._mp;
+		},
+		configurable: true
+	},
+	// Tactical Points
+	tp: {
+		get: function () {
+			return this._tp;
+		},
+		configurable: true
+	},
+	// Maximum Hit Points
+	mhp: {
+		get: function () {
+			return this.param(0);
+		},
+		configurable: true
+	},
+	// Maximum Magic Points
+	mmp: {
+		get: function () {
+			return this.param(1);
+		},
+		configurable: true
+	},
+	// ATtacK power
+	atk: {
+		get: function () {
+			return this.param(2);
+		},
+		configurable: true
+	},
+	// DEFense power
+	def: {
+		get: function () {
+			return this.param(3);
+		},
+		configurable: true
+	},
+	// Magic ATtack power
+	mat: {
+		get: function () {
+			return this.param(4);
+		},
+		configurable: true
+	},
+	// Magic DeFense power
+	mdf: {
+		get: function () {
+			return this.param(5);
+		},
+		configurable: true
+	},
+	// AGIlity
+	agi: {
+		get: function () {
+			return this.param(6);
+		},
+		configurable: true
+	},
+	// LUcK
+	luk: {
+		get: function () {
+			return this.param(7);
+		},
+		configurable: true
+	},
+	// HIT rate
+	hit: {
+		get: function () {
+			return this.xparam(0);
+		},
+		configurable: true
+	},
+	// EVAsion rate
+	eva: {
+		get: function () {
+			return this.xparam(1);
+		},
+		configurable: true
+	},
+	// CRItical rate
+	cri: {
+		get: function () {
+			return this.xparam(2);
+		},
+		configurable: true
+	},
+	// Critical EVasion rate
+	cev: {
+		get: function () {
+			return this.xparam(3);
+		},
+		configurable: true
+	},
+	// Magic EVasion rate
+	mev: {
+		get: function () {
+			return this.xparam(4);
+		},
+		configurable: true
+	},
+	// Magic ReFlection rate
+	mrf: {
+		get: function () {
+			return this.xparam(5);
+		},
+		configurable: true
+	},
+	// CouNTer attack rate
+	cnt: {
+		get: function () {
+			return this.xparam(6);
+		},
+		configurable: true
+	},
+	// Hp ReGeneration rate
+	hrg: {
+		get: function () {
+			return this.xparam(7);
+		},
+		configurable: true
+	},
+	// Mp ReGeneration rate
+	mrg: {
+		get: function () {
+			return this.xparam(8);
+		},
+		configurable: true
+	},
+	// Tp ReGeneration rate
+	trg: {
+		get: function () {
+			return this.xparam(9);
+		},
+		configurable: true
+	},
+	// TarGet Rate
+	tgr: {
+		get: function () {
+			return this.sparam(0);
+		},
+		configurable: true
+	},
+	// GuaRD effect rate
+	grd: {
+		get: function () {
+			return this.sparam(1);
+		},
+		configurable: true
+	},
+	// RECovery effect rate
+	rec: {
+		get: function () {
+			return this.sparam(2);
+		},
+		configurable: true
+	},
+	// PHArmacology
+	pha: {
+		get: function () {
+			return this.sparam(3);
+		},
+		configurable: true
+	},
+	// Mp Cost Rate
+	mcr: {
+		get: function () {
+			return this.sparam(4);
+		},
+		configurable: true
+	},
+	// Tp Charge Rate
+	tcr: {
+		get: function () {
+			return this.sparam(5);
+		},
+		configurable: true
+	},
+	// Physical Damage Rate
+	pdr: {
+		get: function () {
+			return this.sparam(6);
+		},
+		configurable: true
+	},
+	// Magic Damage Rate
+	mdr: {
+		get: function () {
+			return this.sparam(7);
+		},
+		configurable: true
+	},
+	// Floor Damage Rate
+	fdr: {
+		get: function () {
+			return this.sparam(8);
+		},
+		configurable: true
+	},
+	// EXperience Rate
+	exr: {
+		get: function () {
+			return this.sparam(9);
+		},
+		configurable: true
+	}
+});
+
+Game_BattlerBase.TRAIT_ATTACK_SKILL = 35;

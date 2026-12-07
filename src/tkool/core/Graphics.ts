@@ -1,46 +1,81 @@
 declare const console: any;
 
 export class Graphics {
-	static _cssFontLoading: boolean = true; //  document.fonts && document.fonts.ready;
+	static _cssFontLoading: boolean = true;
+	//  document.fonts && document.fonts.ready;
 	static _fontLoaded: any = null;
+
 	static _videoVolume: number = 1;
 
 	static _width: number;
+
 	static _height: number;
+
 	static _rendererType: string;
+
 	static _boxWidth: number;
+
 	static _boxHeight: number;
 
 	static _scale: number;
+
 	static _realScale: number;
 
 	static _errorShowed: boolean;
+
 	static _errorPrinter: any;
+
 	static _canvas: any;
+
 	static _video: any;
+
 	static _videoUnlocked: boolean;
+
 	static _videoLoading: boolean;
+
 	static _upperCanvas: any;
+
 	static _renderer: any;
+
 	static _fpsMeter: any;
+
 	static _modeBox: any;
+
 	static _skipCount: number;
+
 	static _maxSkip: number;
+
 	static _rendered: boolean;
+
 	static _loadingImage: any;
+
 	static _loadingCount: number = 0;
+
 	static _fpsMeterToggled: boolean;
+
 	static _stretchEnabled: boolean;
 
 	static _canUseDifferenceBlend: boolean;
+
 	static _canUseSaturationBlend: boolean;
+
 	static _hiddenCanvas: any;
 
 	static frameCount: number = 0;
+
 	static BLEND_NORMAL: number = 0;
+
 	static BLEND_ADD: number = 1;
+
 	static BLEND_MULTIPLY: number = 2;
+
 	static BLEND_SCREEN: number = 3;
+
+	static defaultScale: number = 1;
+
+	static app: any = null;
+
+	static effekseer: any = null;
 
 	static initialize(width: number, height: number, type: any) {
 		this._width = width || 800;
@@ -387,14 +422,9 @@ export class Graphics {
 		this._createGameFontLoader();
 	}
 
-	private static _updateAllElements() {
+	private static _updateAllElements(): void {
+		// Akashic owns the canvas; there are no DOM or video elements to resize.
 		this._updateRealScale();
-		this._updateErrorPrinter();
-		this._updateCanvas();
-		this._updateVideo();
-		this._updateUpperCanvas();
-		this._updateRenderer();
-		this._paintUpperCanvas();
 	}
 
 	private static _updateRealScale() {
@@ -818,5 +848,10 @@ export class Graphics {
 		// } else if (document.msExitFullscreen) {
 		// 	document.msExitFullscreen();
 		// }
+	}
+
+	static resize(width: number, height: number): void {
+		this.width = width;
+		this.height = height;
 	}
 }

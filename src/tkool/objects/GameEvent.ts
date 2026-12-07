@@ -1,3 +1,4 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Utils } from "../core/Utils";
 import {
 	$gameMap,
@@ -12,38 +13,52 @@ import {
 } from "../managers/globals";
 import { Game_Character } from "./GameCharacter";
 import { Game_Interpreter } from "./GameInterpreter";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Event extends Game_Character {
-	private _mapId: number;
-	private _eventId: number;
-	private _moveType: number;
-	private _trigger: number;
-	private _starting: boolean;
-	private _erased: boolean;
-	private _pageIndex: number;
-	private _originalPattern: number;
-	private _originalDirection: number;
-	private _prelockDirection: number;
-	private _locked: boolean;
-	private _interpreter: Game_Interpreter;
+	[key: string]: any;
 
-	constructor(mapId: number, eventId: number) {
+	_mapId: number;
+
+	_eventId: number;
+
+	_moveType: number;
+
+	_trigger: number;
+
+	_starting: boolean;
+
+	_erased: boolean;
+
+	_pageIndex: number;
+
+	_originalPattern: number;
+
+	_originalDirection: number;
+
+	_prelockDirection: number;
+
+	_locked: boolean;
+
+	_interpreter: Game_Interpreter;
+
+	constructor(mapId: number, eventId: number, ..._args: any[]) {
 		super();
 		if (Object.getPrototypeOf(this) === Game_Event.prototype) {
 			this.initialize(mapId, eventId);
 		}
 	}
 
-	initialize(mapId: number, eventId: number) {
-		super.initialize();
+	initialize(mapId?: any, eventId?: any, ..._args: any[]): any {
+		Game_Character.prototype.initialize.call(this);
 		this._mapId = mapId;
 		this._eventId = eventId;
 		this.locate(this.event().x, this.event().y);
 		this.refresh();
 	}
 
-	initMembers() {
-		super.initMembers();
+	initMembers(..._args: any[]): any {
+		Game_Character.prototype.initMembers.call(this);
 		this._moveType = 0;
 		this._trigger = 0;
 		this._starting = false;
@@ -55,36 +70,36 @@ export class Game_Event extends Game_Character {
 		this._locked = false;
 	}
 
-	eventId() {
+	eventId(..._args: any[]): any {
 		return this._eventId;
 	}
 
-	event() {
+	event(..._args: any[]): any {
 		return $dataMap.events[this._eventId];
 	}
 
-	page() {
+	page(..._args: any[]): any {
 		return this.event().pages[this._pageIndex];
 	}
 
-	list() {
+	list(..._args: any[]): any {
 		return this.page().list;
 	}
 
-	isCollidedWithCharacters(x: number, y: number) {
-		return super.isCollidedWithCharacters(x, y) || this.isCollidedWithPlayerCharacters(x, y);
+	isCollidedWithCharacters(x?: any, y?: any, ..._args: any[]): any {
+		return Game_Character.prototype.isCollidedWithCharacters.call(this, x, y) || this.isCollidedWithPlayerCharacters(x, y);
 	}
 
-	isCollidedWithEvents(x: number, y: number) {
-		const events = $gameMap.eventsXyNt(x, y);
+	isCollidedWithEvents(x?: any, y?: any, ..._args: any[]): any {
+		const events: any = $gameMap.eventsXyNt(x, y);
 		return events.length > 0;
 	}
 
-	isCollidedWithPlayerCharacters(x: number, y: number) {
+	isCollidedWithPlayerCharacters(x?: any, y?: any, ..._args: any[]): any {
 		return this.isNormalPriority() && $gamePlayer.isCollided(x, y);
 	}
 
-	lock() {
+	lock(..._args: any[]): any {
 		if (!this._locked) {
 			this._prelockDirection = this.direction();
 			this.turnTowardPlayer();
@@ -92,14 +107,14 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	unlock() {
+	unlock(..._args: any[]): any {
 		if (this._locked) {
 			this._locked = false;
 			this.setDirection(this._prelockDirection);
 		}
 	}
 
-	updateStop() {
+	updateStop(..._args: any[]): any {
 		if (this._locked) {
 			this.resetStopCount();
 		}
@@ -109,7 +124,7 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	updateSelfMovement() {
+	updateSelfMovement(..._args: any[]): any {
 		if (!this._locked && this.isNearTheScreen() && this.checkStop(this.stopCountThreshold())) {
 			switch (this._moveType) {
 				case 1:
@@ -125,11 +140,11 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	stopCountThreshold() {
+	stopCountThreshold(..._args: any[]): any {
 		return 30 * (5 - this.moveFrequency());
 	}
 
-	moveTypeRandom() {
+	moveTypeRandom(..._args: any[]): any {
 		switch (Utils.randomInt(6)) {
 			case 0:
 			case 1:
@@ -146,7 +161,7 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	moveTypeTowardPlayer() {
+	moveTypeTowardPlayer(..._args: any[]): any {
 		if (this.isNearThePlayer()) {
 			switch (Utils.randomInt(6)) {
 				case 0:
@@ -167,30 +182,30 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	isNearThePlayer() {
-		const sx = Math.abs(this.deltaXFrom($gamePlayer.x));
-		const sy = Math.abs(this.deltaYFrom($gamePlayer.y));
+	isNearThePlayer(..._args: any[]): any {
+		const sx: any = Math.abs(this.deltaXFrom($gamePlayer.x));
+		const sy: any = Math.abs(this.deltaYFrom($gamePlayer.y));
 		return sx + sy < 20;
 	}
 
-	moveTypeCustom() {
+	moveTypeCustom(..._args: any[]): any {
 		this.updateRoutineMove();
 	}
 
-	isStarting() {
+	isStarting(..._args: any[]): any {
 		return this._starting;
 	}
 
-	clearStartingFlag() {
+	clearStartingFlag(..._args: any[]): any {
 		this._starting = false;
 	}
 
-	isTriggerIn(triggers: any[]) {
-		return Utils.contains(triggers, this._trigger);
+	isTriggerIn(triggers?: any, ..._args: any[]): any {
+		return triggers.includes(this._trigger);
 	}
 
-	start() {
-		const list = this.list();
+	start(..._args: any[]): any {
+		const list: any = this.list();
 		if (list && list.length > 1) {
 			this._starting = true;
 			if (this.isTriggerIn([0, 1, 2])) {
@@ -199,23 +214,23 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	erase() {
+	erase(..._args: any[]): any {
 		this._erased = true;
 		this.refresh();
 	}
 
-	refresh() {
-		const newPageIndex = this._erased ? -1 : this.findProperPageIndex();
+	refresh(..._args: any[]): any {
+		const newPageIndex: any = this._erased ? -1 : this.findProperPageIndex();
 		if (this._pageIndex !== newPageIndex) {
 			this._pageIndex = newPageIndex;
 			this.setupPage();
 		}
 	}
 
-	findProperPageIndex() {
-		const pages = this.event().pages;
-		for (let i = pages.length - 1; i >= 0; i--) {
-			const page = pages[i];
+	findProperPageIndex(..._args: any[]): any {
+		const pages: any = this.event().pages;
+		for (let i: any = pages.length - 1; i >= 0; i--) {
+			const page: any = pages[i];
 			if (this.meetsConditions(page)) {
 				return i;
 			}
@@ -223,8 +238,8 @@ export class Game_Event extends Game_Character {
 		return -1;
 	}
 
-	meetsConditions(page: any) {
-		const c = page.conditions;
+	meetsConditions(page?: any, ..._args: any[]): any {
+		const c: any = page.conditions;
 		if (c.switch1Valid) {
 			if (!$gameSwitches.value(c.switch1Id)) {
 				return false;
@@ -241,27 +256,27 @@ export class Game_Event extends Game_Character {
 			}
 		}
 		if (c.selfSwitchValid) {
-			const key = [this._mapId, this._eventId, c.selfSwitchCh];
+			const key: any = [this._mapId, this._eventId, c.selfSwitchCh];
 			if ($gameSelfSwitches.value(key) !== true) {
 				return false;
 			}
 		}
 		if (c.itemValid) {
-			const item = $dataItems[c.itemId];
+			const item: any = $dataItems[c.itemId];
 			if (!$gameParty.hasItem(item)) {
 				return false;
 			}
 		}
 		if (c.actorValid) {
-			const actor = $gameActors.actor(c.actorId);
-			if (!Utils.contains($gameParty.members(), actor)) {
+			const actor: any = $gameActors.actor(c.actorId);
+			if (!$gameParty.members().includes(actor)) {
 				return false;
 			}
 		}
 		return true;
 	}
 
-	setupPage() {
+	setupPage(..._args: any[]): any {
 		if (this._pageIndex >= 0) {
 			this.setupPageSettings();
 		} else {
@@ -272,7 +287,7 @@ export class Game_Event extends Game_Character {
 		this.checkEventTriggerAuto();
 	}
 
-	clearPageSettings() {
+	clearPageSettings(..._args: any[]): any {
 		this.setImage("", 0);
 		this._moveType = 0;
 		this._trigger = null;
@@ -280,9 +295,9 @@ export class Game_Event extends Game_Character {
 		this.setThrough(true);
 	}
 
-	setupPageSettings() {
-		const page = this.page();
-		const image = page.image;
+	setupPageSettings(..._args: any[]): any {
+		const page: any = this.page();
+		const image: any = page.image;
 		if (image.tileId > 0) {
 			this.setTileImage(image.tileId);
 		} else {
@@ -315,15 +330,15 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	isOriginalPattern() {
+	isOriginalPattern(..._args: any[]): any {
 		return this.pattern() === this._originalPattern;
 	}
 
-	resetPattern() {
+	resetPattern(..._args: any[]): any {
 		this.setPattern(this._originalPattern);
 	}
 
-	checkEventTriggerTouch(x: number, y: number) {
+	checkEventTriggerTouch(x?: any, y?: any, ..._args: any[]): any {
 		if (!$gameMap.isEventRunning()) {
 			if (this._trigger === 2 && $gamePlayer.pos(x, y)) {
 				if (!this.isJumping() && this.isNormalPriority()) {
@@ -333,19 +348,19 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	checkEventTriggerAuto() {
+	checkEventTriggerAuto(..._args: any[]): any {
 		if (this._trigger === 3) {
 			this.start();
 		}
 	}
 
-	update() {
-		super.update();
+	update(..._args: any[]): any {
+		Game_Character.prototype.update.call(this);
 		this.checkEventTriggerAuto();
 		this.updateParallel();
 	}
 
-	updateParallel() {
+	updateParallel(..._args: any[]): any {
 		if (this._interpreter) {
 			if (!this._interpreter.isRunning()) {
 				this._interpreter.setup(this.list(), this._eventId);
@@ -354,13 +369,13 @@ export class Game_Event extends Game_Character {
 		}
 	}
 
-	locate(x: number, y: number) {
-		super.locate(x, y);
+	locate(x?: any, y?: any, ..._args: any[]): any {
+		Game_Character.prototype.locate.call(this, x, y);
 		this._prelockDirection = 0;
 	}
 
-	forceMoveRoute(moveRoute: any) {
-		super.forceMoveRoute(moveRoute);
+	forceMoveRoute(moveRoute?: any, ..._args: any[]): any {
+		Game_Character.prototype.forceMoveRoute.call(this, moveRoute);
 		this._prelockDirection = 0;
 	}
 }

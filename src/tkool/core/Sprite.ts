@@ -9,43 +9,49 @@ import { Utils } from "./Utils";
 
 export class Sprite extends PIXI.Container {
 	static voidFilter: any;
+
 	static _counter: number = 0;
 
-	// _renderCanvas_PIXI = PIXI.Sprite.prototype._renderCanvas;
-	// _renderWebGL_PIXI = PIXI.Sprite.prototype._renderWebGL;
-
-	// see: http://pixijs.download/dev/docs/PIXI.Sprite.html#anchor
-	get anchor() {
-		return this._anchor;
-	}
-
-	set anchor(value: PIXI.Point) {
-		this._anchor.set(value.x, value.y);
-	}
-
 	spriteId: number;
+
 	texture: PIXI.Texture;
+
 	opaque: boolean;
 
 	// Weather 内部でのみ利用されるプロパティ
 	ax: number;
+
 	ay: number;
 
 	// SpriteDamage 内部でのみ利用されるプロパティ
 	dy: number;
+
 	ry: number;
 
 	protected _isPicture: boolean;
+
 	protected _bitmap: Bitmap;
+
 	protected _frame: Rectangle;
 
+	_hue: number = 0;
+
+	_hidden: boolean = false;
+
 	private _realFrame: Rectangle;
+
 	private _blendColor: number[];
+
 	private _colorTone: number[];
+
 	private _canvas: any;
+
 	private _context: any;
+
 	private _tintTexture: PIXI.Texture;
+
 	private _refreshFrame: boolean;
+
 	private _surface: g.Surface;
 
 	// private _constructed: boolean;
@@ -53,7 +59,9 @@ export class Sprite extends PIXI.Container {
 	private _anchor: PIXI.Point;
 
 	constructor(bitmap?: Bitmap);
+
 	constructor(...args: any[]);
+
 	constructor(...args: any[]) {
 		super(...args);
 
@@ -66,6 +74,18 @@ export class Sprite extends PIXI.Container {
 		// if (Object.getPrototypeOf(this) === Sprite.prototype) {
 		// 	this.initialize(bitmap);
 		// }
+	}
+
+	// _renderCanvas_PIXI = PIXI.Sprite.prototype._renderCanvas;
+	// _renderWebGL_PIXI = PIXI.Sprite.prototype._renderWebGL;
+
+	// see: http://pixijs.download/dev/docs/PIXI.Sprite.html#anchor
+	get anchor() {
+		return this._anchor;
+	}
+
+	set anchor(value: PIXI.Point) {
+		this._anchor.set(value.x, value.y);
 	}
 
 	// NOTE: 派生クラスの initialize() の引数がとても自由なのでこのようにする
@@ -92,7 +112,7 @@ export class Sprite extends PIXI.Container {
 
 		this.bitmap = bitmap;
 
-		this._anchor = new PIXI.ObservablePoint(subject => {
+		this._anchor = new PIXI.ObservablePoint((subject) => {
 			this.pixiEntity.anchorX = subject.x;
 			this.pixiEntity.anchorY = subject.y;
 			this.modified();
@@ -270,7 +290,10 @@ export class Sprite extends PIXI.Container {
 			this.texture.frame = this._frame;
 
 			// たぶんこの大きさにリサイズしたサーフェスを用意するべき？
-			this._surface = g.game.resourceFactory.createSurface(this.texture.baseTexture.width, this.texture.baseTexture.height);
+			this._surface = g.game.resourceFactory.createSurface(
+				this.texture.baseTexture.width,
+				this.texture.baseTexture.height,
+			);
 		}
 
 		this.pixiEntity.width = realW;
@@ -413,34 +436,16 @@ export class Sprite extends PIXI.Container {
 	// }
 
 	renderSelf(renderer: g.Renderer, _camera?: g.Camera): boolean {
-		if (this.surface) {
-			// NOTE: 戦闘中の敵の頭上に現れるステータスアイコンのゴミ対策
-			//
-			// ステータス異常がないとき img_system_IconSet.png (0, 0, 32, 32) の領域が表示される。
-			// これは完全に透明な領域だが、黒い縦線が表示されるケースが有る（スライム二匹で確認）。
-			// これは隣接するアイコンの黒枠が表示されたものになる（着色して確認した）。
-			// Akashicではスプライトシートでは隣接する画像との間に隙間を開けることを推奨している。
-			//
-			// 変換行列の一部成分を整数化するとゴミが消えることを見つけたので、ここではそのように
-			// して対策している。ブラウザの機能を調節用いているので、本当はご法度である。今後の課題。
-			//
-			// TODO: ↑なんとかする
-			// const ctx = (renderer as any).context;
-			// const mtrx = ctx.getTransform();
-			// mtrx.e = mtrx.e | 0;
-			// mtrx.f = mtrx.f | 0;
-			// ctx.setTransform(mtrx);
-			if (this.texture.frame.width > 0 && this.texture.frame.height > 0) {
-				renderer.drawImage(
-					this.surface,
-					this.texture.frame.x,
-					this.texture.frame.y,
-					this.texture.frame.width,
-					this.texture.frame.height,
-					0,
-					0
-				);
-			}
+		const surface = this.surface,
+			frame = this.texture.frame;
+		if (surface && frame.width > 0 && frame.height > 0) {
+			const left = Math.max(0, -frame.x),
+				top = Math.max(0, -frame.y);
+			const sx = Math.max(0, frame.x),
+				sy = Math.max(0, frame.y);
+			const width = Math.min(frame.width - left, surface.width - sx);
+			const height = Math.min(frame.height - top, surface.height - sy);
+			if (width > 0 && height > 0) renderer.drawImage(surface, sx, sy, width, height, left, top);
 		}
 		return true;
 	}
@@ -493,4 +498,22 @@ export class Sprite extends PIXI.Container {
 	// 		}
 	// 	}
 	// }
+
+	setHue(hue: number): void {
+		this._hue = hue;
+	}
+
+	hide(): void {
+		this._hidden = true;
+		this.updateVisibility();
+	}
+
+	show(): void {
+		this._hidden = false;
+		this.updateVisibility();
+	}
+
+	updateVisibility(): void {
+		this.visible = !this._hidden;
+	}
 }

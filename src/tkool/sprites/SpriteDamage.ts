@@ -1,79 +1,107 @@
-import type { Bitmap } from "../core/Bitmap";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Bitmap } from "../core/Bitmap";
 import { Sprite } from "../core/Sprite";
-import { ImageManager } from "../managers/ImageManager";
-import type { Game_Battler } from "../objects/GameBattler";
+import { ColorManager } from "../managers/ColorManager";
+import { $gameSystem } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Sprite_Damage extends Sprite {
-	private _duration: number;
-	private _flashColor: number[];
-	private _flashDuration: number;
-	private _damageBitmap: Bitmap;
+	[key: string]: any;
 
-	constructor();
+	_duration: number;
+
+	_flashColor: number[];
+
+	_flashDuration: number;
+
+	_damageBitmap: Bitmap;
+
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize() {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Sprite.prototype.initialize.call(this);
 		this._duration = 90;
 		this._flashColor = [0, 0, 0, 0];
 		this._flashDuration = 0;
-		this._damageBitmap = ImageManager.loadSystem("Damage");
+		this._colorType = 0;
 	}
 
-	setup(target: Game_Battler) {
-		const result = target.result();
+	destroy(options?: any, ..._args: any[]): any {
+		for (const child of this.children) {
+			if (child.bitmap) {
+				child.bitmap.destroy();
+			}
+		}
+		Sprite.prototype.destroy.call(this, options);
+	}
+
+	setup(target?: any, ..._args: any[]): any {
+		const result: any = target.result();
 		if (result.missed || result.evaded) {
+			this._colorType = 0;
 			this.createMiss();
 		} else if (result.hpAffected) {
-			this.createDigits(0, result.hpDamage);
+			this._colorType = result.hpDamage >= 0 ? 0 : 1;
+			this.createDigits(result.hpDamage);
 		} else if (target.isAlive() && result.mpDamage !== 0) {
-			this.createDigits(2, result.mpDamage);
+			this._colorType = result.mpDamage >= 0 ? 2 : 3;
+			this.createDigits(result.mpDamage);
 		}
 		if (result.critical) {
 			this.setupCriticalEffect();
 		}
 	}
 
-	setupCriticalEffect() {
+	setupCriticalEffect(..._args: any[]): any {
 		this._flashColor = [255, 0, 0, 160];
 		this._flashDuration = 60;
 	}
 
-	digitWidth() {
-		return this._damageBitmap ? this._damageBitmap.width / 10 : 0;
+	fontFace(..._args: any[]): any {
+		return $gameSystem.numberFontFace();
 	}
 
-	digitHeight() {
-		return this._damageBitmap ? this._damageBitmap.height / 5 : 0;
+	fontSize(..._args: any[]): any {
+		return $gameSystem.mainFontSize() + 4;
 	}
 
-	createMiss() {
-		const w = this.digitWidth();
-		const h = this.digitHeight();
-		const sprite = this.createChildSprite();
-		sprite.setFrame(0, 4 * h, 4 * w, h);
+	damageColor(..._args: any[]): any {
+		return ColorManager.damageColor(this._colorType);
+	}
+
+	outlineColor(..._args: any[]): any {
+		return "rgba(0, 0, 0, 0.7)";
+	}
+
+	outlineWidth(..._args: any[]): any {
+		return 4;
+	}
+
+	createMiss(..._args: any[]): any {
+		const h: any = this.fontSize();
+		const w: any = Math.floor(h * 3.0);
+		const sprite: any = this.createChildSprite(w, h);
+		sprite.bitmap.drawText("Miss", 0, 0, w, h, "center");
 		sprite.dy = 0;
 	}
 
-	createDigits(baseRow: number, value: number) {
-		const string = Math.abs(value).toString();
-		const row = baseRow + (value < 0 ? 1 : 0);
-		const w = this.digitWidth();
-		const h = this.digitHeight();
-		for (let i = 0; i < string.length; i++) {
-			const sprite = this.createChildSprite();
-			const n = Number(string[i]);
-			sprite.setFrame(n * w, row * h, w, h);
+	createDigits(value?: any, ..._args: any[]): any {
+		const string: any = Math.abs(value).toString();
+		const h: any = this.fontSize();
+		const w: any = Math.floor(h * 0.75);
+		for (let i: any = 0; i < string.length; i++) {
+			const sprite: any = this.createChildSprite(w, h);
+			sprite.bitmap.drawText(string[i], 0, 0, w, h, "center");
 			sprite.x = (i - (string.length - 1) / 2) * w;
 			sprite.dy = -i;
 		}
 	}
 
-	createChildSprite() {
-		const sprite = new Sprite();
-		sprite.bitmap = this._damageBitmap;
+	createChildSprite(width?: any, height?: any, ..._args: any[]): any {
+		const sprite: any = new Sprite();
+		sprite.bitmap = this.createBitmap(width, height);
 		sprite.anchor.x = 0.5;
 		sprite.anchor.y = 1;
 		sprite.y = -40;
@@ -82,19 +110,29 @@ export class Sprite_Damage extends Sprite {
 		return sprite;
 	}
 
-	update() {
-		super.update();
+	createBitmap(width?: any, height?: any, ..._args: any[]): any {
+		const bitmap: any = new Bitmap(width, height);
+		bitmap.fontFace = this.fontFace();
+		bitmap.fontSize = this.fontSize();
+		bitmap.textColor = this.damageColor();
+		bitmap.outlineColor = this.outlineColor();
+		bitmap.outlineWidth = this.outlineWidth();
+		return bitmap;
+	}
+
+	update(..._args: any[]): any {
+		Sprite.prototype.update.call(this);
 		if (this._duration > 0) {
 			this._duration--;
-			for (let i = 0; i < this.children.length; i++) {
-				this.updateChild(this.children[i] as Sprite);
+			for (const child of this.children) {
+				this.updateChild(child);
 			}
 		}
 		this.updateFlash();
 		this.updateOpacity();
 	}
 
-	updateChild(sprite: Sprite) {
+	updateChild(sprite?: any, ..._args: any[]): any {
 		sprite.dy += 0.5;
 		sprite.ry += sprite.dy;
 		if (sprite.ry >= 0) {
@@ -105,20 +143,20 @@ export class Sprite_Damage extends Sprite {
 		sprite.setBlendColor(this._flashColor);
 	}
 
-	updateFlash() {
+	updateFlash(..._args: any[]): any {
 		if (this._flashDuration > 0) {
-			const d = this._flashDuration--;
+			const d: any = this._flashDuration--;
 			this._flashColor[3] *= (d - 1) / d;
 		}
 	}
 
-	updateOpacity() {
+	updateOpacity(..._args: any[]): any {
 		if (this._duration < 10) {
 			this.opacity = (255 * this._duration) / 10;
 		}
 	}
 
-	isPlaying() {
+	isPlaying(..._args: any[]): any {
 		return this._duration > 0;
 	}
 }

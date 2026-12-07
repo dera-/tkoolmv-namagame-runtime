@@ -250,6 +250,8 @@ var __extends = (this && this.__extends) || (function () {
     Window_MenuCommand.prototype.addGameEndCommand = function () {
         // 「ゲーム終了」の項目をメニューにはいらないようにするため、このメソッドでは何も行わない
     };
+    // MZの画面右上のタッチ用メニューボタンを表示しない
+    Scene_Map.prototype.createMenuButton = function () {};
     // prohibitMenuがONの場合、タイマー利用時はメニュー画面を利用禁止にする
     if (prohibitMenu) {
         var _sceneMapCallMenu_1 = Scene_Map.prototype.callMenu;

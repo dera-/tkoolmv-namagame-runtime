@@ -1,3 +1,4 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Utils } from "../core/Utils";
 import { DataManager } from "../managers/DataManager";
 import {
@@ -10,38 +11,55 @@ import {
 	$gameMap,
 	set$gamePartyFactory
 } from "../managers/globals";
+import { $dataActors } from "../managers/globals";
+import { $gameTemp } from "../managers/globals";
 import { TextManager } from "../managers/TextManager";
-import type { Game_Actor } from "./GameActor";
 import { Game_Item } from "./GameItem";
 import { Game_Unit } from "./GameUnit";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Party extends Game_Unit {
 	static ABILITY_ENCOUNTER_HALF: number = 0;
+
 	static ABILITY_ENCOUNTER_NONE: number = 1;
+
 	static ABILITY_CANCEL_SURPRISE: number = 2;
+
 	static ABILITY_RAISE_PREEMPTIVE: number = 3;
+
 	static ABILITY_GOLD_DOUBLE: number = 4;
+
 	static ABILITY_DROP_ITEM_DOUBLE: number = 5;
 
-	private _gold: number;
-	private _steps: number;
-	private _lastItem: Game_Item;
-	private _menuActorId: number;
-	private _targetActorId: number;
-	private _actors: number[]; // IDの配列の模様
-	private _items: any;
-	private _weapons: any;
-	private _armors: any;
+	[key: string]: any;
 
-	constructor() {
+	_gold: number;
+
+	_steps: number;
+
+	_lastItem: Game_Item;
+
+	_menuActorId: number;
+
+	_targetActorId: number;
+
+	_actors: number[];
+
+	_items: any;
+
+	_weapons: any;
+
+	_armors: any;
+
+	constructor(..._args: any[]) {
 		super();
 		if (Object.getPrototypeOf(this) === Game_Party.prototype) {
 			this.initialize();
 		}
 	}
 
-	initialize() {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Game_Unit.prototype.initialize.call(this);
 		this._gold = 0;
 		this._steps = 0;
 		this._lastItem = new Game_Item();
@@ -51,97 +69,89 @@ export class Game_Party extends Game_Unit {
 		this.initAllItems();
 	}
 
-	initAllItems() {
+	initAllItems(..._args: any[]): any {
 		this._items = {};
 		this._weapons = {};
 		this._armors = {};
 	}
 
-	exists() {
+	exists(..._args: any[]): any {
 		return this._actors.length > 0;
 	}
 
-	size() {
+	size(..._args: any[]): any {
 		return this.members().length;
 	}
 
-	isEmpty() {
+	isEmpty(..._args: any[]): any {
 		return this.size() === 0;
 	}
 
-	members(): Game_Actor[] {
+	members(..._args: any[]): any {
 		return this.inBattle() ? this.battleMembers() : this.allMembers();
 	}
 
-	allMembers() {
-		return this._actors.map((id: number) => {
-			return $gameActors.actor(id);
-		});
+	allMembers(..._args: any[]): any {
+		return this._actors.map((id: any) => $gameActors.actor(id));
 	}
 
-	battleMembers() {
-		return this.allMembers()
-			.slice(0, this.maxBattleMembers())
-			.filter(actor => {
-				return actor.isAppeared();
-			});
+	battleMembers(..._args: any[]): any {
+		return this.allBattleMembers().filter((actor: any) => actor.isAppeared());
 	}
 
-	maxBattleMembers() {
+	hiddenBattleMembers(..._args: any[]): any {
+		return this.allBattleMembers().filter((actor: any) => actor.isHidden());
+	}
+
+	allBattleMembers(..._args: any[]): any {
+		return this.allMembers().slice(0, this.maxBattleMembers());
+	}
+
+	maxBattleMembers(..._args: any[]): any {
 		return 4;
 	}
 
-	leader() {
+	leader(..._args: any[]): any {
 		return this.battleMembers()[0];
 	}
 
-	reviveBattleMembers() {
-		this.battleMembers().forEach(actor => {
+	removeInvalidMembers(..._args: any[]): any {
+		for (const actorId of this._actors) {
+			if (!$dataActors[actorId]) {
+				Utils.remove(this._actors, actorId);
+			}
+		}
+	}
+
+	reviveBattleMembers(..._args: any[]): any {
+		for (const actor of this.battleMembers()) {
 			if (actor.isDead()) {
 				actor.setHp(1);
 			}
-		});
-	}
-
-	items() {
-		const list = [];
-		for (const id in this._items) {
-			if (this._items.hasOwnProperty(id)) {
-				list.push($dataItems[id]);
-			}
 		}
-		return list;
 	}
 
-	weapons() {
-		const list = [];
-		for (const id in this._weapons) {
-			if (this._weapons.hasOwnProperty(id)) {
-				list.push($dataWeapons[id]);
-			}
-		}
-		return list;
+	items(..._args: any[]): any {
+		return Object.keys(this._items).map((id: any) => $dataItems[id]);
 	}
 
-	armors() {
-		const list = [];
-		for (const id in this._armors) {
-			if (this._armors.hasOwnProperty(id)) {
-				list.push($dataArmors[id]);
-			}
-		}
-		return list;
+	weapons(..._args: any[]): any {
+		return Object.keys(this._weapons).map((id: any) => $dataWeapons[id]);
 	}
 
-	equipItems() {
+	armors(..._args: any[]): any {
+		return Object.keys(this._armors).map((id: any) => $dataArmors[id]);
+	}
+
+	equipItems(..._args: any[]): any {
 		return this.weapons().concat(this.armors());
 	}
 
-	allItems() {
+	allItems(..._args: any[]): any {
 		return this.items().concat(this.equipItems());
 	}
 
-	itemContainer(item: any) {
+	itemContainer(item?: any, ..._args: any[]): any {
 		if (!item) {
 			return null;
 		} else if (DataManager.isItem(item)) {
@@ -155,17 +165,17 @@ export class Game_Party extends Game_Unit {
 		}
 	}
 
-	setupStartingMembers() {
+	setupStartingMembers(..._args: any[]): any {
 		this._actors = [];
-		$dataSystem.partyMembers.forEach((actorId: any) => {
+		for (const actorId of $dataSystem.partyMembers) {
 			if ($gameActors.actor(actorId)) {
 				this._actors.push(actorId);
 			}
-		});
+		}
 	}
 
-	name() {
-		const numBattleMembers = this.battleMembers().length;
+	name(..._args: any[]): any {
+		const numBattleMembers: any = this.battleMembers().length;
 		if (numBattleMembers === 0) {
 			return "";
 		} else if (numBattleMembers === 1) {
@@ -175,97 +185,102 @@ export class Game_Party extends Game_Unit {
 		}
 	}
 
-	setupBattleTest() {
+	setupBattleTest(..._args: any[]): any {
 		this.setupBattleTestMembers();
 		this.setupBattleTestItems();
 	}
 
-	setupBattleTestMembers() {
-		$dataSystem.testBattlers.forEach((battler: any) => {
-			const actor = $gameActors.actor(battler.actorId);
+	setupBattleTestMembers(..._args: any[]): any {
+		for (const battler of $dataSystem.testBattlers) {
+			const actor: any = $gameActors.actor(battler.actorId);
 			if (actor) {
 				actor.changeLevel(battler.level, false);
 				actor.initEquips(battler.equips);
 				actor.recoverAll();
 				this.addActor(battler.actorId);
 			}
-		});
+		}
 	}
 
-	setupBattleTestItems() {
-		$dataItems.forEach((item: any) => {
+	setupBattleTestItems(..._args: any[]): any {
+		for (const item of $dataItems) {
 			if (item && item.name.length > 0) {
 				this.gainItem(item, this.maxItems(item));
 			}
-		});
+		}
 	}
 
-	highestLevel() {
-		return Math.max.apply(
-			null,
-			this.members().map(actor => {
-				return actor.level;
-			})
-		);
+	highestLevel(..._args: any[]): any {
+		return Math.max(...this.members().map((actor: any) => actor.level));
 	}
 
-	addActor(actorId: number) {
-		if (/* !this._actors.contains(actorId)*/ this._actors.indexOf(actorId) < 0) {
+	addActor(actorId?: any, ..._args: any[]): any {
+		if (!this._actors.includes(actorId)) {
 			this._actors.push(actorId);
 			$gamePlayer.refresh();
 			$gameMap.requestRefresh();
+			$gameTemp.requestBattleRefresh();
+			if (this.inBattle()) {
+				const actor: any = $gameActors.actor(actorId);
+				if (this.battleMembers().includes(actor)) {
+					actor.onBattleStart();
+				}
+			}
 		}
 	}
 
-	removeActor(actorId: number) {
-		if (/* this._actors.contains(actorId)*/ this._actors.indexOf(actorId) >= 0) {
-			this._actors.splice(this._actors.indexOf(actorId), 1);
+	removeActor(actorId?: any, ..._args: any[]): any {
+		if (this._actors.includes(actorId)) {
+			const actor: any = $gameActors.actor(actorId);
+			const wasBattleMember: any = this.battleMembers().includes(actor);
+			Utils.remove(this._actors, actorId);
 			$gamePlayer.refresh();
 			$gameMap.requestRefresh();
+			$gameTemp.requestBattleRefresh();
+			if (this.inBattle() && wasBattleMember) {
+				actor.onBattleEnd();
+			}
 		}
 	}
 
-	gold() {
+	gold(..._args: any[]): any {
 		return this._gold;
 	}
 
-	gainGold(amount: number) {
-		this._gold = Utils.clamp(0, Math.min(this._gold + amount), this.maxGold());
+	gainGold(amount?: any, ..._args: any[]): any {
+		this._gold = Utils.clamp(this._gold + amount, 0, this.maxGold());
 	}
 
-	loseGold(amount: number) {
+	loseGold(amount?: any, ..._args: any[]): any {
 		this.gainGold(-amount);
 	}
 
-	maxGold() {
+	maxGold(..._args: any[]): any {
 		return 99999999;
 	}
 
-	steps() {
+	steps(..._args: any[]): any {
 		return this._steps;
 	}
 
-	increaseSteps() {
+	increaseSteps(..._args: any[]): any {
 		this._steps++;
 	}
 
-	numItems(item: any) {
-		const container = this.itemContainer(item);
+	numItems(item?: any, ..._args: any[]): any {
+		const container: any = this.itemContainer(item);
 		return container ? container[item.id] || 0 : 0;
 	}
 
-	maxItems(_item: any) {
+	maxItems(..._args: any[]): any {
 		return 99;
 	}
 
-	hasMaxItems(item: any) {
+	hasMaxItems(item?: any, ..._args: any[]): any {
 		return this.numItems(item) >= this.maxItems(item);
 	}
 
-	hasItem(item: any, includeEquip?: boolean) {
-		if (includeEquip === undefined) {
-			includeEquip = false;
-		}
+	hasItem(item?: any, includeEquip?: any, ..._args: any[]): any {
 		if (this.numItems(item) > 0) {
 			return true;
 		} else if (includeEquip && this.isAnyMemberEquipped(item)) {
@@ -275,17 +290,15 @@ export class Game_Party extends Game_Unit {
 		}
 	}
 
-	isAnyMemberEquipped(item: any) {
-		return this.members().some(actor => {
-			return Utils.contains(actor.equips(), item);
-		});
+	isAnyMemberEquipped(item?: any, ..._args: any[]): any {
+		return this.members().some((actor: any) => actor.equips().includes(item));
 	}
 
-	gainItem(item: any, amount?: number, includeEquip?: boolean) {
-		const container = this.itemContainer(item);
+	gainItem(item?: any, amount?: any, includeEquip?: any, ..._args: any[]): any {
+		const container: any = this.itemContainer(item);
 		if (container) {
-			const lastNumber = this.numItems(item);
-			const newNumber = lastNumber + amount;
+			const lastNumber: any = this.numItems(item);
+			const newNumber: any = lastNumber + amount;
 			container[item.id] = Utils.clamp(newNumber, 0, this.maxItems(item));
 			if (container[item.id] === 0) {
 				delete container[item.id];
@@ -297,66 +310,66 @@ export class Game_Party extends Game_Unit {
 		}
 	}
 
-	discardMembersEquip(item: any, amount: number) {
-		let n = amount;
-		this.members().forEach(actor => {
+	discardMembersEquip(item?: any, amount?: any, ..._args: any[]): any {
+		let n: any = amount;
+		for (const actor of this.members()) {
 			while (n > 0 && actor.isEquipped(item)) {
 				actor.discardEquip(item);
 				n--;
 			}
-		});
+		}
 	}
 
-	loseItem(item: any, amount: number, includeEquip?: boolean) {
+	loseItem(item?: any, amount?: any, includeEquip?: any, ..._args: any[]): any {
 		this.gainItem(item, -amount, includeEquip);
 	}
 
-	consumeItem(item: any) {
+	consumeItem(item?: any, ..._args: any[]): any {
 		if (DataManager.isItem(item) && item.consumable) {
 			this.loseItem(item, 1);
 		}
 	}
 
-	canUse(item: any): boolean {
-		return this.members().some(actor => {
-			return actor.canUse(item);
-		});
+	canUse(item?: any, ..._args: any[]): any {
+		return this.members().some((actor: any) => actor.canUse(item));
 	}
 
-	canInput(): boolean {
-		return this.members().some(actor => {
-			return actor.canInput();
-		});
+	canInput(..._args: any[]): any {
+		return this.members().some((actor: any) => actor.canInput());
 	}
 
-	isAllDead(): boolean {
-		if (/* Game_Unit.prototype.isAllDead.call(this)*/ super.isAllDead()) {
+	isAllDead(..._args: any[]): any {
+		if (Game_Unit.prototype.isAllDead.call(this)) {
 			return this.inBattle() || !this.isEmpty();
 		} else {
 			return false;
 		}
 	}
 
-	onPlayerWalk() {
-		this.members().forEach(actor => {
-			return actor.onPlayerWalk();
-		});
+	isEscaped(..._args: any[]): any {
+		return this.isAllDead() && this.hiddenBattleMembers().length > 0;
 	}
 
-	menuActor() {
-		let actor = $gameActors.actor(this._menuActorId);
-		if (/* !this.members().contains(actor)*/ this.members().indexOf(actor) < 0) {
+	onPlayerWalk(..._args: any[]): any {
+		for (const actor of this.members()) {
+			actor.onPlayerWalk();
+		}
+	}
+
+	menuActor(..._args: any[]): any {
+		let actor: any = $gameActors.actor(this._menuActorId);
+		if (!this.members().includes(actor)) {
 			actor = this.members()[0];
 		}
 		return actor;
 	}
 
-	setMenuActor(actor: any) {
+	setMenuActor(actor?: any, ..._args: any[]): any {
 		this._menuActorId = actor.actorId();
 	}
 
-	makeMenuActorNext() {
-		let index = this.members().indexOf(this.menuActor());
+	makeMenuActorNext(..._args: any[]): any {
+		let index: any = this.members().indexOf(this.menuActor());
 		if (index >= 0) {
 			index = (index + 1) % this.members().length;
 			this.setMenuActor(this.members()[index]);
@@ -365,8 +378,8 @@ export class Game_Party extends Game_Unit {
 		}
 	}
 
-	makeMenuActorPrevious() {
-		let index = this.members().indexOf(this.menuActor());
+	makeMenuActorPrevious(..._args: any[]): any {
+		let index: any = this.members().indexOf(this.menuActor());
 		if (index >= 0) {
 			index = (index + this.members().length - 1) % this.members().length;
 			this.setMenuActor(this.members()[index]);
@@ -375,113 +388,113 @@ export class Game_Party extends Game_Unit {
 		}
 	}
 
-	targetActor(): any {
-		let actor = $gameActors.actor(this._targetActorId);
-		if (/* !this.members().contains(actor)*/ this.members().indexOf(actor) < 0) {
+	targetActor(..._args: any[]): any {
+		let actor: any = $gameActors.actor(this._targetActorId);
+		if (!this.members().includes(actor)) {
 			actor = this.members()[0];
 		}
 		return actor;
 	}
 
-	setTargetActor(actor: any) {
+	setTargetActor(actor?: any, ..._args: any[]): any {
 		this._targetActorId = actor.actorId();
 	}
 
-	lastItem() {
+	lastItem(..._args: any[]): any {
 		return this._lastItem.object();
 	}
 
-	setLastItem(item: any) {
+	setLastItem(item?: any, ..._args: any[]): any {
 		this._lastItem.setObject(item);
 	}
 
-	swapOrder(index1: any, index2: any) {
-		const temp = this._actors[index1];
+	swapOrder(index1?: any, index2?: any, ..._args: any[]): any {
+		const temp: any = this._actors[index1];
 		this._actors[index1] = this._actors[index2];
 		this._actors[index2] = temp;
 		$gamePlayer.refresh();
 	}
 
-	charactersForSavefile() {
-		return this.battleMembers().map(actor => {
-			return [actor.characterName(), actor.characterIndex()];
-		});
+	charactersForSavefile(..._args: any[]): any {
+		return this.battleMembers().map((actor: any) => [actor.characterName(), actor.characterIndex()]);
 	}
 
-	facesForSavefile() {
-		return this.battleMembers().map(actor => {
-			return [actor.faceName(), actor.faceIndex()];
-		});
+	facesForSavefile(..._args: any[]): any {
+		return this.battleMembers().map((actor: any) => [actor.faceName(), actor.faceIndex()]);
 	}
 
-	partyAbility(abilityId: number) {
-		return this.battleMembers().some(actor => {
-			return actor.partyAbility(abilityId);
-		});
+	partyAbility(abilityId?: any, ..._args: any[]): any {
+		return this.battleMembers().some((actor: any) => actor.partyAbility(abilityId));
 	}
 
-	hasEncounterHalf() {
+	hasEncounterHalf(..._args: any[]): any {
 		return this.partyAbility(Game_Party.ABILITY_ENCOUNTER_HALF);
 	}
 
-	hasEncounterNone() {
+	hasEncounterNone(..._args: any[]): any {
 		return this.partyAbility(Game_Party.ABILITY_ENCOUNTER_NONE);
 	}
 
-	hasCancelSurprise() {
+	hasCancelSurprise(..._args: any[]): any {
 		return this.partyAbility(Game_Party.ABILITY_CANCEL_SURPRISE);
 	}
 
-	hasRaisePreemptive() {
+	hasRaisePreemptive(..._args: any[]): any {
 		return this.partyAbility(Game_Party.ABILITY_RAISE_PREEMPTIVE);
 	}
 
-	hasGoldDouble() {
+	hasGoldDouble(..._args: any[]): any {
 		return this.partyAbility(Game_Party.ABILITY_GOLD_DOUBLE);
 	}
 
-	hasDropItemDouble() {
+	hasDropItemDouble(..._args: any[]): any {
 		return this.partyAbility(Game_Party.ABILITY_DROP_ITEM_DOUBLE);
 	}
 
-	ratePreemptive(troopAgi: number) {
-		let rate = this.agility() >= troopAgi ? 0.05 : 0.03;
+	ratePreemptive(troopAgi?: any, ..._args: any[]): any {
+		let rate: any = this.agility() >= troopAgi ? 0.05 : 0.03;
 		if (this.hasRaisePreemptive()) {
 			rate *= 4;
 		}
 		return rate;
 	}
 
-	rateSurprise(troopAgi: number) {
-		let rate = this.agility() >= troopAgi ? 0.03 : 0.05;
+	rateSurprise(troopAgi?: any, ..._args: any[]): any {
+		let rate: any = this.agility() >= troopAgi ? 0.03 : 0.05;
 		if (this.hasCancelSurprise()) {
 			rate = 0;
 		}
 		return rate;
 	}
 
-	performVictory() {
-		this.members().forEach(actor => {
+	performVictory(..._args: any[]): any {
+		for (const actor of this.members()) {
 			actor.performVictory();
-		});
+		}
 	}
 
-	performEscape() {
-		this.members().forEach(actor => {
+	performEscape(..._args: any[]): any {
+		for (const actor of this.members()) {
 			actor.performEscape();
-		});
+		}
 	}
 
-	removeBattleStates() {
-		this.members().forEach(actor => {
+	removeBattleStates(..._args: any[]): any {
+		for (const actor of this.members()) {
 			actor.removeBattleStates();
-		});
+		}
 	}
 
-	requestMotionRefresh() {
-		this.members().forEach(actor => {
+	requestMotionRefresh(..._args: any[]): any {
+		for (const actor of this.members()) {
 			actor.requestMotionRefresh();
-		});
+		}
+	}
+
+	onEscapeFailure(..._args: any[]): any {
+		for (const actor of this.members()) {
+			actor.onEscapeFailure();
+		}
 	}
 }
 

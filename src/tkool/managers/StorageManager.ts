@@ -1,34 +1,23 @@
+import { JsonEx } from "../core/JsonEx";
+
 export class StorageManager {
-	static save(savefileId: number, json: any) {
-		if (this.isLocalMode()) {
-			this.saveToLocalFile(savefileId, json);
-		} else {
-			this.saveToWebStorage(savefileId, json);
-		}
+	// Save data lives for the current game session; Akashic has no browser localStorage.
+	static _storage: { [name: string]: string } = {};
+
+	static save(savefileId: number, json: string): void {
+		this._storage[String(savefileId)] = json;
 	}
 
-	static load(savefileId: number) {
-		if (this.isLocalMode()) {
-			return this.loadFromLocalFile(savefileId);
-		} else {
-			return this.loadFromWebStorage(savefileId);
-		}
+	static load(savefileId: number): any {
+		return this._storage[String(savefileId)];
 	}
 
-	static exists(savefileId: number): boolean {
-		if (this.isLocalMode()) {
-			return this.localFileExists(savefileId);
-		} else {
-			return this.webStorageExists(savefileId);
-		}
+	static exists(savefileId: number | string): boolean {
+		return Object.prototype.hasOwnProperty.call(this._storage, String(savefileId));
 	}
 
-	static remove(savefileId: number) {
-		if (this.isLocalMode()) {
-			this.removeLocalFile(savefileId);
-		} else {
-			this.removeWebStorage(savefileId);
-		}
+	static remove(savefileId: number | string): void {
+		delete this._storage[String(savefileId)];
 	}
 
 	static backup(_savefileId: number) {
@@ -213,5 +202,18 @@ export class StorageManager {
 			// return "RPG File%1".format(savefileId);
 			return "RPG File" + savefileId;
 		}
+	}
+
+	static saveObject(saveName: string, object: any): Promise<void> {
+		return Promise.resolve().then(() => {
+			this._storage[saveName] = JsonEx.stringify(object);
+		});
+	}
+
+	static loadObject(saveName: string): Promise<any> {
+		return Promise.resolve().then(() => {
+			if (!this.exists(saveName)) throw new Error("Save data not found: " + saveName);
+			return JsonEx.parse(this._storage[saveName]);
+		});
 	}
 }

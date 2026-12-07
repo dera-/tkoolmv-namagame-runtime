@@ -1,9 +1,31 @@
+import { readWebGLPixels, writeWebGLPixels } from "./SurfacePixels";
+import { BitmapContext } from "./BitmapContext";
 import { Graphics } from "./Graphics";
 import { Utils } from "./Utils";
 
 declare const console: any;
 
 const fontMap: g.DynamicFont[] = [];
+
+const unreadableRenderers = new WeakSet<g.Renderer>();
+
+function readImageData(renderer: g.Renderer, x: number, y: number, width: number, height: number): ReturnType<g.Renderer["_getImageData"]> {
+	if (unreadableRenderers.has(renderer)) return null;
+	renderer.begin();
+	try {
+		const pixels = readWebGLPixels(renderer, x, y, width, height);
+		if (pixels) return pixels;
+		return renderer._getImageData(x, y, width, height);
+	} catch (error) {
+		if (error && typeof error.message === "string" && /_getImageData.*not implemented/.test(error.message)) {
+			unreadableRenderers.add(renderer);
+			return null;
+		}
+		throw error;
+	} finally {
+		renderer.end();
+	}
+}
 
 function registerFont(fontSize: number, fontColor: string, strokeColor: string) {
 	const font = new g.DynamicFont({
@@ -47,24 +69,44 @@ export class Bitmap {
 	// Bitmap._reuseImages = [];
 
 	cacheEntry: any;
+
 	fontFace: string;
+
 	fontSize: number;
+
 	fontItalic: boolean;
+
 	textColor: string;
+
 	outlineColor: string;
+
 	outlineWidth: number;
 
+	fontBold: boolean = false;
+
 	private _image: g.ImageAsset | null;
+
 	private _url: string;
+
 	private _paintOpacity: number;
+
 	private _smooth: boolean;
+
 	private _loadListeners: Array<(bitmap: Bitmap) => void>;
+
 	private _loadingState: BitmapLoadingState;
+
 	private _decodeAfterRequest: boolean;
+
 	private _defer: boolean;
+
 	private _dirty: boolean;
+
 	private _baseTexture: { width: number; height: number };
+	private _pathContext: BitmapContext;
+
 	private _textAlign: string | null;
+
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	private __surface: g.Surface;
 
@@ -150,7 +192,9 @@ export class Bitmap {
 	}
 
 	constructor(url: string);
+
 	constructor(width: number, height: number);
+
 	constructor(widthOrUrl: number | string, height?: number) {
 		if (typeof widthOrUrl === "number") {
 			this.initialize(widthOrUrl, height);
@@ -277,7 +321,17 @@ export class Bitmap {
 	}
 
 	get context(): any {
-		return null;
+		if (this._image && this.__surface === this._image.asSurface()) this._createCanvas();
+		const renderer = this._surface.renderer() as any;
+		if (
+			renderer.context &&
+			typeof renderer.context.beginPath === "function" &&
+			typeof renderer.context.arc === "function" &&
+			typeof renderer.context.stroke === "function"
+		)
+			return renderer.context;
+		if (!this._pathContext) this._pathContext = new BitmapContext(() => this._surface);
+		return this._pathContext;
 	}
 
 	get width() {
@@ -369,7 +423,7 @@ export class Bitmap {
 			renderer.begin();
 			renderer.save();
 
-			renderer.setTransform([dw / sw, 0, 0, dh / sh, dx, dy]);
+			renderer.transform([dw / sw, 0, 0, dh / sh, dx, dy]);
 			renderer.drawImage(source._surface, sx, sy, sw, sh, 0, 0);
 
 			renderer.restore();
@@ -415,7 +469,7 @@ export class Bitmap {
 			renderer.begin();
 			renderer.save();
 
-			renderer.setTransform([dw / sw, 0, 0, dh / sh, dx, dy]);
+			renderer.transform([dw / sw, 0, 0, dh / sh, dx, dy]);
 			renderer.drawImage(source._image.asSurface(), sx, sy, sw, sh, 0, 0);
 
 			renderer.restore();
@@ -441,14 +495,11 @@ export class Bitmap {
 		// }
 		// return result;
 
-		if (this.__surface === this._image.asSurface()) {
+		if (this.__surface === this._image?.asSurface()) {
 			this._createCanvas();
 		}
 		const renderer = this._surface.renderer();
-		renderer.begin();
-		// 色情報が取得できない環境では決め打ちで白のデータを返すように
-		const data = renderer._getImageData(x, y, 1, 1)?.data ?? [255, 255, 255];
-		renderer.end();
+		const data = readImageData(renderer, x, y, 1, 1)?.data ?? [255, 255, 255];
 
 		let result = "#";
 		for (let i = 0; i < 3; i++) {
@@ -518,6 +569,10 @@ export class Bitmap {
 		const that = renderer as any;
 		if (that.context) {
 			that.context.clearRect(x, y, width, height);
+		} else {
+			renderer.setOpacity(1);
+			renderer.setCompositeOperation("destination-out");
+			renderer.fillRect(x, y, width, height, "black");
 		}
 
 		// debug: 色を付けてみる
@@ -648,17 +703,63 @@ export class Bitmap {
 	 * @param {String} color The color of the circle in CSS format
 	 */
 	drawCircle(x: number, y: number, radius: number, color: string) {
-		// var context = this._context;
-		// context.save();
-		// context.fillStyle = color;
-		// context.beginPath();
-		// context.arc(x, y, radius, 0, Math.PI * 2, false);
-		// context.fill();
-		// context.restore();
-		// this._setDirty();
-
-		// NOTE: circleを描く手段がないので代替する
-		this.fillRect(x, y, radius, radius, color);
+		if (![x, y, radius].every(Number.isFinite)) return;
+		if (radius < 0) throw new RangeError("Negative circle radius");
+		if (!radius) return;
+		const renderer = this._surface.renderer(),
+			context = (renderer as any).context;
+		const opacity = this.paintOpacity / MAX_PAINT_OPACITY;
+		renderer.begin();
+		renderer.save();
+		try {
+			renderer.opacity(opacity);
+			if (
+				context &&
+				typeof context.beginPath === "function" &&
+				typeof context.arc === "function" &&
+				typeof context.fill === "function"
+			) {
+				context.fillStyle = color;
+				context.beginPath();
+				context.arc(x, y, radius, 0, Math.PI * 2);
+				context.fill();
+			} else {
+				// Portable antialiased scanlines. Full interior spans are drawn once;
+				// only boundary pixels require coverage calculations.
+				const samples = 8,
+					left: number[] = [],
+					right: number[] = [];
+				for (let row = Math.max(0, Math.floor(y - radius)); row < Math.min(this.height, Math.ceil(y + radius)); row++) {
+					for (let i = 0; i < samples; i++) {
+						const dy = row + (i + 0.5) / samples - y;
+						const half = Math.abs(dy) < radius ? Math.sqrt(radius * radius - dy * dy) : 0;
+						left[i] = x - half;
+						right[i] = x + half;
+					}
+					const innerLeft = Math.ceil(Math.max(...left)),
+						innerRight = Math.floor(Math.min(...right));
+					const end = Math.min(this.width, Math.ceil(Math.max(...right)));
+					for (let col = Math.max(0, Math.floor(Math.min(...left))); col < end; col++) {
+						if (col >= innerLeft && col < innerRight) {
+							const width = Math.min(innerRight, end) - col;
+							renderer.setOpacity(opacity);
+							renderer.fillRect(col, row, width, 1, color);
+							col += width - 1;
+						} else {
+							let coverage = 0;
+							for (let i = 0; i < samples; i++) coverage += Math.max(0, Math.min(col + 1, right[i]) - Math.max(col, left[i]));
+							if (coverage) {
+								renderer.setOpacity((opacity * coverage) / samples);
+								renderer.fillRect(col, row, 1, 1, color);
+							}
+						}
+					}
+				}
+			}
+		} finally {
+			renderer.restore();
+			renderer.end();
+		}
 	}
 
 	/**
@@ -770,7 +871,7 @@ export class Bitmap {
 		if ((r || g || b) && this.width > 0 && this.height > 0) {
 			if (this.__surface === this._image?.asSurface()) this._createCanvas();
 			const renderer = this._surface.renderer();
-			const imageData = renderer._getImageData(0, 0, this.width, this.height);
+			const imageData = readImageData(renderer, 0, 0, this.width, this.height);
 			if (imageData) {
 				const pixels = imageData.data;
 				for (let i = 0; i < pixels.length; i += 4) {
@@ -778,7 +879,12 @@ export class Bitmap {
 					pixels[i + 1] += g;
 					pixels[i + 2] += b;
 				}
-				renderer._putImageData(imageData, 0, 0);
+				renderer.begin();
+				try {
+					if (!writeWebGLPixels(renderer, imageData, 0, 0)) renderer._putImageData(imageData, 0, 0);
+				} finally {
+					renderer.end();
+				}
 			}
 			this._setDirty();
 		}
@@ -839,7 +945,7 @@ export class Bitmap {
 			if (this.__surface === this._image?.asSurface()) this._createCanvas();
 			const surface = this._surface;
 			const renderer = surface.renderer();
-			const imageData = renderer._getImageData(0, 0, this.width, this.height);
+			const imageData = readImageData(renderer, 0, 0, this.width, this.height);
 			if (imageData) {
 				const pixels = imageData.data;
 				for (let i = 0; i < pixels.length; i += 4) {
@@ -852,7 +958,12 @@ export class Bitmap {
 					pixels[i + 1] = rgb[1];
 					pixels[i + 2] = rgb[2];
 				}
-				renderer._putImageData(imageData, 0, 0);
+				renderer.begin();
+				try {
+					if (!writeWebGLPixels(renderer, imageData, 0, 0)) renderer._putImageData(imageData, 0, 0);
+				} finally {
+					renderer.end();
+				}
 			}
 			this._setDirty();
 		}
@@ -986,7 +1097,7 @@ export class Bitmap {
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	_akashic_destroy(): void {
-		this.__surface?.destroy();
+		if (this.__surface && this.__surface !== this._image?.asSurface()) this.__surface.destroy();
 		this.__surface = null;
 
 		// NOTE 解放できない。Bitmap のライフタイムは ImageCache と ImageCache#_mustBeHeld() が握っているが、
@@ -999,6 +1110,39 @@ export class Bitmap {
 		// 	g.game._assetManager.unrefAsset(this._image);
 		// 	this._image = null;
 		// }
+	}
+
+	//
+	// We don't want to waste memory, so creating canvas is deferred.
+	//
+	// Object.defineProperties(Bitmap.prototype, {
+	// 	_canvas: {
+	// 		get: function(){
+	// 			if (!this.__canvas) this._createCanvas();
+	// 			return this.__canvas;
+	// 		}
+	// 	},
+	// 	_context: {
+	// 		get: function() {
+	// 			if (!this.__context) this._createCanvas();
+	// 			return this.__context;
+	// 		}
+	// 	},
+
+	get _surface() {
+		if (!this.__surface) this._createCanvas();
+		return this.__surface;
+	}
+
+	destroy(): void {
+		this._akashic_destroy();
+	}
+
+	strokeRect(x: number, y: number, width: number, height: number, color: string): void {
+		this.fillRect(x, y, width, 1, color);
+		this.fillRect(x, y + height - 1, width, 1, color);
+		this.fillRect(x, y, 1, height, color);
+		this.fillRect(x + width - 1, y, 1, height, color);
 	}
 
 	private _makeFontNameText() {
@@ -1157,7 +1301,7 @@ export class Bitmap {
 
 		// this._setDirty();
 
-		this.__surface?.destroy();
+		if (this.__surface && this.__surface !== this._image?.asSurface()) this.__surface.destroy();
 		if (this._image) {
 			const w = Math.max(this._image.width || 0, 1);
 			const h = Math.max(this._image.height || 0, 1);
@@ -1190,7 +1334,7 @@ export class Bitmap {
 		// 	this._baseTexture.scaleMode = PIXI.SCALE_MODES.NEAREST;
 		// }
 
-		this._baseTexture = { width: source.width, height: source.height };
+		this._baseTexture = { width: source.width, height: source.height, update: () => this._setDirty() } as any;
 	}
 
 	private _clearImgInstance() {
@@ -1201,28 +1345,6 @@ export class Bitmap {
 		// this._loadListener = null;
 		// Bitmap._reuseImages.push(this._image);
 		// this._image = null;
-	}
-
-	//
-	// We don't want to waste memory, so creating canvas is deferred.
-	//
-	// Object.defineProperties(Bitmap.prototype, {
-	// 	_canvas: {
-	// 		get: function(){
-	// 			if (!this.__canvas) this._createCanvas();
-	// 			return this.__canvas;
-	// 		}
-	// 	},
-	// 	_context: {
-	// 		get: function() {
-	// 			if (!this.__context) this._createCanvas();
-	// 			return this.__context;
-	// 		}
-	// 	},
-
-	get _surface() {
-		if (!this.__surface) this._createCanvas();
-		return this.__surface;
 	}
 
 	// 	_baseTexture: {

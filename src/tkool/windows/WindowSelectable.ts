@@ -1,420 +1,432 @@
+import { Input } from "../core/Input";
 import { Rectangle } from "../core/Rectangle";
 import { TouchInput } from "../core/TouchInput";
 import { Utils } from "../core/Utils";
+import { ColorManager } from "../managers/ColorManager";
 import { SoundManager } from "../managers/SoundManager";
-import { Window_Base } from "./WindowBase";
+import { Point } from "../PIXI/Point";
 import type { Window_Help } from "./WindowHelp";
+import { Window_Scrollable } from "./WindowScrollable";
 
-export class Window_Selectable extends Window_Base {
-	private _index: number;
-	private _cursorFixed: boolean;
-	private _cursorAll: boolean;
-	private _stayCount: number;
-	private _helpWindow: Window_Help;
-	private _handlers: { [key: string]: () => void };
-	private _touching: boolean;
-	private _scrollX: number;
-	private _scrollY: number;
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-	constructor(x: number, y: number, width: number, height: number);
-	constructor(...args: any[]);
+export class Window_Selectable extends Window_Scrollable {
+	[key: string]: any;
+
+	_index: number;
+
+	_cursorFixed: boolean;
+
+	_cursorAll: boolean;
+
+	_stayCount: number;
+
+	_helpWindow: Window_Help;
+
+	_handlers: { [key: string]: () => void };
+
+	_touching: boolean;
+
+	_scrollX: number;
+
+	_scrollY: number;
+
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize(...args: any[]): void {
-		super.initialize(...args);
-
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Scrollable.prototype.initialize.call(this, rect);
 		this._index = -1;
 		this._cursorFixed = false;
 		this._cursorAll = false;
-		this._stayCount = 0;
 		this._helpWindow = null;
 		this._handlers = {};
-		this._touching = false;
-		this._scrollX = 0;
-		this._scrollY = 0;
+		this._doubleTouch = false;
+		this._canRepeat = true;
 		this.deactivate();
 	}
 
-	index(): number {
+	index(..._args: any[]): any {
 		return this._index;
 	}
 
-	cursorFixed() {
+	cursorFixed(..._args: any[]): any {
 		return this._cursorFixed;
 	}
 
-	setCursorFixed(cursorFixed: boolean) {
+	setCursorFixed(cursorFixed?: any, ..._args: any[]): any {
 		this._cursorFixed = cursorFixed;
 	}
 
-	cursorAll() {
+	cursorAll(..._args: any[]): any {
 		return this._cursorAll;
 	}
 
-	setCursorAll(cursorAll: boolean) {
+	setCursorAll(cursorAll?: any, ..._args: any[]): any {
 		this._cursorAll = cursorAll;
 	}
 
-	maxCols() {
+	maxCols(..._args: any[]): any {
 		return 1;
 	}
 
-	maxItems() {
+	maxItems(..._args: any[]): any {
 		return 0;
 	}
 
-	spacing() {
-		return 12;
+	colSpacing(..._args: any[]): any {
+		return 8;
 	}
 
-	itemWidth() {
-		return Math.floor((this.width - this.padding * 2 + this.spacing()) / this.maxCols() - this.spacing());
+	rowSpacing(..._args: any[]): any {
+		return 4;
 	}
 
-	itemHeight() {
-		return this.lineHeight();
+	itemWidth(..._args: any[]): any {
+		return Math.floor(this.innerWidth / this.maxCols());
 	}
 
-	maxRows() {
+	itemHeight(..._args: any[]): any {
+		return Window_Scrollable.prototype.itemHeight.call(this) + 8;
+	}
+
+	contentsHeight(..._args: any[]): any {
+		return this.innerHeight + this.itemHeight();
+	}
+
+	maxRows(..._args: any[]): any {
 		return Math.max(Math.ceil(this.maxItems() / this.maxCols()), 1);
 	}
 
-	activate() {
-		super.activate();
+	overallHeight(..._args: any[]): any {
+		return this.maxRows() * this.itemHeight();
+	}
+
+	activate(..._args: any[]): any {
+		Window_Scrollable.prototype.activate.call(this);
 		this.reselect();
 	}
 
-	deactivate() {
-		super.deactivate();
+	deactivate(..._args: any[]): any {
+		Window_Scrollable.prototype.deactivate.call(this);
 		this.reselect();
 	}
 
-	select(index: number) {
+	select(index?: any, ..._args: any[]): any {
 		this._index = index;
-		this._stayCount = 0;
-		this.ensureCursorVisible();
-		this.updateCursor();
+		this.refreshCursor();
 		this.callUpdateHelp();
 	}
 
-	deselect() {
+	forceSelect(index?: any, ..._args: any[]): any {
+		this.select(index);
+		this.ensureCursorVisible(false);
+	}
+
+	smoothSelect(index?: any, ..._args: any[]): any {
+		this.select(index);
+		this.ensureCursorVisible(true);
+	}
+
+	deselect(..._args: any[]): any {
 		this.select(-1);
 	}
 
-	reselect() {
+	reselect(..._args: any[]): any {
 		this.select(this._index);
+		this.ensureCursorVisible(true);
+		this.cursorVisible = true;
 	}
 
-	row() {
+	row(..._args: any[]): any {
 		return Math.floor(this.index() / this.maxCols());
 	}
 
-	topRow() {
-		return Math.floor(this._scrollY / this.itemHeight());
+	topRow(..._args: any[]): any {
+		return Math.floor(this.scrollY() / this.itemHeight());
 	}
 
-	maxTopRow() {
+	maxTopRow(..._args: any[]): any {
 		return Math.max(0, this.maxRows() - this.maxPageRows());
 	}
 
-	setTopRow(row: number) {
-		const scrollY = Utils.clamp(row, 0, this.maxTopRow()) * this.itemHeight();
-		if (this._scrollY !== scrollY) {
-			this._scrollY = scrollY;
-			this.refresh();
-			this.updateCursor();
-		}
+	setTopRow(row?: any, ..._args: any[]): any {
+		this.scrollTo(this.scrollX(), row * this.itemHeight());
 	}
 
-	resetScroll() {
-		this.setTopRow(0);
+	maxPageRows(..._args: any[]): any {
+		return Math.floor(this.innerHeight / this.itemHeight());
 	}
 
-	maxPageRows() {
-		const pageHeight = this.height - this.padding * 2;
-		return Math.floor(pageHeight / this.itemHeight());
-	}
-
-	maxPageItems() {
+	maxPageItems(..._args: any[]): any {
 		return this.maxPageRows() * this.maxCols();
 	}
 
-	isHorizontal() {
+	maxVisibleItems(..._args: any[]): any {
+		const visibleRows: any = Math.ceil(this.contentsHeight() / this.itemHeight());
+		return visibleRows * this.maxCols();
+	}
+
+	isHorizontal(..._args: any[]): any {
 		return this.maxPageRows() === 1;
 	}
 
-	bottomRow() {
-		return Math.max(0, this.topRow() + this.maxPageRows() - 1);
-	}
-
-	setBottomRow(row: number) {
-		this.setTopRow(row - (this.maxPageRows() - 1));
-	}
-
-	topIndex() {
+	topIndex(..._args: any[]): any {
 		return this.topRow() * this.maxCols();
 	}
 
-	itemRect(index: number) {
-		const rect = new Rectangle();
-		const maxCols = this.maxCols();
-		rect.width = this.itemWidth();
-		rect.height = this.itemHeight();
-		rect.x = (index % maxCols) * (rect.width + this.spacing()) - this._scrollX;
-		rect.y = Math.floor(index / maxCols) * rect.height - this._scrollY;
+	itemRect(index?: any, ..._args: any[]): any {
+		const maxCols: any = this.maxCols();
+		const itemWidth: any = this.itemWidth();
+		const itemHeight: any = this.itemHeight();
+		const colSpacing: any = this.colSpacing();
+		const rowSpacing: any = this.rowSpacing();
+		const col: any = index % maxCols;
+		const row: any = Math.floor(index / maxCols);
+		const x: any = col * itemWidth + colSpacing / 2 - this.scrollBaseX();
+		const y: any = row * itemHeight + rowSpacing / 2 - this.scrollBaseY();
+		const width: any = itemWidth - colSpacing;
+		const height: any = itemHeight - rowSpacing;
+		return new Rectangle(x, y, width, height);
+	}
+
+	itemRectWithPadding(index?: any, ..._args: any[]): any {
+		const rect: any = this.itemRect(index);
+		const padding: any = this.itemPadding();
+		rect.x += padding;
+		rect.width -= padding * 2;
 		return rect;
 	}
 
-	itemRectForText(index: number) {
-		const rect = this.itemRect(index);
-		rect.x += this.textPadding();
-		rect.width -= this.textPadding() * 2;
+	itemLineRect(index?: any, ..._args: any[]): any {
+		const rect: any = this.itemRectWithPadding(index);
+		const padding: any = (rect.height - this.lineHeight()) / 2;
+		rect.y += padding;
+		rect.height -= padding * 2;
 		return rect;
 	}
 
-	setHelpWindow(helpWindow: Window_Help) {
+	setHelpWindow(helpWindow?: any, ..._args: any[]): any {
 		this._helpWindow = helpWindow;
 		this.callUpdateHelp();
 	}
 
-	showHelpWindow() {
+	showHelpWindow(..._args: any[]): any {
 		if (this._helpWindow) {
 			this._helpWindow.show();
 		}
 	}
 
-	hideHelpWindow() {
+	hideHelpWindow(..._args: any[]): any {
 		if (this._helpWindow) {
 			this._helpWindow.hide();
 		}
 	}
 
-	setHandler(symbol: string, method: () => void) {
+	setHandler(symbol?: any, method?: any, ..._args: any[]): any {
 		this._handlers[symbol] = method;
 	}
 
-	isHandled(symbol: string) {
+	isHandled(symbol?: any, ..._args: any[]): any {
 		return !!this._handlers[symbol];
 	}
 
-	callHandler(symbol: string) {
+	callHandler(symbol?: any, ..._args: any[]): any {
 		if (this.isHandled(symbol)) {
 			this._handlers[symbol]();
 		}
 	}
 
-	isOpenAndActive() {
-		return this.isOpen() && this.active;
+	isOpenAndActive(..._args: any[]): any {
+		return this.isOpen() && this.visible && this.active;
 	}
 
-	isCursorMovable() {
+	isCursorMovable(..._args: any[]): any {
 		return this.isOpenAndActive() && !this._cursorFixed && !this._cursorAll && this.maxItems() > 0;
 	}
 
-	cursorDown(wrap?: boolean) {
-		const index = this.index();
-		const maxItems = this.maxItems();
-		const maxCols = this.maxCols();
+	cursorDown(wrap?: any, ..._args: any[]): any {
+		const index: any = this.index();
+		const maxItems: any = this.maxItems();
+		const maxCols: any = this.maxCols();
 		if (index < maxItems - maxCols || (wrap && maxCols === 1)) {
-			this.select((index + maxCols) % maxItems);
+			this.smoothSelect((index + maxCols) % maxItems);
 		}
 	}
 
-	cursorUp(wrap?: boolean) {
-		const index = this.index();
-		const maxItems = this.maxItems();
-		const maxCols = this.maxCols();
+	cursorUp(wrap?: any, ..._args: any[]): any {
+		const index: any = Math.max(0, this.index());
+		const maxItems: any = this.maxItems();
+		const maxCols: any = this.maxCols();
 		if (index >= maxCols || (wrap && maxCols === 1)) {
-			this.select((index - maxCols + maxItems) % maxItems);
+			this.smoothSelect((index - maxCols + maxItems) % maxItems);
 		}
 	}
 
-	cursorRight(wrap?: boolean) {
-		const index = this.index();
-		const maxItems = this.maxItems();
-		const maxCols = this.maxCols();
-		if (maxCols >= 2 && (index < maxItems - 1 || (wrap && this.isHorizontal()))) {
-			this.select((index + 1) % maxItems);
+	cursorRight(wrap?: any, ..._args: any[]): any {
+		const index: any = this.index();
+		const maxItems: any = this.maxItems();
+		const maxCols: any = this.maxCols();
+		const horizontal: any = this.isHorizontal();
+		if (maxCols >= 2 && (index < maxItems - 1 || (wrap && horizontal))) {
+			this.smoothSelect((index + 1) % maxItems);
 		}
 	}
 
-	cursorLeft(wrap?: boolean) {
-		const index = this.index();
-		const maxItems = this.maxItems();
-		const maxCols = this.maxCols();
-		if (maxCols >= 2 && (index > 0 || (wrap && this.isHorizontal()))) {
-			this.select((index - 1 + maxItems) % maxItems);
+	cursorLeft(wrap?: any, ..._args: any[]): any {
+		const index: any = Math.max(0, this.index());
+		const maxItems: any = this.maxItems();
+		const maxCols: any = this.maxCols();
+		const horizontal: any = this.isHorizontal();
+		if (maxCols >= 2 && (index > 0 || (wrap && horizontal))) {
+			this.smoothSelect((index - 1 + maxItems) % maxItems);
 		}
 	}
 
-	cursorPagedown() {
-		const index = this.index();
-		const maxItems = this.maxItems();
+	cursorPagedown(..._args: any[]): any {
+		const index: any = this.index();
+		const maxItems: any = this.maxItems();
 		if (this.topRow() + this.maxPageRows() < this.maxRows()) {
-			this.setTopRow(this.topRow() + this.maxPageRows());
+			this.smoothScrollDown(this.maxPageRows());
 			this.select(Math.min(index + this.maxPageItems(), maxItems - 1));
 		}
 	}
 
-	cursorPageup() {
-		const index = this.index();
+	cursorPageup(..._args: any[]): any {
+		const index: any = this.index();
 		if (this.topRow() > 0) {
-			this.setTopRow(this.topRow() - this.maxPageRows());
+			this.smoothScrollUp(this.maxPageRows());
 			this.select(Math.max(index - this.maxPageItems(), 0));
 		}
 	}
 
-	scrollDown() {
-		if (this.topRow() + 1 < this.maxRows()) {
-			this.setTopRow(this.topRow() + 1);
-		}
+	isScrollEnabled(..._args: any[]): any {
+		return this.active || this.index() < 0;
 	}
 
-	scrollUp() {
-		if (this.topRow() > 0) {
-			this.setTopRow(this.topRow() - 1);
-		}
-	}
-
-	update() {
-		// Window_Base.prototype.update.call(this);
-		super.update();
-
-		this.updateArrows();
+	update(..._args: any[]): any {
 		this.processCursorMove();
 		this.processHandling();
-		this.processWheel();
 		this.processTouch();
-		this._stayCount++;
+		Window_Scrollable.prototype.update.call(this);
 	}
 
-	updateArrows() {
-		const topRow = this.topRow();
-		const maxTopRow = this.maxTopRow();
-		this.downArrowVisible = maxTopRow > 0 && topRow < maxTopRow;
-		this.upArrowVisible = topRow > 0;
-	}
-
-	processCursorMove() {
+	processCursorMove(..._args: any[]): any {
 		if (this.isCursorMovable()) {
-			// const lastIndex = this.index();
-			// if (Input.isRepeated('down')) {
-			// 	this.cursorDown(Input.isTriggered('down'));
-			// }
-			// if (Input.isRepeated('up')) {
-			// 	this.cursorUp(Input.isTriggered('up'));
-			// }
-			// if (Input.isRepeated('right')) {
-			// 	this.cursorRight(Input.isTriggered('right'));
-			// }
-			// if (Input.isRepeated('left')) {
-			// 	this.cursorLeft(Input.isTriggered('left'));
-			// }
-			// if (!this.isHandled('pagedown') && Input.isTriggered('pagedown')) {
-			// 	this.cursorPagedown();
-			// }
-			// if (!this.isHandled('pageup') && Input.isTriggered('pageup')) {
-			// 	this.cursorPageup();
-			// }
-			// if (this.index() !== lastIndex) {
-			// 	SoundManager.playCursor();
-			// }
+			const lastIndex: any = this.index();
+			if (Input.isRepeated("down")) {
+				this.cursorDown(Input.isTriggered("down"));
+			}
+			if (Input.isRepeated("up")) {
+				this.cursorUp(Input.isTriggered("up"));
+			}
+			if (Input.isRepeated("right")) {
+				this.cursorRight(Input.isTriggered("right"));
+			}
+			if (Input.isRepeated("left")) {
+				this.cursorLeft(Input.isTriggered("left"));
+			}
+			if (!this.isHandled("pagedown") && Input.isTriggered("pagedown")) {
+				this.cursorPagedown();
+			}
+			if (!this.isHandled("pageup") && Input.isTriggered("pageup")) {
+				this.cursorPageup();
+			}
+			if (this.index() !== lastIndex) {
+				this.playCursorSound();
+			}
 		}
 	}
 
-	processHandling() {
+	processHandling(..._args: any[]): any {
 		if (this.isOpenAndActive()) {
 			if (this.isOkEnabled() && this.isOkTriggered()) {
-				this.processOk();
-			} else if (this.isCancelEnabled() && this.isCancelTriggered()) {
-				this.processCancel();
-				// } else if (this.isHandled("pagedown") && Input.isTriggered("pagedown")) {
-				// 	this.processPagedown();
-				// } else if (this.isHandled("pageup") && Input.isTriggered("pageup")) {
-				// 	this.processPageup();
+				return this.processOk();
+			}
+			if (this.isCancelEnabled() && this.isCancelTriggered()) {
+				return this.processCancel();
+			}
+			if (this.isHandled("pagedown") && Input.isTriggered("pagedown")) {
+				return this.processPagedown();
+			}
+			if (this.isHandled("pageup") && Input.isTriggered("pageup")) {
+				return this.processPageup();
 			}
 		}
 	}
 
-	processWheel() {
+	processTouch(..._args: any[]): any {
 		if (this.isOpenAndActive()) {
-			const threshold = 20;
-			if (TouchInput.wheelY >= threshold) {
-				this.scrollDown();
+			if (this.isHoverEnabled() && TouchInput.isHovered()) {
+				this.onTouchSelect(false);
+			} else if (TouchInput.isTriggered()) {
+				this.onTouchSelect(true);
 			}
-			if (TouchInput.wheelY <= -threshold) {
-				this.scrollUp();
-			}
-		}
-	}
-
-	processTouch() {
-		if (this.isOpenAndActive()) {
-			if (TouchInput.isTriggered() && this.isTouchedInsideFrame()) {
-				this._touching = true;
-				this.onTouch(true);
+			if (TouchInput.isClicked()) {
+				this.onTouchOk();
 			} else if (TouchInput.isCancelled()) {
-				if (this.isCancelEnabled()) {
-					this.processCancel();
-				}
+				this.onTouchCancel();
 			}
-			if (this._touching) {
-				if (TouchInput.isPressed()) {
-					this.onTouch(false);
-				} else {
-					this._touching = false;
-				}
-			}
-		} else {
-			this._touching = false;
 		}
 	}
 
-	isTouchedInsideFrame() {
-		const x = this.canvasToLocalX(TouchInput.x);
-		const y = this.canvasToLocalY(TouchInput.y);
-		return x >= 0 && y >= 0 && x < this.width && y < this.height;
+	isHoverEnabled(..._args: any[]): any {
+		return true;
 	}
 
-	onTouch(triggered: boolean) {
-		const lastIndex = this.index();
-		const x = this.canvasToLocalX(TouchInput.x);
-		const y = this.canvasToLocalY(TouchInput.y);
-		const hitIndex = this.hitTest(x, y);
-		if (hitIndex >= 0) {
-			if (hitIndex === this.index()) {
-				if (triggered && this.isTouchOkEnabled()) {
-					this.processOk();
+	onTouchSelect(trigger?: any, ..._args: any[]): any {
+		this._doubleTouch = false;
+		if (this.isCursorMovable()) {
+			const lastIndex: any = this.index();
+			const hitIndex: any = this.hitIndex();
+			if (hitIndex >= 0) {
+				if (hitIndex === this.index()) {
+					this._doubleTouch = true;
 				}
-			} else if (this.isCursorMovable()) {
 				this.select(hitIndex);
 			}
-		} else if (this._stayCount >= 10) {
-			if (y < this.padding) {
-				this.cursorUp();
-			} else if (y >= this.height - this.padding) {
-				this.cursorDown();
+			if (trigger && this.index() !== lastIndex) {
+				this.playCursorSound();
 			}
-		}
-		if (this.index() !== lastIndex) {
-			SoundManager.playCursor();
 		}
 	}
 
-	hitTest(x: number, y: number) {
-		if (this.isContentsArea(x, y)) {
-			const cx = x - this.padding;
-			const cy = y - this.padding;
-			const topIndex = this.topIndex();
-			for (let i = 0; i < this.maxPageItems(); i++) {
-				const index = topIndex + i;
+	onTouchOk(..._args: any[]): any {
+		if (this.isTouchOkEnabled()) {
+			const hitIndex: any = this.hitIndex();
+			if (this._cursorFixed) {
+				if (hitIndex === this.index()) {
+					this.processOk();
+				}
+			} else if (hitIndex >= 0) {
+				this.processOk();
+			}
+		}
+	}
+
+	onTouchCancel(..._args: any[]): any {
+		if (this.isCancelEnabled()) {
+			this.processCancel();
+		}
+	}
+
+	hitIndex(..._args: any[]): any {
+		const touchPos: any = new Point(TouchInput.x, TouchInput.y);
+		const localPos: any = this.worldTransform.applyInverse(touchPos);
+		return this.hitTest(localPos.x, localPos.y);
+	}
+
+	hitTest(x?: any, y?: any, ..._args: any[]): any {
+		if (Utils.contains(this.innerRect, x, y)) {
+			const cx: any = this.origin.x + x - this.padding;
+			const cy: any = this.origin.y + y - this.padding;
+			const topIndex: any = this.topIndex();
+			for (let i: any = 0; i < this.maxVisibleItems(); i++) {
+				const index: any = topIndex + i;
 				if (index < this.maxItems()) {
-					const rect = this.itemRect(index);
-					const right = rect.x + rect.width;
-					const bottom = rect.y + rect.height;
-					if (cx >= rect.x && cy >= rect.y && cx < right && cy < bottom) {
+					const rect: any = this.itemRect(index);
+					if (Utils.contains(rect, cx, cy)) {
 						return index;
 					}
 				}
@@ -423,37 +435,27 @@ export class Window_Selectable extends Window_Base {
 		return -1;
 	}
 
-	isContentsArea(x: number, y: number) {
-		const left = this.padding;
-		const top = this.padding;
-		const right = this.width - this.padding;
-		const bottom = this.height - this.padding;
-		return x >= left && y >= top && x < right && y < bottom;
+	isTouchOkEnabled(..._args: any[]): any {
+		return this.isOkEnabled() && (this._cursorFixed || this._cursorAll || this._doubleTouch);
 	}
 
-	isTouchOkEnabled() {
-		return this.isOkEnabled();
-	}
-
-	isOkEnabled() {
+	isOkEnabled(..._args: any[]): any {
 		return this.isHandled("ok");
 	}
 
-	isCancelEnabled() {
+	isCancelEnabled(..._args: any[]): any {
 		return this.isHandled("cancel");
 	}
 
-	isOkTriggered() {
-		// return Input.isRepeated("ok");
-		return false;
+	isOkTriggered(..._args: any[]): any {
+		return this._canRepeat ? Input.isRepeated("ok") : Input.isTriggered("ok");
 	}
 
-	isCancelTriggered() {
-		// return Input.isRepeated("cancel");
-		return false;
+	isCancelTriggered(..._args: any[]): any {
+		return Input.isRepeated("cancel");
 	}
 
-	processOk() {
+	processOk(..._args: any[]): any {
 		if (this.isCurrentItemEnabled()) {
 			this.playOkSound();
 			this.updateInputData();
@@ -464,129 +466,163 @@ export class Window_Selectable extends Window_Base {
 		}
 	}
 
-	playOkSound() {
-		SoundManager.playOk();
-	}
-
-	playBuzzerSound() {
-		SoundManager.playBuzzer();
-	}
-
-	callOkHandler() {
+	callOkHandler(..._args: any[]): any {
 		this.callHandler("ok");
 	}
 
-	processCancel() {
+	processCancel(..._args: any[]): any {
 		SoundManager.playCancel();
 		this.updateInputData();
 		this.deactivate();
 		this.callCancelHandler();
 	}
 
-	callCancelHandler() {
+	callCancelHandler(..._args: any[]): any {
 		this.callHandler("cancel");
 	}
 
-	processPageup() {
-		SoundManager.playCursor();
+	processPageup(..._args: any[]): any {
 		this.updateInputData();
 		this.deactivate();
 		this.callHandler("pageup");
 	}
 
-	processPagedown() {
-		SoundManager.playCursor();
+	processPagedown(..._args: any[]): any {
 		this.updateInputData();
 		this.deactivate();
 		this.callHandler("pagedown");
 	}
 
-	updateInputData() {
-		// Input.update();
+	updateInputData(..._args: any[]): any {
+		Input.update();
 		TouchInput.update();
+		this.clearScrollStatus();
 	}
 
-	updateCursor() {
+	ensureCursorVisible(smooth?: any, ..._args: any[]): any {
 		if (this._cursorAll) {
-			const allRowsHeight = this.maxRows() * this.itemHeight();
-			this.setCursorRect(0, 0, this.contents.width, allRowsHeight);
-			this.setTopRow(0);
-		} else if (this.isCursorVisible()) {
-			const rect = this.itemRect(this.index());
+			this.scrollTo(0, 0);
+		} else if (this.innerHeight > 0 && this.row() >= 0) {
+			const scrollY: any = this.scrollY();
+			const itemTop: any = this.row() * this.itemHeight();
+			const itemBottom: any = itemTop + this.itemHeight();
+			const scrollMin: any = itemBottom - this.innerHeight;
+			if (scrollY > itemTop) {
+				if (smooth) {
+					this.smoothScrollTo(0, itemTop);
+				} else {
+					this.scrollTo(0, itemTop);
+				}
+			} else if (scrollY < scrollMin) {
+				if (smooth) {
+					this.smoothScrollTo(0, scrollMin);
+				} else {
+					this.scrollTo(0, scrollMin);
+				}
+			}
+		}
+	}
+
+	callUpdateHelp(..._args: any[]): any {
+		if (this.active && this._helpWindow) {
+			this.updateHelp();
+		}
+	}
+
+	updateHelp(..._args: any[]): any {
+		this._helpWindow.clear();
+	}
+
+	setHelpWindowItem(item?: any, ..._args: any[]): any {
+		if (this._helpWindow) {
+			this._helpWindow.setItem(item);
+		}
+	}
+
+	isCurrentItemEnabled(..._args: any[]): any {
+		return true;
+	}
+
+	drawAllItems(..._args: any[]): any {
+		const topIndex: any = this.topIndex();
+		for (let i: any = 0; i < this.maxVisibleItems(); i++) {
+			const index: any = topIndex + i;
+			if (index < this.maxItems()) {
+				this.drawItemBackground(index);
+				this.drawItem(index);
+			}
+		}
+	}
+
+	drawItem(..._args: any[]): any {
+		//
+	}
+
+	clearItem(index?: any, ..._args: any[]): any {
+		const rect: any = this.itemRect(index);
+		this.contents.clearRect(rect.x, rect.y, rect.width, rect.height);
+		this.contentsBack.clearRect(rect.x, rect.y, rect.width, rect.height);
+	}
+
+	drawItemBackground(index?: any, ..._args: any[]): any {
+		const rect: any = this.itemRect(index);
+		this.drawBackgroundRect(rect);
+	}
+
+	drawBackgroundRect(rect?: any, ..._args: any[]): any {
+		const c1: any = ColorManager.itemBackColor1();
+		const c2: any = ColorManager.itemBackColor2();
+		const x: any = rect.x;
+		const y: any = rect.y;
+		const w: any = rect.width;
+		const h: any = rect.height;
+		this.contentsBack.gradientFillRect(x, y, w, h, c1, c2, true);
+		this.contentsBack.strokeRect(x, y, w, h, c1);
+	}
+
+	redrawItem(index?: any, ..._args: any[]): any {
+		if (index >= 0) {
+			this.clearItem(index);
+			this.drawItemBackground(index);
+			this.drawItem(index);
+		}
+	}
+
+	redrawCurrentItem(..._args: any[]): any {
+		this.redrawItem(this.index());
+	}
+
+	refresh(..._args: any[]): any {
+		this.paint();
+	}
+
+	paint(..._args: any[]): any {
+		if (this.contents) {
+			this.contents.clear();
+			this.contentsBack.clear();
+			this.drawAllItems();
+		}
+	}
+
+	refreshCursor(..._args: any[]): any {
+		if (this._cursorAll) {
+			this.refreshCursorForAll();
+		} else if (this.index() >= 0) {
+			const rect: any = this.itemRect(this.index());
 			this.setCursorRect(rect.x, rect.y, rect.width, rect.height);
 		} else {
 			this.setCursorRect(0, 0, 0, 0);
 		}
 	}
 
-	isCursorVisible() {
-		const row = this.row();
-		return row >= this.topRow() && row <= this.bottomRow();
-	}
-
-	ensureCursorVisible() {
-		const row = this.row();
-		if (row < this.topRow()) {
-			this.setTopRow(row);
-		} else if (row > this.bottomRow()) {
-			this.setBottomRow(row);
-		}
-	}
-
-	callUpdateHelp() {
-		if (this.active && this._helpWindow) {
-			this.updateHelp();
-		}
-	}
-
-	updateHelp() {
-		this._helpWindow.clear();
-	}
-
-	setHelpWindowItem(item: any) {
-		if (this._helpWindow) {
-			this._helpWindow.setItem(item);
-		}
-	}
-
-	isCurrentItemEnabled() {
-		return true;
-	}
-
-	drawAllItems() {
-		const topIndex = this.topIndex();
-		for (let i = 0; i < this.maxPageItems(); i++) {
-			const index = topIndex + i;
-			if (index < this.maxItems()) {
-				this.drawItem(index);
-			}
-		}
-	}
-
-	drawItem(_index: number) {
-		// nothing to do
-	}
-
-	clearItem(index: number) {
-		const rect = this.itemRect(index);
-		this.contents.clearRect(rect.x, rect.y, rect.width, rect.height);
-	}
-
-	redrawItem(index: number) {
-		if (index >= 0) {
-			this.clearItem(index);
-			this.drawItem(index);
-		}
-	}
-
-	redrawCurrentItem() {
-		this.redrawItem(this.index());
-	}
-
-	refresh() {
-		if (this.contents) {
-			this.contents.clear();
-			this.drawAllItems();
+	refreshCursorForAll(..._args: any[]): any {
+		const maxItems: any = this.maxItems();
+		if (maxItems > 0) {
+			const rect: any = this.itemRect(0);
+			rect.enlarge(this.itemRect(maxItems - 1));
+			this.setCursorRect(rect.x, rect.y, rect.width, rect.height);
+		} else {
+			this.setCursorRect(0, 0, 0, 0);
 		}
 	}
 }

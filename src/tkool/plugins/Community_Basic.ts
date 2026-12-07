@@ -1,97 +1,33 @@
-import { PluginManager, SceneManager } from "../index";
+import { Graphics, PluginManager, Scene_Boot } from "../index";
 
 /* :
- * @plugindesc Plugin used to set basic parameters.
- * @author RM CoreScript team
- *
- * @help This plugin does not provide plugin commands.
- *
+ * @target MZ
+ * @plugindesc Akashic向けの基本設定。0はプロジェクトの画面サイズを使用します。
  * @param screenWidth
- * @desc For setting the screen width.
- * @default 816
- *
+ * @type number
+ * @default 0
  * @param screenHeight
- * @desc For setting the screen height.
- * @default 624
+ * @type number
+ * @default 0
+ * @param uiAreaWidth
+ * @type number
+ * @default 0
+ * @param uiAreaHeight
+ * @type number
+ * @default 0
+ * @help MZのシステム設定を基本に、画面サイズとUI領域を上書きします。
  */
-
-/* :ja
- * @plugindesc 基本的なパラメーターを設定するプラグインです。
- * @author RM CoreScript team
- *
- * @help このプラグインにはプラグインコマンドはありません。
- *
- * @param screenWidth
- * @desc 画面サイズの幅
- * @default 816
- *
- * @param screenHeight
- * @desc 画面サイズの高さ
- * @default 624
- */
-
-((): void => {
+(() => {
 	const parameters = PluginManager.parameters("Community_Basic");
-	// var cacheLimit = toNumber(parameters['cacheLimit'], 10);
-	const screenWidth = Number(parameters.screenWidth || 816);
-	const screenHeight = Number(parameters.screenHeight || 624);
-	// var renderingMode = parameters['renderingMode'].toLowerCase();
-	// var alwaysDash = parameters['alwaysDash'].toLowerCase() === 'on';
-	// var windowWidthTo = toNumber(parameters['changeWindowWidthTo'], 0);
-	// var windowHeightTo = toNumber(parameters['changeWindowHeightTo'], 0);
-
-	// var windowWidth;
-	// var windowHeight;
-
-	// if(windowWidthTo){
-	// 	windowWidth = windowWidthTo;
-	// }else if(screenWidth !== SceneManager._screenWidth){
-	// 	windowWidth = screenWidth;
-	// }
-
-	// if(windowHeightTo){
-	// 	windowHeight = windowHeightTo;
-	// }else if(screenHeight !== SceneManager._screenHeight){
-	// 	windowHeight = screenHeight;
-	// }
-
-	// ImageCache.limit = cacheLimit * 1000 * 1000;
-	SceneManager._screenWidth = screenWidth;
-	SceneManager._screenHeight = screenHeight;
-	SceneManager._boxWidth = screenWidth;
-	SceneManager._boxHeight = screenHeight;
-
-	// SceneManager.preferableRendererType = function() {
-	// 	if (Utils.isOptionValid('canvas')) {
-	// 		return 'canvas';
-	// 	} else if (Utils.isOptionValid('webgl')) {
-	// 		return 'webgl';
-	// 	} else if (renderingMode === 'canvas') {
-	// 		return 'canvas';
-	// 	} else if (renderingMode === 'webgl') {
-	// 		return 'webgl';
-	// 	} else {
-	// 		return 'auto';
-	// 	}
-	// };
-
-	// var _ConfigManager_applyData = ConfigManager.applyData;
-	// ConfigManager.applyData = function(config) {
-	// 	_ConfigManager_applyData.apply(this, arguments);
-	// 	if (config['alwaysDash'] === undefined) {
-	// 		this.alwaysDash = alwaysDash;
-	// 	}
-	// };
-
-	// var _SceneManager_initNwjs = SceneManager.initNwjs;
-	// SceneManager.initNwjs = function() {
-	// 	_SceneManager_initNwjs.apply(this, arguments);
-
-	// 	if (Utils.isNwjs() && windowWidth && windowHeight) {
-	// 		var dw = windowWidth - window.innerWidth;
-	// 		var dh = windowHeight - window.innerHeight;
-	// 		window.moveBy(-dw / 2, -dh / 2);
-	// 		window.resizeBy(dw, dh);
-	// 	}
-	// };
+	const resizeScreen = Scene_Boot.prototype.resizeScreen;
+	Scene_Boot.prototype.resizeScreen = function () {
+		resizeScreen.call(this);
+		const width = Number(parameters.screenWidth || 0);
+		const height = Number(parameters.screenHeight || 0);
+		if (width > 0 || height > 0) Graphics.resize(width > 0 ? width : Graphics.width, height > 0 ? height : Graphics.height);
+		const uiWidth = Number(parameters.uiAreaWidth || 0);
+		const uiHeight = Number(parameters.uiAreaHeight || 0);
+		if (uiWidth > 0 || width > 0) Graphics.boxWidth = (uiWidth || width) - 8;
+		if (uiHeight > 0 || height > 0) Graphics.boxHeight = (uiHeight || height) - 8;
+	};
 })();

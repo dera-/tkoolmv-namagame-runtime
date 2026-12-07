@@ -66,6 +66,80 @@
 //=============================================================================
 
 /*:ja
+ * @target MZ
+ * @command P_CALL_CE
+ * @text コモンイベントを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg commonEventId
+ * @type common_event
+ * @default 1
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_SWITCH
+ * @text スイッチを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg switchId
+ * @type switch
+ * @default 1
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_KEY_BIND
+ * @text ボタンを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg button
+ * @type string
+ * @default ok
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_CE_REMOVE
+ * @text 紐付けを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_STROKE
+ * @text なでなでを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg variableId
+ * @type variable
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_STROKE_REMOVE
+ * @text なでなでを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_POINTER
+ * @text ポインタを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_POINTER_REMOVE
+ * @text ポインタを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
  * @plugindesc ピクチャのボタン化プラグイン
  * @author トリアコンタン
  *
@@ -231,6 +305,80 @@
  *  このプラグインはもうあなたのものです。
  */
 /*:
+ * @target MZ
+ * @command P_CALL_CE
+ * @text コモンイベントを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg commonEventId
+ * @type common_event
+ * @default 1
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_SWITCH
+ * @text スイッチを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg switchId
+ * @type switch
+ * @default 1
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_KEY_BIND
+ * @text ボタンを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg button
+ * @type string
+ * @default ok
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_CE_REMOVE
+ * @text 紐付けを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_STROKE
+ * @text なでなでを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg variableId
+ * @type variable
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_STROKE_REMOVE
+ * @text なでなでを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_POINTER
+ * @text ポインタを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_POINTER_REMOVE
+ * @text ポインタを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
  * @plugindesc Clickable picture plugin
  * @author triacontane
  *
@@ -352,7 +500,7 @@
 
     var convertEscapeCharacters = function(text) {
         if (text == null) text = '';
-        var window = SceneManager._scene._windowLayer.children[0];
+        var window = SceneManager._scene && SceneManager._scene._windowLayer && SceneManager._scene._windowLayer.children[0];
         return window ? window.convertEscapeCharacters(text) : text;
     };
 
@@ -379,7 +527,7 @@
     // Game_Interpreter
     //  プラグインコマンド[P_CALL_CE]などを追加定義します。
     //=============================================================================
-    var _Game_Interpreter_pluginCommand      = Game_Interpreter.prototype.pluginCommand;
+    var _Game_Interpreter_pluginCommand      = Game_Interpreter.prototype.pluginCommand || function() {};
     Game_Interpreter.prototype.pluginCommand = function(command, args) {
         _Game_Interpreter_pluginCommand.apply(this, arguments);
         var pictureId, touchParam, trigger, variableNum, transparent;
@@ -1202,3 +1350,13 @@
         _TouchInput_onRelease.apply(this, arguments);
     };
 })();
+
+// MZ structured plugin commands. Legacy commands remain available for migrated events.
+PluginManager.registerCommand("PictureCallCommon", "P_CALL_CE", function (args) { this.pluginCommand("P_CALL_CE", [args.pictureId, args.commonEventId, args.trigger || "1", args.transparent === "false" ? "OFF" : "ON"]); });
+PluginManager.registerCommand("PictureCallCommon", "P_CALL_SWITCH", function (args) { this.pluginCommand("P_CALL_SWITCH", [args.pictureId, args.switchId, args.trigger || "1", args.transparent === "false" ? "OFF" : "ON"]); });
+PluginManager.registerCommand("PictureCallCommon", "P_CALL_KEY_BIND", function (args) { this.pluginCommand("P_CALL_KEY_BIND", [args.pictureId, args.button, args.trigger || "1", args.transparent === "false" ? "OFF" : "ON"]); });
+PluginManager.registerCommand("PictureCallCommon", "P_CALL_CE_REMOVE", function (args) { this.pluginCommand("P_CALL_CE_REMOVE", [args.pictureId]); });
+PluginManager.registerCommand("PictureCallCommon", "P_STROKE", function (args) { this.pluginCommand("P_STROKE", [args.pictureId, args.variableId, args.transparent === "false" ? "OFF" : "ON"]); });
+PluginManager.registerCommand("PictureCallCommon", "P_STROKE_REMOVE", function (args) { this.pluginCommand("P_STROKE_REMOVE", [args.pictureId]); });
+PluginManager.registerCommand("PictureCallCommon", "P_POINTER", function (args) { this.pluginCommand("P_POINTER", [args.pictureId]); });
+PluginManager.registerCommand("PictureCallCommon", "P_POINTER_REMOVE", function (args) { this.pluginCommand("P_POINTER_REMOVE", [args.pictureId]); });

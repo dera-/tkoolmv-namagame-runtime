@@ -1,40 +1,47 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Sprite } from "../core/Sprite";
-import type { Stage } from "../core/Stage";
-import { $gameMap, $dataAnimations } from "../managers/globals";
+import { $gameMap } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
 import type { Game_Character } from "../objects/GameCharacter";
-import type { Container } from "../PIXI";
-import { Sprite_Balloon } from "./SpriteBalloon";
-import { Sprite_Base } from "./SpriteBase";
+import type { Sprite_Balloon } from "./SpriteBalloon";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Sprite_Character extends Sprite_Base {
-	private _character: Game_Character;
-	private _balloonDuration: number;
-	private _tilesetId: number;
-	private _upperBody: any;
-	private _lowerBody: any;
-	private _tileId: number;
-	private _characterName: string;
-	private _characterIndex: number;
-	private _isBigCharacter: boolean;
-	private _bushDepth: number;
-	private _balloonSprite: Sprite_Balloon;
+export class Sprite_Character extends Sprite {
+	[key: string]: any;
 
-	constructor(character: Game_Character);
+	_character: Game_Character;
+
+	_balloonDuration: number;
+
+	_tilesetId: number;
+
+	_upperBody: any;
+
+	_lowerBody: any;
+
+	_tileId: number;
+
+	_characterName: string;
+
+	_characterIndex: number;
+
+	_isBigCharacter: boolean;
+
+	_bushDepth: number;
+
+	_balloonSprite: Sprite_Balloon;
+
 	constructor(...args: any[]) {
 		super(...args);
-		// if (Object.getPrototypeOf(this) === Sprite_Character.prototype) {
-		// 	this.initialize(param.character);
-		// }
 	}
 
-	initialize(character: Game_Character) {
-		super.initialize();
+	initialize(character?: any, ..._args: any[]): any {
+		Sprite.prototype.initialize.call(this);
 		this.initMembers();
 		this.setCharacter(character);
 	}
 
-	initMembers() {
+	initMembers(..._args: any[]): any {
 		this.anchor.x = 0.5;
 		this.anchor.y = 1;
 		this._character = null;
@@ -44,40 +51,49 @@ export class Sprite_Character extends Sprite_Base {
 		this._lowerBody = null;
 	}
 
-	setCharacter(character: Game_Character) {
+	setCharacter(character?: any, ..._args: any[]): any {
 		this._character = character;
 	}
 
-	update() {
-		super.update();
+	checkCharacter(character?: any, ..._args: any[]): any {
+		return this._character === character;
+	}
+
+	update(..._args: any[]): any {
+		Sprite.prototype.update.call(this);
 		this.updateBitmap();
 		this.updateFrame();
 		this.updatePosition();
-		this.updateAnimation();
-		this.updateBalloon();
 		this.updateOther();
+		this.updateVisibility();
 	}
 
-	updateVisibility() {
-		super.updateVisibility();
-		if (this._character.isTransparent()) {
+	updateVisibility(..._args: any[]): any {
+		Sprite.prototype.updateVisibility.call(this);
+		if (this.isEmptyCharacter() || this._character.isTransparent()) {
 			this.visible = false;
 		}
 	}
 
-	isTile() {
-		// NOTE: オリジナルにはバグがある？ 関数と数を比較している。
-		// return this._character.tileId > 0;
-		return this._character.tileId() > 0;
+	isTile(..._args: any[]): any {
+		return this._character.isTile();
 	}
 
-	tilesetBitmap(tileId: number) {
-		const tileset = $gameMap.tileset();
-		const setNumber = 5 + Math.floor(tileId / 256);
+	isObjectCharacter(..._args: any[]): any {
+		return this._character.isObjectCharacter();
+	}
+
+	isEmptyCharacter(..._args: any[]): any {
+		return this._tileId === 0 && !this._characterName;
+	}
+
+	tilesetBitmap(tileId?: any, ..._args: any[]): any {
+		const tileset: any = $gameMap.tileset();
+		const setNumber: any = 5 + Math.floor(tileId / 256);
 		return ImageManager.loadTileset(tileset.tilesetNames[setNumber]);
 	}
 
-	updateBitmap() {
+	updateBitmap(..._args: any[]): any {
 		if (this.isImageChanged()) {
 			this._tilesetId = $gameMap.tilesetId();
 			this._tileId = this._character.tileId();
@@ -91,7 +107,7 @@ export class Sprite_Character extends Sprite_Base {
 		}
 	}
 
-	isImageChanged() {
+	isImageChanged(..._args: any[]): any {
 		return (
 			this._tilesetId !== $gameMap.tilesetId() ||
 			this._tileId !== this._character.tileId() ||
@@ -100,16 +116,16 @@ export class Sprite_Character extends Sprite_Base {
 		);
 	}
 
-	setTileBitmap() {
+	setTileBitmap(..._args: any[]): any {
 		this.bitmap = this.tilesetBitmap(this._tileId);
 	}
 
-	setCharacterBitmap() {
+	setCharacterBitmap(..._args: any[]): any {
 		this.bitmap = ImageManager.loadCharacter(this._characterName);
 		this._isBigCharacter = ImageManager.isBigCharacter(this._characterName);
 	}
 
-	updateFrame() {
+	updateFrame(..._args: any[]): any {
 		if (this._tileId > 0) {
 			this.updateTileFrame();
 		} else {
@@ -117,22 +133,23 @@ export class Sprite_Character extends Sprite_Base {
 		}
 	}
 
-	updateTileFrame() {
-		const pw = this.patternWidth();
-		const ph = this.patternHeight();
-		const sx = ((Math.floor(this._tileId / 128) % 2) * 8 + (this._tileId % 8)) * pw;
-		const sy = (Math.floor((this._tileId % 256) / 8) % 16) * ph;
+	updateTileFrame(..._args: any[]): any {
+		const tileId: any = this._tileId;
+		const pw: any = this.patternWidth();
+		const ph: any = this.patternHeight();
+		const sx: any = ((Math.floor(tileId / 128) % 2) * 8 + (tileId % 8)) * pw;
+		const sy: any = (Math.floor((tileId % 256) / 8) % 16) * ph;
 		this.setFrame(sx, sy, pw, ph);
 	}
 
-	updateCharacterFrame() {
-		const pw = this.patternWidth();
-		const ph = this.patternHeight();
-		const sx = (this.characterBlockX() + this.characterPatternX()) * pw;
-		const sy = (this.characterBlockY() + this.characterPatternY()) * ph;
+	updateCharacterFrame(..._args: any[]): any {
+		const pw: any = this.patternWidth();
+		const ph: any = this.patternHeight();
+		const sx: any = (this.characterBlockX() + this.characterPatternX()) * pw;
+		const sy: any = (this.characterBlockY() + this.characterPatternY()) * ph;
 		this.updateHalfBodySprites();
 		if (this._bushDepth > 0) {
-			const d = this._bushDepth;
+			const d: any = this._bushDepth;
 			this._upperBody.setFrame(sx, sy, pw, ph - d);
 			this._lowerBody.setFrame(sx, sy + ph - d, pw, d);
 			this.setFrame(sx, sy, 0, ph);
@@ -141,33 +158,33 @@ export class Sprite_Character extends Sprite_Base {
 		}
 	}
 
-	characterBlockX() {
+	characterBlockX(..._args: any[]): any {
 		if (this._isBigCharacter) {
 			return 0;
 		} else {
-			const index = this._character.characterIndex();
+			const index: any = this._character.characterIndex();
 			return (index % 4) * 3;
 		}
 	}
 
-	characterBlockY() {
+	characterBlockY(..._args: any[]): any {
 		if (this._isBigCharacter) {
 			return 0;
 		} else {
-			const index = this._character.characterIndex();
+			const index: any = this._character.characterIndex();
 			return Math.floor(index / 4) * 4;
 		}
 	}
 
-	characterPatternX() {
+	characterPatternX(..._args: any[]): any {
 		return this._character.pattern();
 	}
 
-	characterPatternY() {
+	characterPatternY(..._args: any[]): any {
 		return (this._character.direction() - 2) / 2;
 	}
 
-	patternWidth() {
+	patternWidth(..._args: any[]): any {
 		if (this._tileId > 0) {
 			return $gameMap.tileWidth();
 		} else if (this._isBigCharacter) {
@@ -177,7 +194,7 @@ export class Sprite_Character extends Sprite_Base {
 		}
 	}
 
-	patternHeight() {
+	patternHeight(..._args: any[]): any {
 		if (this._tileId > 0) {
 			return $gameMap.tileHeight();
 		} else if (this._isBigCharacter) {
@@ -187,7 +204,7 @@ export class Sprite_Character extends Sprite_Base {
 		}
 	}
 
-	updateHalfBodySprites() {
+	updateHalfBodySprites(..._args: any[]): any {
 		if (this._bushDepth > 0) {
 			this.createHalfBodySprites();
 			this._upperBody.bitmap = this.bitmap;
@@ -199,13 +216,15 @@ export class Sprite_Character extends Sprite_Base {
 			this._lowerBody.setBlendColor(this.getBlendColor());
 			this._upperBody.setColorTone(this.getColorTone());
 			this._lowerBody.setColorTone(this.getColorTone());
+			this._upperBody.blendMode = this.blendMode;
+			this._lowerBody.blendMode = this.blendMode;
 		} else if (this._upperBody) {
 			this._upperBody.visible = false;
 			this._lowerBody.visible = false;
 		}
 	}
 
-	createHalfBodySprites() {
+	createHalfBodySprites(..._args: any[]): any {
 		if (!this._upperBody) {
 			this._upperBody = new Sprite();
 			this._upperBody.anchor.x = 0.5;
@@ -221,70 +240,15 @@ export class Sprite_Character extends Sprite_Base {
 		}
 	}
 
-	updatePosition() {
+	updatePosition(..._args: any[]): any {
 		this.x = this._character.screenX();
 		this.y = this._character.screenY();
 		this.z = this._character.screenZ();
 	}
 
-	updateAnimation() {
-		this.setupAnimation();
-		if (!this.isAnimationPlaying()) {
-			this._character.endAnimation();
-		}
-		if (!this.isBalloonPlaying()) {
-			this._character.endBalloon();
-		}
-	}
-
-	updateOther() {
+	updateOther(..._args: any[]): any {
 		this.opacity = this._character.opacity();
 		this.blendMode = this._character.blendMode();
 		this._bushDepth = this._character.bushDepth();
-	}
-
-	setupAnimation() {
-		if (this._character.animationId() > 0) {
-			const animation = $dataAnimations[this._character.animationId()];
-			this.startAnimation(animation, false, 0);
-			this._character.startAnimation();
-		}
-	}
-
-	setupBalloon() {
-		if (this._character.balloonId() > 0) {
-			this.startBalloon();
-			this._character.startBalloon();
-		}
-	}
-
-	startBalloon() {
-		if (!this._balloonSprite) {
-			this._balloonSprite = new Sprite_Balloon();
-		}
-		this._balloonSprite.setup(this._character.balloonId());
-		(this.parent as Container | Stage).addChild(this._balloonSprite);
-	}
-
-	updateBalloon() {
-		this.setupBalloon();
-		if (this._balloonSprite) {
-			this._balloonSprite.x = this.x;
-			this._balloonSprite.y = this.y - this.height;
-			if (!this._balloonSprite.isPlaying()) {
-				this.endBalloon();
-			}
-		}
-	}
-
-	endBalloon() {
-		if (this._balloonSprite) {
-			(this.parent as Container | Stage).removeChild(this._balloonSprite);
-			this._balloonSprite = null;
-		}
-	}
-
-	isBalloonPlaying() {
-		return !!this._balloonSprite;
 	}
 }

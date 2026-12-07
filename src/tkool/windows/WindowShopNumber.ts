@@ -1,231 +1,255 @@
-import { TouchInput } from "../core/TouchInput";
-import { ImageManager } from "../managers/ImageManager";
-import { SoundManager } from "../managers/SoundManager";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Input } from "../core/Input";
+import { Rectangle } from "../core/Rectangle";
+import { Utils } from "../core/Utils";
+import { ConfigManager } from "../managers/ConfigManager";
 import { TextManager } from "../managers/TextManager";
 import type { Game_Item } from "../objects/GameItem";
 import { Sprite_Button } from "../sprites/SpriteButton";
 import { Window_Selectable } from "./WindowSelectable";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_ShopNumber extends Window_Selectable {
-	private _item: Game_Item;
-	private _max: number;
-	private _price: number;
-	private _number: number;
-	private _currencyUnit: string;
-	private _buttons: Sprite_Button[];
+	[key: string]: any;
 
-	initialize(x: number, y: number, height: number) {
-		const width = this.windowWidth();
-		super.initialize(x, y, width, height);
+	_item: Game_Item;
+
+	_max: number;
+
+	_price: number;
+
+	_number: number;
+
+	_currencyUnit: string;
+
+	_buttons: Sprite_Button[];
+
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Selectable.prototype.initialize.call(this, rect);
 		this._item = null;
 		this._max = 1;
 		this._price = 0;
 		this._number = 1;
 		this._currencyUnit = TextManager.currencyUnit;
 		this.createButtons();
+		this.select(0);
+		this._canRepeat = false;
 	}
 
-	windowWidth() {
-		return 456;
+	isScrollEnabled(..._args: any[]): any {
+		return false;
 	}
 
-	number() {
+	number(..._args: any[]): any {
 		return this._number;
 	}
 
-	setup(item: Game_Item, max: number, price: number) {
+	setup(item?: any, max?: any, price?: any, ..._args: any[]): any {
 		this._item = item;
 		this._max = Math.floor(max);
 		this._price = price;
 		this._number = 1;
 		this.placeButtons();
-		this.updateButtonsVisiblity();
 		this.refresh();
 	}
 
-	setCurrencyUnit(currencyUnit: string) {
+	setCurrencyUnit(currencyUnit?: any, ..._args: any[]): any {
 		this._currencyUnit = currencyUnit;
 		this.refresh();
 	}
 
-	createButtons() {
-		const bitmap = ImageManager.loadSystem("ButtonSet");
-		const buttonWidth = 48;
-		const buttonHeight = 48;
+	createButtons(..._args: any[]): any {
 		this._buttons = [];
-		for (let i = 0; i < 5; i++) {
-			const button = new Sprite_Button();
-			const x = buttonWidth * i;
-			const w = buttonWidth * (i === 4 ? 2 : 1);
-			button.bitmap = bitmap;
-			button.setColdFrame(x, 0, w, buttonHeight);
-			button.setHotFrame(x, buttonHeight, w, buttonHeight);
-			button.visible = false;
-			this._buttons.push(button);
-			this.addChild(button);
+		if (ConfigManager.touchUI) {
+			for (const type of ["down2", "down", "up", "up2", "ok"]) {
+				const button: any = new Sprite_Button(type);
+				this._buttons.push(button);
+				this.addInnerChild(button);
+			}
+			this._buttons[0].setClickHandler(this.onButtonDown2.bind(this));
+			this._buttons[1].setClickHandler(this.onButtonDown.bind(this));
+			this._buttons[2].setClickHandler(this.onButtonUp.bind(this));
+			this._buttons[3].setClickHandler(this.onButtonUp2.bind(this));
+			this._buttons[4].setClickHandler(this.onButtonOk.bind(this));
 		}
-		this._buttons[0].setClickHandler(this.onButtonDown2.bind(this));
-		this._buttons[1].setClickHandler(this.onButtonDown.bind(this));
-		this._buttons[2].setClickHandler(this.onButtonUp.bind(this));
-		this._buttons[3].setClickHandler(this.onButtonUp2.bind(this));
-		this._buttons[4].setClickHandler(this.onButtonOk.bind(this));
 	}
 
-	placeButtons() {
-		const numButtons = this._buttons.length;
-		const spacing = 16;
-		let totalWidth = -spacing;
-		for (let i = 0; i < numButtons; i++) {
-			totalWidth += this._buttons[i].width + spacing;
-		}
-		let x = (this.width - totalWidth) / 2;
-		for (let j = 0; j < numButtons; j++) {
-			const button = this._buttons[j];
+	placeButtons(..._args: any[]): any {
+		const sp: any = this.buttonSpacing();
+		const totalWidth: any = this.totalButtonWidth();
+		let x: any = (this.innerWidth - totalWidth) / 2;
+		for (const button of this._buttons) {
 			button.x = x;
 			button.y = this.buttonY();
-			x += button.width + spacing;
+			x += button.width + sp;
 		}
 	}
 
-	updateButtonsVisiblity() {
-		if (TouchInput.date > /* Input.date*/ 0) {
-			this.showButtons();
-		} else {
-			this.hideButtons();
-		}
+	totalButtonWidth(..._args: any[]): any {
+		const sp: any = this.buttonSpacing();
+		return this._buttons.reduce((r: any, button: any) => r + button.width + sp, -sp);
 	}
 
-	showButtons() {
-		for (let i = 0; i < this._buttons.length; i++) {
-			this._buttons[i].visible = true;
-		}
+	buttonSpacing(..._args: any[]): any {
+		return 8;
 	}
 
-	hideButtons() {
-		for (let i = 0; i < this._buttons.length; i++) {
-			this._buttons[i].visible = false;
-		}
-	}
-
-	refresh() {
-		this.contents.clear();
-		this.drawItemName(this._item, 0, this.itemY());
+	refresh(..._args: any[]): any {
+		Window_Selectable.prototype.refresh.call(this);
+		this.drawItemBackground(0);
+		this.drawCurrentItemName();
 		this.drawMultiplicationSign();
 		this.drawNumber();
+		this.drawHorzLine();
 		this.drawTotalPrice();
 	}
 
-	drawMultiplicationSign() {
-		const sign = "\u00d7";
-		const width = this.textWidth(sign);
-		const x = this.cursorX() - width * 2;
-		const y = this.itemY();
+	drawCurrentItemName(..._args: any[]): any {
+		const padding: any = this.itemPadding();
+		const x: any = padding * 2;
+		const y: any = this.itemNameY();
+		const width: any = this.multiplicationSignX() - padding * 3;
+		this.drawItemName(this._item, x, y, width);
+	}
+
+	drawMultiplicationSign(..._args: any[]): any {
+		const sign: any = this.multiplicationSign();
+		const width: any = this.textWidth(sign);
+		const x: any = this.multiplicationSignX();
+		const y: any = this.itemNameY();
 		this.resetTextColor();
 		this.drawText(sign, x, y, width);
 	}
 
-	drawNumber() {
-		const x = this.cursorX();
-		const y = this.itemY();
-		const width = this.cursorWidth() - this.textPadding();
+	multiplicationSign(..._args: any[]): any {
+		return "\u00d7";
+	}
+
+	multiplicationSignX(..._args: any[]): any {
+		const sign: any = this.multiplicationSign();
+		const width: any = this.textWidth(sign);
+		return this.cursorX() - width * 2;
+	}
+
+	drawNumber(..._args: any[]): any {
+		const x: any = this.cursorX();
+		const y: any = this.itemNameY();
+		const width: any = this.cursorWidth() - this.itemPadding();
 		this.resetTextColor();
 		this.drawText(this._number, x, y, width, "right");
 	}
 
-	drawTotalPrice() {
-		const total = this._price * this._number;
-		const width = this.contentsWidth() - this.textPadding();
-		this.drawCurrencyValue(total, this._currencyUnit, 0, this.priceY(), width);
+	drawHorzLine(..._args: any[]): any {
+		const padding: any = this.itemPadding();
+		const lineHeight: any = this.lineHeight();
+		const itemY: any = this.itemNameY();
+		const totalY: any = this.totalPriceY();
+		const x: any = padding;
+		const y: any = Math.floor((itemY + totalY + lineHeight) / 2);
+		const width: any = this.innerWidth - padding * 2;
+		this.drawRect(x, y, width, 5);
 	}
 
-	itemY() {
-		return Math.round(this.contentsHeight() / 2 - this.lineHeight() * 1.5);
+	drawTotalPrice(..._args: any[]): any {
+		const padding: any = this.itemPadding();
+		const total: any = this._price * this._number;
+		const width: any = this.innerWidth - padding * 2;
+		const y: any = this.totalPriceY();
+		this.drawCurrencyValue(total, this._currencyUnit, 0, y, width);
 	}
 
-	priceY() {
-		return Math.round(this.contentsHeight() / 2 + this.lineHeight() / 2);
+	itemNameY(..._args: any[]): any {
+		return Math.floor(this.innerHeight / 2 - this.lineHeight() * 1.5);
 	}
 
-	buttonY() {
-		return Math.round(this.priceY() + this.lineHeight() * 2.5);
+	totalPriceY(..._args: any[]): any {
+		return Math.floor(this.itemNameY() + this.lineHeight() * 2);
 	}
 
-	cursorWidth() {
-		const digitWidth = this.textWidth("0");
-		return this.maxDigits() * digitWidth + this.textPadding() * 2;
+	buttonY(..._args: any[]): any {
+		return Math.floor(this.totalPriceY() + this.lineHeight() * 2);
 	}
 
-	cursorX() {
-		return this.contentsWidth() - this.cursorWidth() - this.textPadding();
+	cursorWidth(..._args: any[]): any {
+		const padding: any = this.itemPadding();
+		const digitWidth: any = this.textWidth("0");
+		return this.maxDigits() * digitWidth + padding * 2;
 	}
 
-	maxDigits() {
+	cursorX(..._args: any[]): any {
+		const padding: any = this.itemPadding();
+		return this.innerWidth - this.cursorWidth() - padding * 2;
+	}
+
+	maxDigits(..._args: any[]): any {
 		return 2;
 	}
 
-	update() {
-		super.update();
+	update(..._args: any[]): any {
+		Window_Selectable.prototype.update.call(this);
 		this.processNumberChange();
 	}
 
-	isOkTriggered() {
-		// return Input.isTriggered("ok");
-		return false;
-	}
-
-	playOkSound() {
+	playOkSound(..._args: any[]): any {
 		//
 	}
 
-	processNumberChange() {
+	processNumberChange(..._args: any[]): any {
 		if (this.isOpenAndActive()) {
-			// NOTE: キーボード非対応なのでコメントアウト
-			// if (Input.isRepeated('right')) {
-			//     this.changeNumber(1);
-			// }
-			// if (Input.isRepeated('left')) {
-			//     this.changeNumber(-1);
-			// }
-			// if (Input.isRepeated('up')) {
-			//     this.changeNumber(10);
-			// }
-			// if (Input.isRepeated('down')) {
-			//     this.changeNumber(-10);
-			// }
+			if (Input.isRepeated("right")) {
+				this.changeNumber(1);
+			}
+			if (Input.isRepeated("left")) {
+				this.changeNumber(-1);
+			}
+			if (Input.isRepeated("up")) {
+				this.changeNumber(10);
+			}
+			if (Input.isRepeated("down")) {
+				this.changeNumber(-10);
+			}
 		}
 	}
 
-	changeNumber(amount: number) {
-		const lastNumber = this._number;
-		// this._number = (this._number + amount).clamp(1, this._max);
-		this._number = Math.min(this._max, Math.max(this._number + amount, 1));
+	changeNumber(amount?: any, ..._args: any[]): any {
+		const lastNumber: any = this._number;
+		this._number = Utils.clamp(this._number + amount, 1, this._max);
 		if (this._number !== lastNumber) {
-			SoundManager.playCursor();
+			this.playCursorSound();
 			this.refresh();
 		}
 	}
 
-	updateCursor() {
-		this.setCursorRect(this.cursorX(), this.itemY(), this.cursorWidth(), this.lineHeight());
+	itemRect(..._args: any[]): any {
+		const rect: any = new Rectangle();
+		rect.x = this.cursorX();
+		rect.y = this.itemNameY();
+		rect.width = this.cursorWidth();
+		rect.height = this.lineHeight();
+		return rect;
 	}
 
-	onButtonUp() {
+	isTouchOkEnabled(..._args: any[]): any {
+		return false;
+	}
+
+	onButtonUp(..._args: any[]): any {
 		this.changeNumber(1);
 	}
 
-	onButtonUp2() {
+	onButtonUp2(..._args: any[]): any {
 		this.changeNumber(10);
 	}
 
-	onButtonDown() {
+	onButtonDown(..._args: any[]): any {
 		this.changeNumber(-1);
 	}
 
-	onButtonDown2() {
+	onButtonDown2(..._args: any[]): any {
 		this.changeNumber(-10);
 	}
 
-	onButtonOk() {
+	onButtonOk(..._args: any[]): any {
 		this.processOk();
 	}
 }

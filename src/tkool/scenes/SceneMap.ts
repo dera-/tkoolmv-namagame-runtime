@@ -1,63 +1,75 @@
+import { Graphics } from "../core/Graphics";
+import { Input } from "../core/Input";
+import { Rectangle } from "../core/Rectangle";
 import { TouchInput } from "../core/TouchInput";
 import { AudioManager } from "../managers/AudioManager";
 import { BattleManager } from "../managers/BattleManager";
+import { ConfigManager } from "../managers/ConfigManager";
 import { DataManager } from "../managers/DataManager";
+import { EffectManager } from "../managers/EffectManager";
 import { $gamePlayer, $gameMap, $gameScreen, $gameTimer, $gameTemp, $gameMessage, $gameSystem } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
 import { SceneManager } from "../managers/SceneManager";
 import { SoundManager } from "../managers/SoundManager";
+import { Sprite_Button } from "../sprites/SpriteButton";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Spriteset_Map } from "../sprites/SpritesetMap";
 import { Window_MapName } from "../windows/WindowMapName";
 import { Window_MenuCommand } from "../windows/WindowMenuCommand";
-import { Window_Message } from "../windows/WindowMessage";
-import { Window_ScrollText } from "../windows/WindowScrollText";
-import { Scene_Base } from "./SceneBase";
+import type { Window_Message } from "../windows/WindowMessage";
+import type { Window_ScrollText } from "../windows/WindowScrollText";
 import { Scene_Battle } from "./SceneBattle";
 import { Scene_Gameover } from "./SceneGameOver";
+import { Scene_Load } from "./SceneLoad";
 import { Scene_Menu } from "./SceneMenu";
+import { Scene_Message } from "./SceneMessage";
 import { Scene_Title } from "./SceneTitle";
+
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 // TODO: 以下のでっち上げをなんとかする。
 // declare const Scene_Load: any;
 // eslint-disable-next-line @typescript-eslint/naming-convention
 declare const Scene_Debug: any;
 
-export class Scene_Map extends Scene_Base {
+export class Scene_Map extends Scene_Message {
+	[key: string]: any;
+
 	menuCalling: boolean;
 
-	private _waitCount: number;
-	private _encounterEffectDuration: number;
-	private _mapLoaded: boolean;
-	private _touchCount: number;
-	private _transfer: boolean;
-	private _mapNameWindow: Window_MapName;
-	private _messageWindow: Window_Message;
-	private _spriteset: Spriteset_Map;
-	private _scrollTextWindow: Window_ScrollText;
+	_waitCount: number;
 
-	constructor() {
+	_encounterEffectDuration: number;
+
+	_mapLoaded: boolean;
+
+	_touchCount: number;
+
+	_transfer: boolean;
+
+	_mapNameWindow: Window_MapName;
+
+	_messageWindow: Window_Message;
+
+	_spriteset: Spriteset_Map;
+
+	_scrollTextWindow: Window_ScrollText;
+
+	constructor(..._args: any[]) {
 		super();
 		if (Object.getPrototypeOf(this) === Scene_Map.prototype) {
 			this.initialize();
 		}
 	}
 
-	initialize() {
-		super.initialize();
-		this._waitCount = 0;
-		this._encounterEffectDuration = 0;
-		this._mapLoaded = false;
-		this._touchCount = 0;
-	}
-
-	create() {
+	create(..._args: any[]) {
 		super.create();
 		this._transfer = $gamePlayer.isTransferring();
-		const mapId = this._transfer ? $gamePlayer.newMapId() : $gameMap.mapId();
+		const mapId: any = this._transfer ? $gamePlayer.newMapId() : $gameMap.mapId();
 		DataManager.loadMapData(mapId);
 	}
 
-	isReady() {
+	isReady(..._args: any[]) {
 		if (!this._mapLoaded && DataManager.isMapLoaded()) {
 			// NOTE: `assetLoadHandler()` で呼び出す
 			// this.onMapLoaded();
@@ -67,14 +79,12 @@ export class Scene_Map extends Scene_Base {
 		return this._mapLoaded && super.isReady();
 	}
 
-	onMapLoaded() {
-		if (this._transfer) {
-			$gamePlayer.performTransfer();
-		}
-		this.createDisplayObjects();
-	}
-
-	assetLoadHandler(_asset: g.Asset, _assetManager: g.AssetManager, _holder: g.AssetHolder<g.SceneRequestAssetHandler>): number {
+	assetLoadHandler(
+		_asset: g.Asset,
+		_assetManager: g.AssetManager,
+		_holder: g.AssetHolder<g.SceneRequestAssetHandler>,
+		..._args: any[]
+	): number {
 		if (this._mapLoaded) {
 			return 0;
 		}
@@ -86,21 +96,56 @@ export class Scene_Map extends Scene_Base {
 		return 0;
 	}
 
-	start() {
-		super.start();
+	initialize(..._args: any[]): any {
+		Scene_Message.prototype.initialize.call(this);
+		this._waitCount = 0;
+		this._encounterEffectDuration = 0;
+		this._mapLoaded = false;
+		this._touchCount = 0;
+		this._menuEnabled = false;
+	}
+
+	onMapLoaded(..._args: any[]): any {
+		if (this._transfer) {
+			$gamePlayer.performTransfer();
+		}
+		this.createDisplayObjects();
+	}
+
+	onTransfer(..._args: any[]): any {
+		ImageManager.clear();
+		EffectManager.clear();
+	}
+
+	start(..._args: any[]): any {
+		Scene_Message.prototype.start.call(this);
 		SceneManager.clearStack();
 		if (this._transfer) {
 			this.fadeInForTransfer();
-			this._mapNameWindow.open();
-			$gameMap.autoplay();
+			this.onTransferEnd();
 		} else if (this.needsFadeIn()) {
 			this.startFadeIn(this.fadeSpeed(), false);
 		}
 		this.menuCalling = false;
 	}
 
-	update() {
+	onTransferEnd(..._args: any[]): any {
+		this._mapNameWindow.open();
+		$gameMap.autoplay();
+		if (this.shouldAutosave()) {
+			this.requestAutosave();
+		}
+	}
+
+	shouldAutosave(..._args: any[]): any {
+		return !this._lastMapWasNull;
+	}
+
+	update(..._args: any[]): any {
+		Scene_Message.prototype.update.call(this);
 		this.updateDestination();
+		this.updateMenuButton();
+		this.updateMapNameWindow();
 		this.updateMainMultiply();
 		if (this.isSceneChangeOk()) {
 			this.updateScene();
@@ -108,30 +153,33 @@ export class Scene_Map extends Scene_Base {
 			this.updateEncounterEffect();
 		}
 		this.updateWaitCount();
-		super.update();
 	}
 
-	updateMainMultiply() {
-		this.updateMain();
+	updateMainMultiply(..._args: any[]): any {
 		if (this.isFastForward()) {
+			this.cancelMessageWait();
 			this.updateMain();
 		}
+		this.updateMain();
 	}
 
-	updateMain() {
-		const active = this.isActive();
-		$gameMap.update(active);
-		$gamePlayer.update(active);
-		$gameTimer.update(active);
+	updateMain(..._args: any[]): any {
+		$gameMap.update(this.isActive());
+		$gamePlayer.update(this.isPlayerActive());
+		$gameTimer.update(this.isActive());
 		$gameScreen.update();
 	}
 
-	isFastForward() {
-		return $gameMap.isEventRunning() && !SceneManager.isSceneChanging() && /* Input.isLongPressed('ok') ||*/ TouchInput.isLongPressed();
+	isPlayerActive(..._args: any[]): any {
+		return this.isActive() && !this.isFading();
 	}
 
-	stop() {
-		super.stop();
+	isFastForward(..._args: any[]): any {
+		return $gameMap.isEventRunning() && !SceneManager.isSceneChanging() && (Input.isLongPressed("ok") || TouchInput.isLongPressed());
+	}
+
+	stop(..._args: any[]): any {
+		Scene_Message.prototype.stop.call(this);
 		$gamePlayer.straighten();
 		this._mapNameWindow.close();
 		if (this.needsSlowFadeOut()) {
@@ -143,47 +191,35 @@ export class Scene_Map extends Scene_Base {
 		}
 	}
 
-	isBusy() {
+	isBusy(..._args: any[]): any {
 		return (
-			(this._messageWindow && this._messageWindow.isClosing()) ||
+			this.isMessageWindowClosing() ||
 			this._waitCount > 0 ||
 			this._encounterEffectDuration > 0 ||
-			super.isBusy()
+			Scene_Message.prototype.isBusy.call(this)
 		);
 	}
 
-	terminate() {
-		super.terminate();
+	terminate(..._args: any[]): any {
+		Scene_Message.prototype.terminate.call(this);
 		if (!SceneManager.isNextScene(Scene_Battle)) {
 			this._spriteset.update();
 			this._mapNameWindow.hide();
+			this.hideMenuButton();
 			SceneManager.snapForBackground();
-		} else {
-			ImageManager.clearRequest();
 		}
-
-		if (SceneManager.isNextScene(Scene_Map)) {
-			ImageManager.clearRequest();
-		}
-
 		$gameScreen.clearZoom();
-
-		this.removeChild(this._fadeSprite);
-		this.removeChild(this._mapNameWindow);
-		this.removeChild(this._windowLayer);
-		this.removeChild(this._spriteset);
 	}
 
-	needsFadeIn() {
-		return SceneManager.isPreviousScene(Scene_Battle);
-		// || SceneManager.isPreviousScene(Scene_Load)); // Scene_Load(ロード機能)は非サポートのため、コメントアウト
+	needsFadeIn(..._args: any[]): any {
+		return SceneManager.isPreviousScene(Scene_Battle) || SceneManager.isPreviousScene(Scene_Load);
 	}
 
-	needsSlowFadeOut() {
+	needsSlowFadeOut(..._args: any[]): any {
 		return SceneManager.isNextScene(Scene_Title) || SceneManager.isNextScene(Scene_Gameover);
 	}
 
-	updateWaitCount() {
+	updateWaitCount(..._args: any[]): any {
 		if (this._waitCount > 0) {
 			this._waitCount--;
 			return true;
@@ -191,7 +227,7 @@ export class Scene_Map extends Scene_Base {
 		return false;
 	}
 
-	updateDestination() {
+	updateDestination(..._args: any[]): any {
 		if (this.isMapTouchOk()) {
 			this.processMapTouch();
 		} else {
@@ -200,17 +236,43 @@ export class Scene_Map extends Scene_Base {
 		}
 	}
 
-	isMapTouchOk() {
+	updateMenuButton(..._args: any[]): any {
+		if (this._menuButton) {
+			const menuEnabled: any = this.isMenuEnabled();
+			if (menuEnabled === this._menuEnabled) {
+				this._menuButton.visible = this._menuEnabled;
+			} else {
+				this._menuEnabled = menuEnabled;
+			}
+		}
+	}
+
+	hideMenuButton(..._args: any[]): any {
+		if (this._menuButton) {
+			this._menuButton.visible = false;
+			this._menuEnabled = false;
+		}
+	}
+
+	updateMapNameWindow(..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			this._mapNameWindow.close();
+		}
+	}
+
+	isMenuEnabled(..._args: any[]): any {
+		return $gameSystem.isMenuEnabled() && !$gameMap.isEventRunning();
+	}
+
+	isMapTouchOk(..._args: any[]): any {
 		return this.isActive() && $gamePlayer.canMove();
 	}
 
-	processMapTouch() {
+	processMapTouch(..._args: any[]): any {
 		if (TouchInput.isTriggered() || this._touchCount > 0) {
-			if (TouchInput.isPressed()) {
+			if (TouchInput.isPressed() && !this.isAnyButtonPressed()) {
 				if (this._touchCount === 0 || this._touchCount >= 15) {
-					const x = $gameMap.canvasToMapX(TouchInput.x);
-					const y = $gameMap.canvasToMapY(TouchInput.y);
-					$gameTemp.setDestination(x, y);
+					this.onMapTouch();
 				}
 				this._touchCount++;
 			} else {
@@ -219,11 +281,21 @@ export class Scene_Map extends Scene_Base {
 		}
 	}
 
-	isSceneChangeOk() {
+	isAnyButtonPressed(..._args: any[]): any {
+		return this._menuButton && this._menuButton.isPressed();
+	}
+
+	onMapTouch(..._args: any[]): any {
+		const x: any = $gameMap.canvasToMapX(TouchInput.x);
+		const y: any = $gameMap.canvasToMapY(TouchInput.y);
+		$gameTemp.setDestination(x, y);
+	}
+
+	isSceneChangeOk(..._args: any[]): any {
 		return this.isActive() && !$gameMessage.isBusy();
 	}
 
-	updateScene() {
+	updateScene(..._args: any[]): any {
 		this.checkGameover();
 		if (!SceneManager.isSceneChanging()) {
 			this.updateTransferPlayer();
@@ -239,54 +311,65 @@ export class Scene_Map extends Scene_Base {
 		}
 	}
 
-	createDisplayObjects() {
+	createDisplayObjects(..._args: any[]): any {
 		this.createSpriteset();
-		this.createMapNameWindow();
 		this.createWindowLayer();
 		this.createAllWindows();
+		this.createButtons();
 	}
 
-	createSpriteset() {
-		this._spriteset = new Spriteset_Map(); // ファイルの要求がある
+	createSpriteset(..._args: any[]): any {
+		this._spriteset = new Spriteset_Map();
 		this.addChild(this._spriteset);
+		this._spriteset.update();
 	}
 
-	createAllWindows() {
-		this.createMessageWindow();
-		this.createScrollTextWindow();
+	createAllWindows(..._args: any[]): any {
+		this.createMapNameWindow();
+		Scene_Message.prototype.createAllWindows.call(this);
 	}
 
-	createMapNameWindow() {
-		this._mapNameWindow = new Window_MapName();
-		this.addChild(this._mapNameWindow);
+	createMapNameWindow(..._args: any[]): any {
+		const rect: any = this.mapNameWindowRect();
+		this._mapNameWindow = new Window_MapName(rect);
+		this.addWindow(this._mapNameWindow);
 	}
 
-	createMessageWindow() {
-		this._messageWindow = new Window_Message();
-		this.addWindow(this._messageWindow);
-		this._messageWindow.subWindows().forEach(window => {
-			this.addWindow(window);
-		});
+	mapNameWindowRect(..._args: any[]): any {
+		const wx: any = 0;
+		const wy: any = 0;
+		const ww: any = 360;
+		const wh: any = this.calcWindowHeight(1, false);
+		return new Rectangle(wx, wy, ww, wh);
 	}
 
-	createScrollTextWindow() {
-		this._scrollTextWindow = new Window_ScrollText();
-		this.addWindow(this._scrollTextWindow);
+	createButtons(..._args: any[]): any {
+		if (ConfigManager.touchUI) {
+			this.createMenuButton();
+		}
 	}
 
-	updateTransferPlayer() {
+	createMenuButton(..._args: any[]): any {
+		this._menuButton = new Sprite_Button("menu");
+		this._menuButton.x = Graphics.boxWidth - this._menuButton.width - 4;
+		this._menuButton.y = this.buttonY();
+		this._menuButton.visible = false;
+		this.addWindow(this._menuButton);
+	}
+
+	updateTransferPlayer(..._args: any[]): any {
 		if ($gamePlayer.isTransferring()) {
 			SceneManager.goto(Scene_Map);
 		}
 	}
 
-	updateEncounter() {
+	updateEncounter(..._args: any[]): any {
 		if ($gamePlayer.executeEncounter()) {
 			SceneManager.push(Scene_Battle);
 		}
 	}
 
-	updateCallMenu() {
+	updateCallMenu(..._args: any[]): any {
 		if (this.isMenuEnabled()) {
 			if (this.isMenuCalled()) {
 				this.menuCalling = true;
@@ -299,16 +382,11 @@ export class Scene_Map extends Scene_Base {
 		}
 	}
 
-	isMenuEnabled() {
-		return $gameSystem.isMenuEnabled() && !$gameMap.isEventRunning();
+	isMenuCalled(..._args: any[]): any {
+		return Input.isTriggered("menu") || TouchInput.isCancelled();
 	}
 
-	isMenuCalled() {
-		return /* Input.isTriggered('menu') ||*/ TouchInput.isCancelled();
-	}
-
-	callMenu() {
-		// メニュー表示機能
+	callMenu(..._args: any[]): any {
 		SoundManager.playOk();
 		SceneManager.push(Scene_Menu);
 		Window_MenuCommand.initCommandPosition();
@@ -317,18 +395,18 @@ export class Scene_Map extends Scene_Base {
 		this._waitCount = 2;
 	}
 
-	updateCallDebug() {
+	updateCallDebug(..._args: any[]): any {
 		if (this.isDebugCalled()) {
 			SceneManager.push(Scene_Debug);
 		}
 	}
 
-	isDebugCalled() {
-		return /* Input.isTriggered('debug') &&*/ $gameTemp.isPlaytest();
+	isDebugCalled(..._args: any[]): any {
+		return Input.isTriggered("debug") && $gameTemp.isPlaytest();
 	}
 
-	fadeInForTransfer() {
-		const fadeType = $gamePlayer.fadeType();
+	fadeInForTransfer(..._args: any[]): any {
+		const fadeType: any = $gamePlayer.fadeType();
 		switch (fadeType) {
 			case 0:
 			case 1:
@@ -337,8 +415,8 @@ export class Scene_Map extends Scene_Base {
 		}
 	}
 
-	fadeOutForTransfer() {
-		const fadeType = $gamePlayer.fadeType();
+	fadeOutForTransfer(..._args: any[]): any {
+		const fadeType: any = $gamePlayer.fadeType();
 		switch (fadeType) {
 			case 0:
 			case 1:
@@ -347,7 +425,7 @@ export class Scene_Map extends Scene_Base {
 		}
 	}
 
-	launchBattle() {
+	launchBattle(..._args: any[]): any {
 		BattleManager.saveBgmAndBgs();
 		this.stopAudioOnBattleStart();
 		SoundManager.playBattleStart();
@@ -355,7 +433,7 @@ export class Scene_Map extends Scene_Base {
 		this._mapNameWindow.hide();
 	}
 
-	stopAudioOnBattleStart() {
+	stopAudioOnBattleStart(..._args: any[]): any {
 		if (!AudioManager.isCurrentBgm($gameSystem.battleBgm())) {
 			AudioManager.stopBgm();
 		}
@@ -364,20 +442,20 @@ export class Scene_Map extends Scene_Base {
 		AudioManager.stopSe();
 	}
 
-	startEncounterEffect() {
+	startEncounterEffect(..._args: any[]): any {
 		this._spriteset.hideCharacters();
 		this._encounterEffectDuration = this.encounterEffectSpeed();
 	}
 
-	updateEncounterEffect() {
+	updateEncounterEffect(..._args: any[]): any {
 		if (this._encounterEffectDuration > 0) {
 			this._encounterEffectDuration--;
-			const speed = this.encounterEffectSpeed();
-			const n = speed - this._encounterEffectDuration;
-			const p = n / speed;
-			const q = ((p - 1) * 20 * p + 5) * p + 1;
-			const zoomX = $gamePlayer.screenX();
-			const zoomY = $gamePlayer.screenY() - 24;
+			const speed: any = this.encounterEffectSpeed();
+			const n: any = speed - this._encounterEffectDuration;
+			const p: any = n / speed;
+			const q: any = ((p - 1) * 20 * p + 5) * p + 1;
+			const zoomX: any = $gamePlayer.screenX();
+			const zoomY: any = $gamePlayer.screenY() - 24;
 			if (n === 2) {
 				$gameScreen.setZoom(zoomX, zoomY, 1);
 				this.snapForBattleBackground();
@@ -394,18 +472,18 @@ export class Scene_Map extends Scene_Base {
 		}
 	}
 
-	snapForBattleBackground() {
+	snapForBattleBackground(..._args: any[]): any {
 		this._windowLayer.visible = false;
 		SceneManager.snapForBackground();
 		this._windowLayer.visible = true;
 	}
 
-	startFlashForEncounter(duration: number) {
-		const color = [255, 255, 255, 255];
+	startFlashForEncounter(duration?: any, ..._args: any[]): any {
+		const color: any = [255, 255, 255, 255];
 		$gameScreen.startFlash(color, duration);
 	}
 
-	encounterEffectSpeed() {
+	encounterEffectSpeed(..._args: any[]): any {
 		return 60;
 	}
 }

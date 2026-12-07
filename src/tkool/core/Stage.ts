@@ -1,3 +1,5 @@
+import { Input } from "./Input";
+import { KeyboardPlugin } from "./KeyboardPlugin";
 import * as hover from "@akashic-extension/akashic-hover-plugin";
 import { Container } from "../PIXI";
 import { Graphics } from "./Graphics";
@@ -13,7 +15,9 @@ if (!hoverPlugin) {
 // MV では Stage は Container から派生している(Scene と Sprite などとの間に区別がない)。
 export class Stage {
 	scene: g.Scene;
+
 	touchEntity: g.E;
+
 	protected _root: Container;
 
 	constructor() {
@@ -24,12 +28,15 @@ export class Stage {
 
 	initialize() {
 		this.scene = new g.Scene({ game: g.game, name: this.constructor.name });
+		this.scene.onOperation.add((event) => {
+			if (event.code === KeyboardPlugin.code) Input.handleKeyboardOperation(event.data);
+		});
 		this._root = new Container();
 		this.touchEntity = new g.E({
 			scene: this.scene,
 			width: Graphics.width,
 			height: Graphics.height,
-			touchable: true
+			touchable: true,
 		});
 		// 互換性を保つためカーソルの見た目は従来と同じ見た目(default)にする
 		const hoverableE = hover.Converter.asHoverable(this.touchEntity, { cursor: "default" });
@@ -48,7 +55,7 @@ export class Stage {
 			// HoverPlugin は OperationPlugin のサブクラスだがそれ自体の型が公開されていないので、独自のメソッドにアクセスするためにはanyにする必要がある
 			// TODO: ここのanyをなくすために、HoverPlugin側で型を用意するなどの対応が必要
 			const p = (hoverPlugin as any).getLatestHoveredPoint();
-			if (p && p.x !== latestHoveredPoint?.x && p.y !== latestHoveredPoint?.y) {
+			if (p && (p.x !== latestHoveredPoint?.x || p.y !== latestHoveredPoint?.y)) {
 				TouchInput._onMove(p.x, p.y);
 				latestHoveredPoint = p;
 			}

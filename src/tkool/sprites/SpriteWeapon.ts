@@ -1,21 +1,27 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Sprite } from "../core/Sprite";
 import { ImageManager } from "../managers/ImageManager";
-import { Sprite_Base } from "./SpriteBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Sprite_Weapon extends Sprite_Base {
-	private _weaponImageId: number;
-	private _animationCount: number;
-	private _pattern: number;
+export class Sprite_Weapon extends Sprite {
+	[key: string]: any;
 
-	constructor() {
-		super();
+	_weaponImageId: number;
+
+	_animationCount: number;
+
+	_pattern: number;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize() {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Sprite.prototype.initialize.call(this);
 		this.initMembers();
 	}
 
-	initMembers() {
+	initMembers(..._args: any[]): any {
 		this._weaponImageId = 0;
 		this._animationCount = 0;
 		this._pattern = 0;
@@ -24,7 +30,7 @@ export class Sprite_Weapon extends Sprite_Base {
 		this.x = -16;
 	}
 
-	setup(weaponImageId: number) {
+	setup(weaponImageId?: any, ..._args: any[]): any {
 		this._weaponImageId = weaponImageId;
 		this._animationCount = 0;
 		this._pattern = 0;
@@ -32,8 +38,8 @@ export class Sprite_Weapon extends Sprite_Base {
 		this.updateFrame();
 	}
 
-	update() {
-		Sprite_Base.prototype.update.call(this);
+	update(..._args: any[]): any {
+		Sprite.prototype.update.call(this);
 		this._animationCount++;
 		if (this._animationCount >= this.animationWait()) {
 			this.updatePattern();
@@ -42,19 +48,19 @@ export class Sprite_Weapon extends Sprite_Base {
 		}
 	}
 
-	animationWait() {
+	animationWait(..._args: any[]): any {
 		return 12;
 	}
 
-	updatePattern() {
+	updatePattern(..._args: any[]): any {
 		this._pattern++;
 		if (this._pattern >= 3) {
 			this._weaponImageId = 0;
 		}
 	}
 
-	loadBitmap() {
-		const pageId = Math.floor((this._weaponImageId - 1) / 12) + 1;
+	loadBitmap(..._args: any[]): any {
+		const pageId: any = Math.floor((this._weaponImageId - 1) / 12) + 1;
 		if (pageId >= 1) {
 			this.bitmap = ImageManager.loadSystem("Weapons" + pageId);
 		} else {
@@ -62,20 +68,20 @@ export class Sprite_Weapon extends Sprite_Base {
 		}
 	}
 
-	updateFrame() {
+	updateFrame(..._args: any[]): any {
 		if (this._weaponImageId > 0) {
-			const index = (this._weaponImageId - 1) % 12;
-			const w = 96;
-			const h = 64;
-			const sx = (Math.floor(index / 6) * 3 + this._pattern) * w;
-			const sy = Math.floor(index % 6) * h;
+			const index: any = (this._weaponImageId - 1) % 12;
+			const w: any = 96;
+			const h: any = 64;
+			const sx: any = (Math.floor(index / 6) * 3 + this._pattern) * w;
+			const sy: any = Math.floor(index % 6) * h;
 			this.setFrame(sx, sy, w, h);
 		} else {
 			this.setFrame(0, 0, 0, 0);
 		}
 	}
 
-	isPlaying() {
+	isPlaying(..._args: any[]): any {
 		return this._weaponImageId > 0;
 	}
 }

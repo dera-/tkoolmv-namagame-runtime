@@ -189,4 +189,20 @@ export function set$gamePlayerFactory(func: () => Game_Player) {
 	$gamePlayerFactory = func;
 }
 
-export const $testEvent: any = null;
+export let $testEvent: any = null;
+export function set$testEvent(value: any): void {
+	$testEvent = value;
+}
+
+export function restoreGameObjects(contents: any): void {
+	$gameSystem = contents.system;
+	$gameScreen = contents.screen;
+	$gameTimer = contents.timer;
+	$gameSwitches = contents.switches;
+	$gameVariables = contents.variables;
+	$gameSelfSwitches = contents.selfSwitches;
+	$gameActors = contents.actors;
+	$gameParty = contents.party;
+	$gameMap = contents.map;
+	$gamePlayer = contents.player;
+}

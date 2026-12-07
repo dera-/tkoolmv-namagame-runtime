@@ -1,27 +1,35 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Sprite } from "../core/Sprite";
 import { ImageManager } from "../managers/ImageManager";
 import type { Game_Battler } from "../objects/GameBattler";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Sprite_StateIcon extends Sprite {
 	static _iconWidth: number = 32;
+
 	static _iconHeight: number = 32;
 
-	private _battler: Game_Battler;
-	private _iconIndex: number;
-	private _animationCount: number;
-	private _animationIndex: number;
+	[key: string]: any;
 
-	constructor() {
-		super();
+	_battler: Game_Battler;
+
+	_iconIndex: number;
+
+	_animationCount: number;
+
+	_animationIndex: number;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize() {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Sprite.prototype.initialize.call(this);
 		this.initMembers();
 		this.loadBitmap();
 	}
 
-	initMembers() {
+	initMembers(..._args: any[]): any {
 		this._battler = null;
 		this._iconIndex = 0;
 		this._animationCount = 0;
@@ -30,17 +38,20 @@ export class Sprite_StateIcon extends Sprite {
 		this.anchor.y = 0.5;
 	}
 
-	loadBitmap() {
+	loadBitmap(..._args: any[]): any {
 		this.bitmap = ImageManager.loadSystem("IconSet");
 		this.setFrame(0, 0, 0, 0);
 	}
 
-	setup(battler: Game_Battler) {
-		this._battler = battler;
+	setup(battler?: any, ..._args: any[]): any {
+		if (this._battler !== battler) {
+			this._battler = battler;
+			this._animationCount = this.animationWait();
+		}
 	}
 
-	update() {
-		super.update();
+	update(..._args: any[]): any {
+		Sprite.prototype.update.call(this);
 		this._animationCount++;
 		if (this._animationCount >= this.animationWait()) {
 			this.updateIcon();
@@ -49,14 +60,14 @@ export class Sprite_StateIcon extends Sprite {
 		}
 	}
 
-	animationWait() {
+	animationWait(..._args: any[]): any {
 		return 40;
 	}
 
-	updateIcon() {
-		let icons: number[] = [];
-		if (this._battler && this._battler.isAlive()) {
-			icons = this._battler.allIcons();
+	updateIcon(..._args: any[]): any {
+		const icons: any = [];
+		if (this.shouldDisplay()) {
+			icons.push(...this._battler.allIcons());
 		}
 		if (icons.length > 0) {
 			this._animationIndex++;
@@ -70,11 +81,16 @@ export class Sprite_StateIcon extends Sprite {
 		}
 	}
 
-	updateFrame() {
-		const pw = Sprite_StateIcon._iconWidth;
-		const ph = Sprite_StateIcon._iconHeight;
-		const sx = (this._iconIndex % 16) * pw; // + pw;
-		const sy = Math.floor(this._iconIndex / 16) * ph;
+	shouldDisplay(..._args: any[]): any {
+		const battler: any = this._battler;
+		return battler && (battler.isActor() || battler.isAlive());
+	}
+
+	updateFrame(..._args: any[]): any {
+		const pw: any = ImageManager.iconWidth;
+		const ph: any = ImageManager.iconHeight;
+		const sx: any = (this._iconIndex % 16) * pw;
+		const sy: any = Math.floor(this._iconIndex / 16) * ph;
 		this.setFrame(sx, sy, pw, ph);
 	}
 }

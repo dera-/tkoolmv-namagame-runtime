@@ -1,32 +1,51 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { $dataStates } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_ActionResult {
+	[key: string]: any;
+
 	used: boolean;
+
 	missed: boolean;
+
 	evaded: boolean;
+
 	physical: boolean;
+
 	drain: boolean;
+
 	critical: boolean;
+
 	success: boolean;
+
 	hpAffected: boolean;
+
 	hpDamage: number;
+
 	mpDamage: number;
+
 	tpDamage: number;
+
 	addedStates: any[];
+
 	removedStates: any[];
+
 	addedBuffs: any[];
+
 	addedDebuffs: any[];
+
 	removedBuffs: any[];
 
-	constructor() {
+	constructor(..._args: any[]) {
 		this.initialize();
 	}
 
-	initialize() {
+	initialize(..._args: any[]): any {
 		this.clear();
 	}
 
-	clear() {
+	clear(..._args: any[]): any {
 		this.used = false;
 		this.missed = false;
 		this.evaded = false;
@@ -45,19 +64,15 @@ export class Game_ActionResult {
 		this.removedBuffs = [];
 	}
 
-	addedStateObjects() {
-		return this.addedStates.map((id: number) => {
-			return $dataStates[id];
-		});
+	addedStateObjects(..._args: any[]): any {
+		return this.addedStates.map((id: any) => $dataStates[id]);
 	}
 
-	removedStateObjects() {
-		return this.removedStates.map((id: number) => {
-			return $dataStates[id];
-		});
+	removedStateObjects(..._args: any[]): any {
+		return this.removedStates.map((id: any) => $dataStates[id]);
 	}
 
-	isStatusAffected() {
+	isStatusAffected(..._args: any[]): any {
 		return (
 			this.addedStates.length > 0 ||
 			this.removedStates.length > 0 ||
@@ -67,60 +82,55 @@ export class Game_ActionResult {
 		);
 	}
 
-	isHit() {
+	isHit(..._args: any[]): any {
 		return this.used && !this.missed && !this.evaded;
 	}
 
-	isStateAdded(stateId: number) {
-		// return this.addedStates.contains(stateId);
-		return this.addedStates.indexOf(stateId) >= 0;
+	isStateAdded(stateId?: any, ..._args: any[]): any {
+		return this.addedStates.includes(stateId);
 	}
 
-	pushAddedState(stateId: number) {
+	pushAddedState(stateId?: any, ..._args: any[]): any {
 		if (!this.isStateAdded(stateId)) {
 			this.addedStates.push(stateId);
 		}
 	}
 
-	isStateRemoved(stateId: number) {
-		// return this.removedStates.contains(stateId);
-		return this.removedStates.indexOf(stateId) >= 0;
+	isStateRemoved(stateId?: any, ..._args: any[]): any {
+		return this.removedStates.includes(stateId);
 	}
 
-	pushRemovedState(stateId: number) {
+	pushRemovedState(stateId?: any, ..._args: any[]): any {
 		if (!this.isStateRemoved(stateId)) {
 			this.removedStates.push(stateId);
 		}
 	}
 
-	isBuffAdded(paramId: number) {
-		// return this.addedBuffs.contains(paramId);
-		return this.addedBuffs.indexOf(paramId) >= 0;
+	isBuffAdded(paramId?: any, ..._args: any[]): any {
+		return this.addedBuffs.includes(paramId);
 	}
 
-	pushAddedBuff(paramId: number) {
+	pushAddedBuff(paramId?: any, ..._args: any[]): any {
 		if (!this.isBuffAdded(paramId)) {
 			this.addedBuffs.push(paramId);
 		}
 	}
 
-	isDebuffAdded(paramId: number) {
-		// return this.addedDebuffs.contains(paramId);
-		return this.addedDebuffs.indexOf(paramId) >= 0;
+	isDebuffAdded(paramId?: any, ..._args: any[]): any {
+		return this.addedDebuffs.includes(paramId);
 	}
 
-	pushAddedDebuff(paramId: number) {
+	pushAddedDebuff(paramId?: any, ..._args: any[]): any {
 		if (!this.isDebuffAdded(paramId)) {
 			this.addedDebuffs.push(paramId);
 		}
 	}
 
-	isBuffRemoved(paramId: number) {
-		// return this.removedBuffs.contains(paramId);
-		return this.removedBuffs.indexOf(paramId) >= 0;
+	isBuffRemoved(paramId?: any, ..._args: any[]): any {
+		return this.removedBuffs.includes(paramId);
 	}
 
-	pushRemovedBuff(paramId: number) {
+	pushRemovedBuff(paramId?: any, ..._args: any[]): any {
 		if (!this.isBuffRemoved(paramId)) {
 			this.removedBuffs.push(paramId);
 		}

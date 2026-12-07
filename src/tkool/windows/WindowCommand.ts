@@ -1,4 +1,6 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Window_Selectable } from "./WindowSelectable";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export interface Command {
 	name: string;
@@ -8,159 +10,121 @@ export interface Command {
 }
 
 export class Window_Command extends Window_Selectable {
-	private _list: Command[];
+	[key: string]: any;
 
-	constructor(x: number, y: number);
-	constructor(...args: any[]);
+	_list: Command[];
+
 	constructor(...args: any[]) {
 		super(...args);
-		// if (Object.getPrototypeOf(this) === Window_Command.prototype) {
-		// 	this.initialize(this.x, this.y);
-		// }
 	}
 
-	initialize(x: number, y: number) {
-		this.clearCommandList();
-		this.makeCommandList();
-		const width = this.windowWidth();
-		const height = this.windowHeight();
-
-		super.initialize(x, y, width, height);
-
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Selectable.prototype.initialize.call(this, rect);
 		this.refresh();
 		this.select(0);
 		this.activate();
 	}
 
-	windowWidth() {
-		return 240;
-	}
-
-	windowHeight() {
-		return this.fittingHeight(this.numVisibleRows());
-	}
-
-	numVisibleRows() {
-		return Math.ceil(this.maxItems() / this.maxCols());
-	}
-
-	maxItems() {
+	maxItems(..._args: any[]): any {
 		return this._list.length;
 	}
 
-	clearCommandList() {
+	clearCommandList(..._args: any[]): any {
 		this._list = [];
 	}
 
-	makeCommandList() {
-		// nothing to do.
+	makeCommandList(..._args: any[]): any {
+		//
 	}
 
-	addCommand(name: string, symbol: string, enabled?: boolean, ext?: any) {
-		if (enabled === undefined) {
-			enabled = true;
-		}
-		if (ext === undefined) {
-			ext = null;
-		}
+	addCommand(name?: any, symbol?: any, enabled: any = true, ext: any = null, ..._args: any[]): any {
 		this._list.push({ name: name, symbol: symbol, enabled: enabled, ext: ext });
 	}
 
-	commandName(index: number) {
+	commandName(index?: any, ..._args: any[]): any {
 		return this._list[index].name;
 	}
 
-	commandSymbol(index: number) {
+	commandSymbol(index?: any, ..._args: any[]): any {
 		return this._list[index].symbol;
 	}
 
-	isCommandEnabled(index: number) {
+	isCommandEnabled(index?: any, ..._args: any[]): any {
 		return this._list[index].enabled;
 	}
 
-	currentData() {
+	currentData(..._args: any[]): any {
 		return this.index() >= 0 ? this._list[this.index()] : null;
 	}
 
-	isCurrentItemEnabled() {
+	isCurrentItemEnabled(..._args: any[]): any {
 		return this.currentData() ? this.currentData().enabled : false;
 	}
 
-	currentSymbol() {
+	currentSymbol(..._args: any[]): any {
 		return this.currentData() ? this.currentData().symbol : null;
 	}
 
-	currentExt() {
+	currentExt(..._args: any[]): any {
 		return this.currentData() ? this.currentData().ext : null;
 	}
 
-	findSymbol(symbol: string) {
-		for (let i = 0; i < this._list.length; i++) {
-			if (this._list[i].symbol === symbol) {
-				return i;
-			}
-		}
-		return -1;
+	findSymbol(symbol?: any, ..._args: any[]): any {
+		return this._list.findIndex((item: any) => item.symbol === symbol);
 	}
 
-	selectSymbol(symbol: string) {
-		const index = this.findSymbol(symbol);
+	selectSymbol(symbol?: any, ..._args: any[]): any {
+		const index: any = this.findSymbol(symbol);
 		if (index >= 0) {
-			this.select(index);
+			this.forceSelect(index);
 		} else {
-			this.select(0);
+			this.forceSelect(0);
 		}
 	}
 
-	findExt(ext: any) {
-		for (let i = 0; i < this._list.length; i++) {
-			if (this._list[i].ext === ext) {
-				return i;
-			}
-		}
-		return -1;
+	findExt(ext?: any, ..._args: any[]): any {
+		return this._list.findIndex((item: any) => item.ext === ext);
 	}
 
-	selectExt(ext: any) {
-		const index = this.findExt(ext);
+	selectExt(ext?: any, ..._args: any[]): any {
+		const index: any = this.findExt(ext);
 		if (index >= 0) {
-			this.select(index);
+			this.forceSelect(index);
 		} else {
-			this.select(0);
+			this.forceSelect(0);
 		}
 	}
 
-	drawItem(index: number) {
-		const rect = this.itemRectForText(index);
-		const align = this.itemTextAlign();
+	drawItem(index?: any, ..._args: any[]): any {
+		const rect: any = this.itemLineRect(index);
+		const align: any = this.itemTextAlign();
 		this.resetTextColor();
 		this.changePaintOpacity(this.isCommandEnabled(index));
 		this.drawText(this.commandName(index), rect.x, rect.y, rect.width, align);
 	}
 
-	itemTextAlign() {
-		return "left";
+	itemTextAlign(..._args: any[]): any {
+		return "center";
 	}
 
-	isOkEnabled() {
+	isOkEnabled(..._args: any[]): any {
 		return true;
 	}
 
-	callOkHandler() {
-		const symbol = this.currentSymbol();
+	callOkHandler(..._args: any[]): any {
+		const symbol: any = this.currentSymbol();
 		if (this.isHandled(symbol)) {
 			this.callHandler(symbol);
 		} else if (this.isHandled("ok")) {
-			super.callOkHandler();
+			Window_Selectable.prototype.callOkHandler.call(this);
 		} else {
 			this.activate();
 		}
 	}
 
-	refresh() {
+	refresh(..._args: any[]): any {
 		this.clearCommandList();
 		this.makeCommandList();
-		this.createContents();
-		super.refresh();
+		Window_Selectable.prototype.refresh.call(this);
 	}
 }

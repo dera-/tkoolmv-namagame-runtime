@@ -1,3 +1,5 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Input } from "../core/Input";
 import { Sprite } from "../core/Sprite";
 import { TouchInput } from "../core/TouchInput";
 import { AudioManager } from "../managers/AudioManager";
@@ -6,11 +8,14 @@ import { ImageManager } from "../managers/ImageManager";
 import { SceneManager } from "../managers/SceneManager";
 import { Scene_Base } from "./SceneBase";
 import { Scene_Title } from "./SceneTitle";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Scene_Gameover extends Scene_Base {
-	private _backSprite: Sprite;
+	[key: string]: any;
 
-	constructor() {
+	_backSprite: Sprite;
+
+	constructor(..._args: any[]) {
 		super();
 
 		if (Object.getPrototypeOf(this) === Scene_Gameover.prototype) {
@@ -18,55 +23,61 @@ export class Scene_Gameover extends Scene_Base {
 		}
 	}
 
-	initialize() {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Scene_Base.prototype.initialize.call(this);
 	}
 
-	create() {
-		super.create();
+	create(..._args: any[]): any {
+		Scene_Base.prototype.create.call(this);
 		this.playGameoverMusic();
 		this.createBackground();
 	}
 
-	start() {
-		super.start();
+	start(..._args: any[]): any {
+		Scene_Base.prototype.start.call(this);
+		this.adjustBackground();
 		this.startFadeIn(this.slowFadeSpeed(), false);
 	}
 
-	update() {
+	update(..._args: any[]): any {
 		if (this.isActive() && !this.isBusy() && this.isTriggered()) {
 			this.gotoTitle();
 		}
-		super.update();
+		Scene_Base.prototype.update.call(this);
 	}
 
-	stop() {
+	stop(..._args: any[]): any {
 		Scene_Base.prototype.stop.call(this);
 		this.fadeOutAll();
 	}
 
-	terminate() {
+	terminate(..._args: any[]): any {
 		Scene_Base.prototype.terminate.call(this);
 		AudioManager.stopAll();
 	}
 
-	playGameoverMusic() {
+	playGameoverMusic(..._args: any[]): any {
 		AudioManager.stopBgm();
 		AudioManager.stopBgs();
 		AudioManager.playMe($dataSystem.gameoverMe);
 	}
 
-	createBackground() {
+	createBackground(..._args: any[]): any {
 		this._backSprite = new Sprite();
 		this._backSprite.bitmap = ImageManager.loadSystem("GameOver");
 		this.addChild(this._backSprite);
 	}
 
-	isTriggered() {
-		return /* Input.isTriggered("ok") ||*/ TouchInput.isTriggered();
+	adjustBackground(..._args: any[]): any {
+		this.scaleSprite(this._backSprite);
+		this.centerSprite(this._backSprite);
 	}
 
-	gotoTitle() {
+	isTriggered(..._args: any[]): any {
+		return Input.isTriggered("ok") || TouchInput.isTriggered();
+	}
+
+	gotoTitle(..._args: any[]): any {
 		SceneManager.goto(Scene_Title);
 	}
 }

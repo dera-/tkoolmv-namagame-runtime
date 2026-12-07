@@ -1,111 +1,116 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Input } from "../core/Input";
 import { Rectangle } from "../core/Rectangle";
-import { Sprite } from "../core/Sprite";
-import { TouchInput } from "../core/TouchInput";
+import { ImageManager } from "../managers/ImageManager";
+import { Sprite_Clickable } from "./SpriteClickable";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Sprite_Button extends Sprite {
-	private _touching: boolean;
-	private _coldFrame: Rectangle;
-	private _hotFrame: Rectangle;
-	private _clickHandler: () => void;
+export class Sprite_Button extends Sprite_Clickable {
+	[key: string]: any;
+
+	_touching: boolean;
+
+	_coldFrame: Rectangle;
+
+	_hotFrame: Rectangle;
+
+	_clickHandler: () => void;
 
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize() {
-		super.initialize();
-		this._touching = false;
+	initialize(buttonType?: any, ..._args: any[]): any {
+		Sprite_Clickable.prototype.initialize.call(this);
+		this._buttonType = buttonType;
+		this._clickHandler = null;
 		this._coldFrame = null;
 		this._hotFrame = null;
-		this._clickHandler = null;
+		this.setupFrames();
 	}
 
-	update() {
-		super.update();
+	setupFrames(..._args: any[]): any {
+		const data: any = this.buttonData();
+		const x: any = data.x * this.blockWidth();
+		const width: any = data.w * this.blockWidth();
+		const height: any = this.blockHeight();
+		this.loadButtonImage();
+		this.setColdFrame(x, 0, width, height);
+		this.setHotFrame(x, height, width, height);
 		this.updateFrame();
+		this.updateOpacity();
+	}
+
+	blockWidth(..._args: any[]): any {
+		return 48;
+	}
+
+	blockHeight(..._args: any[]): any {
+		return 48;
+	}
+
+	loadButtonImage(..._args: any[]): any {
+		this.bitmap = ImageManager.loadSystem("ButtonSet");
+	}
+
+	buttonData(..._args: any[]): any {
+		const buttonTable: any = {
+			cancel: { x: 0, w: 2 },
+			pageup: { x: 2, w: 1 },
+			pagedown: { x: 3, w: 1 },
+			down: { x: 4, w: 1 },
+			up: { x: 5, w: 1 },
+			down2: { x: 6, w: 1 },
+			up2: { x: 7, w: 1 },
+			ok: { x: 8, w: 2 },
+			menu: { x: 10, w: 1 }
+		};
+		return buttonTable[this._buttonType];
+	}
+
+	update(..._args: any[]): any {
+		Sprite_Clickable.prototype.update.call(this);
+		this.checkBitmap();
+		this.updateFrame();
+		this.updateOpacity();
 		this.processTouch();
 	}
 
-	updateFrame() {
-		let frame;
-		if (this._touching) {
-			frame = this._hotFrame;
-		} else {
-			frame = this._coldFrame;
+	checkBitmap(..._args: any[]): any {
+		if (this.bitmap.isReady() && this.bitmap.width < this.blockWidth() * 11) {
+			// Probably MV image is used
+			throw new Error("ButtonSet image is too small");
 		}
+	}
+
+	updateFrame(..._args: any[]): any {
+		const frame: any = this.isPressed() ? this._hotFrame : this._coldFrame;
 		if (frame) {
 			this.setFrame(frame.x, frame.y, frame.width, frame.height);
 		}
 	}
 
-	setColdFrame(x: number, y: number, width: number, height: number) {
+	updateOpacity(..._args: any[]): any {
+		this.opacity = this._pressed ? 255 : 192;
+	}
+
+	setColdFrame(x?: any, y?: any, width?: any, height?: any, ..._args: any[]): any {
 		this._coldFrame = new Rectangle(x, y, width, height);
 	}
 
-	setHotFrame(x: number, y: number, width: number, height: number) {
+	setHotFrame(x?: any, y?: any, width?: any, height?: any, ..._args: any[]): any {
 		this._hotFrame = new Rectangle(x, y, width, height);
 	}
 
-	setClickHandler(method: () => void) {
+	setClickHandler(method?: any, ..._args: any[]): any {
 		this._clickHandler = method;
 	}
 
-	callClickHandler() {
+	onClick(..._args: any[]): any {
 		if (this._clickHandler) {
 			this._clickHandler();
-		}
-	}
-
-	processTouch() {
-		if (this.isActive()) {
-			if (TouchInput.isTriggered() && this.isButtonTouched()) {
-				this._touching = true;
-			}
-			if (this._touching) {
-				if (TouchInput.isReleased() || !this.isButtonTouched()) {
-					this._touching = false;
-					if (TouchInput.isReleased()) {
-						this.callClickHandler();
-					}
-				}
-			}
 		} else {
-			this._touching = false;
+			Input.virtualClick(this._buttonType);
 		}
-	}
-
-	isActive() {
-		let node = this as any;
-		while (node) {
-			if (!node.visible) {
-				return false;
-			}
-			node = node.parent;
-		}
-		return true;
-	}
-
-	isButtonTouched() {
-		const x = this.canvasToLocalX(TouchInput.x);
-		const y = this.canvasToLocalY(TouchInput.y);
-		return x >= 0 && y >= 0 && x < this.width && y < this.height;
-	}
-
-	canvasToLocalX(x: number) {
-		let node = this as any;
-		while (node) {
-			x -= node.x;
-			node = node.parent;
-		}
-		return x;
-	}
-
-	canvasToLocalY(y: number) {
-		let node = this as any;
-		while (node) {
-			y -= node.y;
-			node = node.parent;
-		}
-		return y;
 	}
 }

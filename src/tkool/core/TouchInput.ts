@@ -11,21 +11,48 @@ export interface TouchEvents {
 
 export class TouchInput {
 	static keyRepeatWait: number = 24;
+
 	static keyRepeatInterval: number = 6;
+
 	static _mousePressed: boolean;
+
 	static _screenPressed: boolean;
+
 	static _pressedTime: number;
+
 	static _events: TouchEvents;
+
 	static _triggered: boolean;
+
 	static _cancelled: boolean;
+
 	static _moved: boolean;
+
 	static _released: boolean;
+
 	static _wheelX: number;
+
 	static _wheelY: number;
+
 	static _x: number;
+
 	static _y: number;
+
 	static _date: number;
+
 	private static _currentTouchedPointers: { [id: number]: g.CommonOffset } = Object.create(null);
+
+	static _clicked: boolean = false;
+
+	static _hovered: boolean = false;
+
+	static _dragged: boolean = false;
+
+	static _triggerX: number = 0;
+
+	static _triggerY: number = 0;
+
+	static moveThreshold: number = 10;
 
 	static initialize() {
 		this.clear();
@@ -35,6 +62,9 @@ export class TouchInput {
 	static clear() {
 		this._mousePressed = false;
 		this._screenPressed = false;
+		this._clicked = false;
+		this._hovered = false;
+		this._dragged = false;
 		this._pressedTime = 0;
 		this._events = {
 			triggered: false,
@@ -56,6 +86,8 @@ export class TouchInput {
 	}
 
 	static update() {
+		this._clicked = this._events.released && !this._dragged;
+		this._hovered = this._events.moved && !this.isPressed();
 		this._triggered = this._events.triggered;
 		this._cancelled = this._events.cancelled;
 		this._moved = this._events.moved;
@@ -260,6 +292,9 @@ export class TouchInput {
 	}
 
 	private static _onTrigger(x: number, y: number) {
+		this._triggerX = x;
+		this._triggerY = y;
+		this._dragged = false;
 		this._events.triggered = true;
 		this._x = x;
 		this._y = y;
@@ -273,6 +308,8 @@ export class TouchInput {
 	}
 
 	static _onMove(x: number, y: number) {
+		if (this.isPressed() && (Math.abs(x - this._triggerX) > this.moveThreshold || Math.abs(y - this._triggerY) > this.moveThreshold))
+			this._dragged = true;
 		this._events.moved = true;
 		this._x = x;
 		this._y = y;
@@ -282,5 +319,17 @@ export class TouchInput {
 		this._events.released = true;
 		this._x = x;
 		this._y = y;
+	}
+
+	static isClicked(): boolean {
+		return this._clicked;
+	}
+
+	static isHovered(): boolean {
+		return this._hovered;
+	}
+
+	static _onHover(x: number, y: number): void {
+		this._onMove(x, y);
 	}
 }

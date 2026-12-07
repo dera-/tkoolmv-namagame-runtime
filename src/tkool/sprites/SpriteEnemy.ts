@@ -1,34 +1,43 @@
-import { Graphics } from "../core/Graphics";
 import { $gameSystem } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
 import { SoundManager } from "../managers/SoundManager";
 import type { Game_Enemy } from "../objects/GameEnemy";
 import { Sprite_Battler } from "./SpriteBattler";
 import { Sprite_StateIcon } from "./SpriteStateIcon";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Sprite_Enemy extends Sprite_Battler {
-	private _enemy: Game_Enemy;
-	private _appeared: boolean;
-	private _battlerName: string;
-	private _battlerHue: number;
-	private _effectType: string;
-	private _effectDuration: number;
-	private _shake: number;
-	private _stateIconSprite: Sprite_StateIcon;
+	[key: string]: any;
 
-	constructor(enemy: Game_Enemy) {
-		super(enemy);
+	_enemy: Game_Enemy;
+
+	_appeared: boolean;
+
+	_battlerName: string;
+
+	_battlerHue: number;
+
+	_effectType: string;
+
+	_effectDuration: number;
+
+	_shake: number;
+
+	_stateIconSprite: Sprite_StateIcon;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(battler: Game_Enemy) {
-		super.initialize(battler);
+	initialize(battler?: any, ..._args: any[]): any {
+		Sprite_Battler.prototype.initialize.call(this, battler);
 	}
 
-	initMembers() {
-		super.initMembers();
+	initMembers(..._args: any[]): any {
+		Sprite_Battler.prototype.initMembers.call(this);
 		this._enemy = null;
 		this._appeared = false;
-		this._battlerName = "";
+		this._battlerName = null;
 		this._battlerHue = 0;
 		this._effectType = null;
 		this._effectDuration = 0;
@@ -36,78 +45,85 @@ export class Sprite_Enemy extends Sprite_Battler {
 		this.createStateIconSprite();
 	}
 
-	createStateIconSprite() {
+	createStateIconSprite(..._args: any[]): any {
 		this._stateIconSprite = new Sprite_StateIcon();
-		// これが黒い縦線の正体みたい
 		this.addChild(this._stateIconSprite);
 	}
 
-	setBattler(battler: Game_Enemy) {
-		super.setBattler(battler);
+	setBattler(battler?: any, ..._args: any[]): any {
+		Sprite_Battler.prototype.setBattler.call(this, battler);
 		this._enemy = battler;
 		this.setHome(battler.screenX(), battler.screenY());
 		this._stateIconSprite.setup(battler);
 	}
 
-	update() {
-		super.update();
+	update(..._args: any[]): any {
+		Sprite_Battler.prototype.update.call(this);
 		if (this._enemy) {
 			this.updateEffect();
 			this.updateStateSprite();
 		}
 	}
 
-	updateBitmap() {
-		super.updateBitmap();
-		const name = this._enemy.battlerName();
-		const hue = this._enemy.battlerHue();
+	updateBitmap(..._args: any[]): any {
+		Sprite_Battler.prototype.updateBitmap.call(this);
+		const name: any = this._enemy.battlerName();
+		const hue: any = this._enemy.battlerHue();
 		if (this._battlerName !== name || this._battlerHue !== hue) {
 			this._battlerName = name;
 			this._battlerHue = hue;
-			this.loadBitmap(name, hue);
+			this.loadBitmap(name);
+			this.setHue(hue);
 			this.initVisibility();
 		}
 	}
 
-	loadBitmap(name: string, hue: number) {
+	loadBitmap(name?: any, ..._args: any[]): any {
 		if ($gameSystem.isSideView()) {
-			this.bitmap = ImageManager.loadSvEnemy(name, hue);
+			this.bitmap = ImageManager.loadSvEnemy(name);
 		} else {
-			this.bitmap = ImageManager.loadEnemy(name, hue);
+			this.bitmap = ImageManager.loadEnemy(name);
 		}
 	}
 
-	updateFrame() {
-		super.updateFrame();
-		let frameHeight = this.bitmap.height;
+	setHue(hue?: any, ..._args: any[]): any {
+		Sprite_Battler.prototype.setHue.call(this, hue);
+		for (const child of this.children) {
+			if (child.setHue) {
+				child.setHue(-hue);
+			}
+		}
+	}
+
+	updateFrame(..._args: any[]): any {
+		Sprite_Battler.prototype.updateFrame.call(this);
 		if (this._effectType === "bossCollapse") {
-			frameHeight = this._effectDuration;
+			this.setFrame(0, 0, this.bitmap.width, this._effectDuration);
+		} else {
+			this.setFrame(0, 0, this.bitmap.width, this.bitmap.height);
 		}
-		this.setFrame(0, 0, this.bitmap.width, frameHeight);
 	}
 
-	updatePosition() {
-		super.updatePosition();
+	updatePosition(..._args: any[]): any {
+		Sprite_Battler.prototype.updatePosition.call(this);
 		this.x += this._shake;
 	}
 
-	updateStateSprite() {
-		// this._stateIconSprite.y = -Math.round((this.bitmap.height + 40) * 0.9);
-		// if (this._stateIconSprite.y < 20 - this.y) {
-		// 	this._stateIconSprite.y = 20 - this.y;
-		// }
-		this._stateIconSprite.x = this.width / 2 - Sprite_StateIcon._iconWidth / 2;
-		this._stateIconSprite.y = (-1 * Sprite_StateIcon._iconHeight) / 2;
+	updateStateSprite(..._args: any[]): any {
+		this._stateIconSprite.y = -Math.round((this.bitmap.height + 40) * 0.9);
+		if (this._stateIconSprite.y < 20 - this.y) {
+			this._stateIconSprite.y = 20 - this.y;
+		}
 	}
 
-	initVisibility() {
+	initVisibility(..._args: any[]): any {
 		this._appeared = this._enemy.isAlive();
 		if (!this._appeared) {
 			this.opacity = 0;
 		}
 	}
 
-	setupEffect() {
+	setupEffect(..._args: any[]): any {
 		if (this._appeared && this._enemy.isEffectRequested()) {
 			this.startEffect(this._enemy.effectType());
 			this._enemy.clearEffect();
@@ -119,7 +135,7 @@ export class Sprite_Enemy extends Sprite_Battler {
 		}
 	}
 
-	startEffect(effectType: string) {
+	startEffect(effectType?: any, ..._args: any[]): any {
 		this._effectType = effectType;
 		switch (this._effectType) {
 			case "appear":
@@ -147,40 +163,40 @@ export class Sprite_Enemy extends Sprite_Battler {
 		this.revertToNormal();
 	}
 
-	startAppear() {
+	startAppear(..._args: any[]): any {
 		this._effectDuration = 16;
 		this._appeared = true;
 	}
 
-	startDisappear() {
+	startDisappear(..._args: any[]): any {
 		this._effectDuration = 32;
 		this._appeared = false;
 	}
 
-	startWhiten() {
+	startWhiten(..._args: any[]): any {
 		this._effectDuration = 16;
 	}
 
-	startBlink() {
+	startBlink(..._args: any[]): any {
 		this._effectDuration = 20;
 	}
 
-	startCollapse() {
+	startCollapse(..._args: any[]): any {
 		this._effectDuration = 32;
 		this._appeared = false;
 	}
 
-	startBossCollapse() {
+	startBossCollapse(..._args: any[]): any {
 		this._effectDuration = this.bitmap.height;
 		this._appeared = false;
 	}
 
-	startInstantCollapse() {
+	startInstantCollapse(..._args: any[]): any {
 		this._effectDuration = 16;
 		this._appeared = false;
 	}
 
-	updateEffect() {
+	updateEffect(..._args: any[]): any {
 		this.setupEffect();
 		if (this._effectDuration > 0) {
 			this._effectDuration--;
@@ -213,43 +229,43 @@ export class Sprite_Enemy extends Sprite_Battler {
 		}
 	}
 
-	isEffecting() {
+	isEffecting(..._args: any[]): any {
 		return this._effectType !== null;
 	}
 
-	revertToNormal() {
+	revertToNormal(..._args: any[]): any {
 		this._shake = 0;
 		this.blendMode = 0;
 		this.opacity = 255;
 		this.setBlendColor([0, 0, 0, 0]);
 	}
 
-	updateWhiten() {
-		const alpha = 128 - (16 - this._effectDuration) * 10;
+	updateWhiten(..._args: any[]): any {
+		const alpha: any = 128 - (16 - this._effectDuration) * 8;
 		this.setBlendColor([255, 255, 255, alpha]);
 	}
 
-	updateBlink() {
+	updateBlink(..._args: any[]): any {
 		this.opacity = this._effectDuration % 10 < 5 ? 255 : 0;
 	}
 
-	updateAppear() {
+	updateAppear(..._args: any[]): any {
 		this.opacity = (16 - this._effectDuration) * 16;
 	}
 
-	updateDisappear() {
+	updateDisappear(..._args: any[]): any {
 		this.opacity = 256 - (32 - this._effectDuration) * 10;
 	}
 
-	updateCollapse() {
-		this.blendMode = Graphics.BLEND_ADD;
+	updateCollapse(..._args: any[]): any {
+		this.blendMode = 1;
 		this.setBlendColor([255, 128, 128, 128]);
 		this.opacity *= this._effectDuration / (this._effectDuration + 1);
 	}
 
-	updateBossCollapse() {
+	updateBossCollapse(..._args: any[]): any {
 		this._shake = (this._effectDuration % 2) * 4 - 2;
-		this.blendMode = Graphics.BLEND_ADD;
+		this.blendMode = 1;
 		this.opacity *= this._effectDuration / (this._effectDuration + 1);
 		this.setBlendColor([255, 255, 255, 255 - this.opacity]);
 		if (this._effectDuration % 20 === 19) {
@@ -257,15 +273,15 @@ export class Sprite_Enemy extends Sprite_Battler {
 		}
 	}
 
-	updateInstantCollapse() {
+	updateInstantCollapse(..._args: any[]): any {
 		this.opacity = 0;
 	}
 
-	damageOffsetX() {
-		return 0;
+	damageOffsetX(..._args: any[]): any {
+		return Sprite_Battler.prototype.damageOffsetX.call(this);
 	}
 
-	damageOffsetY() {
-		return -8;
+	damageOffsetY(..._args: any[]): any {
+		return Sprite_Battler.prototype.damageOffsetY.call(this) - 8;
 	}
 }

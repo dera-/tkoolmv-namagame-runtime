@@ -1,4 +1,6 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Utils } from "../core/Utils";
+import { BattleManager } from "../managers/BattleManager";
 import { DataManager } from "../managers/DataManager";
 import {
 	$dataActors,
@@ -15,36 +17,57 @@ import {
 	$gameSystem,
 	$gameScreen
 } from "../managers/globals";
+import { $gameTemp } from "../managers/globals";
 import { SoundManager } from "../managers/SoundManager";
 import { TextManager } from "../managers/TextManager";
 import { Game_Action } from "./GameAction";
 import { Game_Battler } from "./GameBattler";
+import { Game_BattlerBase } from "./GameBattlerBase";
 import { Game_Item } from "./GameItem";
-import type { Game_Unit } from "./GameUnit";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Actor extends Game_Battler {
+	[key: string]: any;
+
 	_actorId: number;
+
 	_name: string;
+
 	_nickname: string;
+
 	_classId: number;
+
 	_level: number;
+
 	_characterName: string;
+
 	_characterIndex: number;
+
 	_faceName: string;
+
 	_faceIndex: number;
+
 	_battlerName: string;
+
 	_exp: any;
+
 	_skills: any[];
+
 	_equips: any[];
+
 	_actionInputIndex: number;
+
 	_lastMenuSkill: Game_Item;
+
 	_lastBattleSkill: Game_Item;
+
 	_lastCommandSymbol: string;
 
 	_profile: any;
+
 	_stateSteps: any;
 
-	constructor(actorId: number) {
+	constructor(actorId: number, ..._args: any[]) {
 		super(actorId);
 		if (Object.getPrototypeOf(this) === Game_Actor.prototype) {
 			this.initialize(actorId);
@@ -55,13 +78,13 @@ export class Game_Actor extends Game_Battler {
 		return this._level;
 	}
 
-	initialize(actorId: number) {
-		super.initialize(actorId);
+	initialize(actorId?: any, ..._args: any[]): any {
+		Game_Battler.prototype.initialize.call(this);
 		this.setup(actorId);
 	}
 
-	initMembers() {
-		super.initMembers();
+	initMembers(..._args: any[]): any {
+		Game_Battler.prototype.initMembers.call(this);
 		this._actorId = 0;
 		this._name = "";
 		this._nickname = "";
@@ -81,8 +104,8 @@ export class Game_Actor extends Game_Battler {
 		this._lastCommandSymbol = "";
 	}
 
-	setup(actorId: number) {
-		const actor = $dataActors[actorId];
+	setup(actorId?: any, ..._args: any[]): any {
+		const actor: any = $dataActors[actorId];
 		this._actorId = actorId;
 		this._name = actor.name;
 		this._nickname = actor.nickname;
@@ -97,75 +120,75 @@ export class Game_Actor extends Game_Battler {
 		this.recoverAll();
 	}
 
-	actorId() {
+	actorId(..._args: any[]): any {
 		return this._actorId;
 	}
 
-	actor() {
+	actor(..._args: any[]): any {
 		return $dataActors[this._actorId];
 	}
 
-	name() {
+	name(..._args: any[]): any {
 		return this._name;
 	}
 
-	setName(name: string) {
+	setName(name?: any, ..._args: any[]): any {
 		this._name = name;
 	}
 
-	nickname() {
+	nickname(..._args: any[]): any {
 		return this._nickname;
 	}
 
-	setNickname(nickname: string) {
+	setNickname(nickname?: any, ..._args: any[]): any {
 		this._nickname = nickname;
 	}
 
-	profile() {
+	profile(..._args: any[]): any {
 		return this._profile;
 	}
 
-	setProfile(profile: any) {
+	setProfile(profile?: any, ..._args: any[]): any {
 		this._profile = profile;
 	}
 
-	characterName() {
+	characterName(..._args: any[]): any {
 		return this._characterName;
 	}
 
-	characterIndex() {
+	characterIndex(..._args: any[]): any {
 		return this._characterIndex;
 	}
 
-	faceName() {
+	faceName(..._args: any[]): any {
 		return this._faceName;
 	}
 
-	faceIndex() {
+	faceIndex(..._args: any[]): any {
 		return this._faceIndex;
 	}
 
-	battlerName() {
+	battlerName(..._args: any[]): any {
 		return this._battlerName;
 	}
 
-	clearStates() {
+	clearStates(..._args: any[]): any {
 		Game_Battler.prototype.clearStates.call(this);
 		this._stateSteps = {};
 	}
 
-	eraseState(stateId: number) {
+	eraseState(stateId?: any, ..._args: any[]): any {
 		Game_Battler.prototype.eraseState.call(this, stateId);
 		delete this._stateSteps[stateId];
 	}
 
-	resetStateCounts(stateId: number) {
+	resetStateCounts(stateId?: any, ..._args: any[]): any {
 		Game_Battler.prototype.resetStateCounts.call(this, stateId);
 		this._stateSteps[stateId] = $dataStates[stateId].stepsToRemove;
 	}
 
-	initImages() {
-		const actor = this.actor();
+	initImages(..._args: any[]): any {
+		const actor: any = this.actor();
 		this._characterName = actor.characterName;
 		this._characterIndex = actor.characterIndex;
 		this._faceName = actor.faceName;
@@ -173,65 +196,63 @@ export class Game_Actor extends Game_Battler {
 		this._battlerName = actor.battlerName;
 	}
 
-	expForLevel(level: number): number {
-		const c = this.currentClass();
-		const basis = c.expParams[0];
-		const extra = c.expParams[1];
-		// eslint-disable-next-line @typescript-eslint/naming-convention
-		const acc_a = c.expParams[2];
-		// eslint-disable-next-line @typescript-eslint/naming-convention
-		const acc_b = c.expParams[3];
+	expForLevel(level?: any, ..._args: any[]): any {
+		const c: any = this.currentClass();
+		const basis: any = c.expParams[0];
+		const extra: any = c.expParams[1];
+		const accA: any = c.expParams[2];
+		const accB: any = c.expParams[3];
 		return Math.round(
-			(basis * Math.pow(level - 1, 0.9 + acc_a / 250) * level * (level + 1)) / (6 + Math.pow(level, 2) / 50 / acc_b) +
+			(basis * Math.pow(level - 1, 0.9 + accA / 250) * level * (level + 1)) / (6 + Math.pow(level, 2) / 50 / accB) +
 				(level - 1) * extra
 		);
 	}
 
-	initExp() {
+	initExp(..._args: any[]): any {
 		this._exp[this._classId] = this.currentLevelExp();
 	}
 
-	currentExp() {
+	currentExp(..._args: any[]): any {
 		return this._exp[this._classId];
 	}
 
-	currentLevelExp() {
+	currentLevelExp(..._args: any[]): any {
 		return this.expForLevel(this._level);
 	}
 
-	nextLevelExp() {
+	nextLevelExp(..._args: any[]): any {
 		return this.expForLevel(this._level + 1);
 	}
 
-	nextRequiredExp() {
+	nextRequiredExp(..._args: any[]): any {
 		return this.nextLevelExp() - this.currentExp();
 	}
 
-	maxLevel() {
+	maxLevel(..._args: any[]): any {
 		return this.actor().maxLevel;
 	}
 
-	isMaxLevel() {
+	isMaxLevel(..._args: any[]): any {
 		return this._level >= this.maxLevel();
 	}
 
-	initSkills() {
+	initSkills(..._args: any[]): any {
 		this._skills = [];
-		this.currentClass().learnings.forEach((learning: any) => {
+		for (const learning of this.currentClass().learnings) {
 			if (learning.level <= this._level) {
 				this.learnSkill(learning.skillId);
 			}
-		});
+		}
 	}
 
-	initEquips(equips: any[]) {
-		const slots = this.equipSlots();
-		const maxSlots = slots.length;
+	initEquips(equips?: any, ..._args: any[]): any {
+		const slots: any = this.equipSlots();
+		const maxSlots: any = slots.length;
 		this._equips = [];
-		for (let i = 0; i < maxSlots; i++) {
+		for (let i: any = 0; i < maxSlots; i++) {
 			this._equips[i] = new Game_Item();
 		}
-		for (let j = 0; j < equips.length; j++) {
+		for (let j: any = 0; j < equips.length; j++) {
 			if (j < maxSlots) {
 				this._equips[j].setEquip(slots[j] === 1, equips[j]);
 			}
@@ -240,9 +261,9 @@ export class Game_Actor extends Game_Battler {
 		this.refresh();
 	}
 
-	equipSlots() {
-		const slots = [];
-		for (let i = 1; i < $dataSystem.equipTypes.length; i++) {
+	equipSlots(..._args: any[]): any {
+		const slots: any = [];
+		for (let i: any = 1; i < $dataSystem.equipTypes.length; i++) {
 			slots.push(i);
 		}
 		if (slots.length >= 2 && this.isDualWield()) {
@@ -251,52 +272,44 @@ export class Game_Actor extends Game_Battler {
 		return slots;
 	}
 
-	equips(): any[] {
-		return this._equips.map(item => {
-			return item.object();
-		});
+	equips(..._args: any[]): any {
+		return this._equips.map((item: any) => item.object());
 	}
 
-	weapons() {
-		return this.equips().filter(item => {
-			return item && DataManager.isWeapon(item);
-		});
+	weapons(..._args: any[]): any {
+		return this.equips().filter((item: any) => item && DataManager.isWeapon(item));
 	}
 
-	armors() {
-		return this.equips().filter(item => {
-			return item && DataManager.isArmor(item);
-		});
+	armors(..._args: any[]): any {
+		return this.equips().filter((item: any) => item && DataManager.isArmor(item));
 	}
 
-	hasWeapon(weapon: any) {
-		// return this.weapons().contains(weapon);
-		return this.weapons().indexOf(weapon) >= 0;
+	hasWeapon(weapon?: any, ..._args: any[]): any {
+		return this.weapons().includes(weapon);
 	}
 
-	hasArmor(armor: any) {
-		// return this.armors().contains(armor);
-		return this.armors().indexOf(armor) >= 0;
+	hasArmor(armor?: any, ..._args: any[]): any {
+		return this.armors().includes(armor);
 	}
 
-	isEquipChangeOk(slotId: number) {
+	isEquipChangeOk(slotId?: any, ..._args: any[]): any {
 		return !this.isEquipTypeLocked(this.equipSlots()[slotId]) && !this.isEquipTypeSealed(this.equipSlots()[slotId]);
 	}
 
-	changeEquip(slotId: number, item: any) {
+	changeEquip(slotId?: any, item?: any, ..._args: any[]): any {
 		if (this.tradeItemWithParty(item, this.equips()[slotId]) && (!item || this.equipSlots()[slotId] === item.etypeId)) {
 			this._equips[slotId].setObject(item);
 			this.refresh();
 		}
 	}
 
-	forceChangeEquip(slotId: number, item: any) {
+	forceChangeEquip(slotId?: any, item?: any, ..._args: any[]): any {
 		this._equips[slotId].setObject(item);
 		this.releaseUnequippableItems(true);
 		this.refresh();
 	}
 
-	tradeItemWithParty(newItem: any, oldItem: any) {
+	tradeItemWithParty(newItem?: any, oldItem?: any, ..._args: any[]): any {
 		if (newItem && !$gameParty.hasItem(newItem)) {
 			return false;
 		} else {
@@ -306,8 +319,8 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	changeEquipById(etypeId: number, itemId: number) {
-		const slotId = etypeId - 1;
+	changeEquipById(etypeId?: any, itemId?: any, ..._args: any[]): any {
+		const slotId: any = etypeId - 1;
 		if (this.equipSlots()[slotId] === 1) {
 			this.changeEquip(slotId, $dataWeapons[itemId]);
 		} else {
@@ -315,25 +328,24 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	isEquipped(item: any) {
-		// return this.equips().contains(item);
-		return this.equips().indexOf(item) >= 0;
+	isEquipped(item?: any, ..._args: any[]): any {
+		return this.equips().includes(item);
 	}
 
-	discardEquip(item: any) {
-		const slotId = this.equips().indexOf(item);
+	discardEquip(item?: any, ..._args: any[]): any {
+		const slotId: any = this.equips().indexOf(item);
 		if (slotId >= 0) {
 			this._equips[slotId].setObject(null);
 		}
 	}
 
-	releaseUnequippableItems(forcing: boolean) {
+	releaseUnequippableItems(forcing?: any, ..._args: any[]): any {
 		for (;;) {
-			const slots = this.equipSlots();
-			const equips = this.equips();
-			let changed = false;
-			for (let i = 0; i < equips.length; i++) {
-				const item = equips[i];
+			const slots: any = this.equipSlots();
+			const equips: any = this.equips();
+			let changed: any = false;
+			for (let i: any = 0; i < equips.length; i++) {
+				const item: any = equips[i];
 				if (item && (!this.canEquip(item) || item.etypeId !== slots[i])) {
 					if (!forcing) {
 						this.tradeItemWithParty(null, item);
@@ -348,34 +360,32 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	clearEquipments() {
-		const maxSlots = this.equipSlots().length;
-		for (let i = 0; i < maxSlots; i++) {
+	clearEquipments(..._args: any[]): any {
+		const maxSlots: any = this.equipSlots().length;
+		for (let i: any = 0; i < maxSlots; i++) {
 			if (this.isEquipChangeOk(i)) {
 				this.changeEquip(i, null);
 			}
 		}
 	}
 
-	optimizeEquipments() {
-		const maxSlots = this.equipSlots().length;
+	optimizeEquipments(..._args: any[]): any {
+		const maxSlots: any = this.equipSlots().length;
 		this.clearEquipments();
-		for (let i = 0; i < maxSlots; i++) {
+		for (let i: any = 0; i < maxSlots; i++) {
 			if (this.isEquipChangeOk(i)) {
 				this.changeEquip(i, this.bestEquipItem(i));
 			}
 		}
 	}
 
-	bestEquipItem(slotId: number) {
-		const etypeId = this.equipSlots()[slotId];
-		const items = $gameParty.equipItems().filter((item: any) => {
-			return item.etypeId === etypeId && this.canEquip(item);
-		});
-		let bestItem = null;
-		let bestPerformance = -1000;
-		for (let i = 0; i < items.length; i++) {
-			const performance = this.calcEquipItemPerformance(items[i]);
+	bestEquipItem(slotId?: any, ..._args: any[]): any {
+		const etypeId: any = this.equipSlots()[slotId];
+		const items: any = $gameParty.equipItems().filter((item: any) => item.etypeId === etypeId && this.canEquip(item));
+		let bestItem: any = null;
+		let bestPerformance: any = -1000;
+		for (let i: any = 0; i < items.length; i++) {
+			const performance: any = this.calcEquipItemPerformance(items[i]);
 			if (performance > bestPerformance) {
 				bestPerformance = performance;
 				bestItem = items[i];
@@ -384,15 +394,13 @@ export class Game_Actor extends Game_Battler {
 		return bestItem;
 	}
 
-	calcEquipItemPerformance(item: any) {
-		return item.params.reduce((a: number, b: number) => {
-			return a + b;
-		});
+	calcEquipItemPerformance(item?: any, ..._args: any[]): any {
+		return item.params.reduce((a: any, b: any) => a + b);
 	}
 
-	isSkillWtypeOk(skill: any) {
-		const wtypeId1 = skill.requiredWtypeId1;
-		const wtypeId2 = skill.requiredWtypeId2;
+	isSkillWtypeOk(skill?: any, ..._args: any[]): any {
+		const wtypeId1: any = skill.requiredWtypeId1;
+		const wtypeId2: any = skill.requiredWtypeId2;
 		if (
 			(wtypeId1 === 0 && wtypeId2 === 0) ||
 			(wtypeId1 > 0 && this.isWtypeEquipped(wtypeId1)) ||
@@ -404,71 +412,75 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	isWtypeEquipped(wtypeId: any) {
-		return this.weapons().some((weapon: any) => {
-			return weapon.wtypeId === wtypeId;
-		});
+	isWtypeEquipped(wtypeId?: any, ..._args: any[]): any {
+		return this.weapons().some((weapon: any) => weapon.wtypeId === wtypeId);
 	}
 
-	refresh() {
+	refresh(..._args: any[]): any {
 		this.releaseUnequippableItems(false);
 		Game_Battler.prototype.refresh.call(this);
 	}
 
-	isActor() {
+	hide(..._args: any[]): any {
+		Game_Battler.prototype.hide.call(this);
+		$gameTemp.requestBattleRefresh();
+	}
+
+	isActor(..._args: any[]): any {
 		return true;
 	}
 
-	friendsUnit() {
+	friendsUnit(..._args: any[]): any {
 		return $gameParty;
 	}
 
-	opponentsUnit(): Game_Unit {
+	opponentsUnit(..._args: any[]): any {
 		return $gameTroop;
 	}
 
-	index() {
+	index(..._args: any[]): any {
 		return $gameParty.members().indexOf(this);
 	}
 
-	isBattleMember() {
-		return Utils.contains($gameParty.battleMembers(), this);
+	isBattleMember(..._args: any[]): any {
+		return $gameParty.battleMembers().includes(this);
 	}
 
-	isFormationChangeOk() {
+	isFormationChangeOk(..._args: any[]): any {
 		return true;
 	}
 
-	currentClass() {
+	currentClass(..._args: any[]): any {
 		return $dataClasses[this._classId];
 	}
 
-	isClass(gameClass: any) {
+	isClass(gameClass?: any, ..._args: any[]): any {
 		return gameClass && this._classId === gameClass.id;
 	}
 
-	skills() {
-		const list: any[] = [];
-		this._skills.concat(this.addedSkills()).forEach(id => {
-			if (/* !list.contains($dataSkills[id])*/ list.indexOf($dataSkills[id]) < 0) {
+	skillTypes(..._args: any[]): any {
+		const skillTypes: any = this.addedSkillTypes().sort((a: any, b: any) => a - b);
+		return skillTypes.filter((x: any, i: any, self: any) => self.indexOf(x) === i);
+	}
+
+	skills(..._args: any[]): any {
+		const list: any = [];
+		for (const id of this._skills.concat(this.addedSkills())) {
+			if (!list.includes($dataSkills[id])) {
 				list.push($dataSkills[id]);
 			}
-		});
+		}
 		return list;
 	}
 
-	usableSkills() {
-		return this.skills().filter((skill: any) => {
-			return this.canUse(skill);
-		});
+	usableSkills(..._args: any[]): any {
+		return this.skills().filter((skill: any) => this.canUse(skill));
 	}
 
-	traitObjects() {
-		let objects = Game_Battler.prototype.traitObjects.call(this);
-		objects = objects.concat([this.actor(), this.currentClass()]);
-		const equips = this.equips();
-		for (let i = 0; i < equips.length; i++) {
-			const item = equips[i];
+	traitObjects(..._args: any[]): any {
+		const objects: any = Game_Battler.prototype.traitObjects.call(this);
+		objects.push(this.actor(), this.currentClass());
+		for (const item of this.equips()) {
 			if (item) {
 				objects.push(item);
 			}
@@ -476,38 +488,29 @@ export class Game_Actor extends Game_Battler {
 		return objects;
 	}
 
-	attackElements() {
-		const set = super.attackElements();
-		if (this.hasNoWeapons() && !Utils.contains(set, this.bareHandsElementId())) {
+	attackElements(..._args: any[]): any {
+		const set: any = Game_Battler.prototype.attackElements.call(this);
+		if (this.hasNoWeapons() && !set.includes(this.bareHandsElementId())) {
 			set.push(this.bareHandsElementId());
 		}
 		return set;
 	}
 
-	hasNoWeapons() {
+	hasNoWeapons(..._args: any[]): any {
 		return this.weapons().length === 0;
 	}
 
-	bareHandsElementId() {
+	bareHandsElementId(..._args: any[]): any {
 		return 1;
 	}
 
-	paramMax(paramId: number) {
-		if (paramId === 0) {
-			return 9999; // MHP
-		}
-		return Game_Battler.prototype.paramMax.call(this, paramId);
-	}
-
-	paramBase(paramId: number) {
+	paramBase(paramId?: any, ..._args: any[]): any {
 		return this.currentClass().params[paramId][this._level];
 	}
 
-	paramPlus(paramId: number) {
-		let value = Game_Battler.prototype.paramPlus.call(this, paramId);
-		const equips = this.equips();
-		for (let i = 0; i < equips.length; i++) {
-			const item = equips[i];
+	paramPlus(paramId?: any, ..._args: any[]): any {
+		let value: any = Game_Battler.prototype.paramPlus.call(this, paramId);
+		for (const item of this.equips()) {
 			if (item) {
 				value += item.params[paramId];
 			}
@@ -515,28 +518,28 @@ export class Game_Actor extends Game_Battler {
 		return value;
 	}
 
-	attackAnimationId1() {
+	attackAnimationId1(..._args: any[]): any {
 		if (this.hasNoWeapons()) {
 			return this.bareHandsAnimationId();
 		} else {
-			const weapons = this.weapons();
+			const weapons: any = this.weapons();
 			return weapons[0] ? weapons[0].animationId : 0;
 		}
 	}
 
-	attackAnimationId2() {
-		const weapons = this.weapons();
+	attackAnimationId2(..._args: any[]): any {
+		const weapons: any = this.weapons();
 		return weapons[1] ? weapons[1].animationId : 0;
 	}
 
-	bareHandsAnimationId() {
+	bareHandsAnimationId(..._args: any[]): any {
 		return 1;
 	}
 
-	changeExp(exp: number, show: boolean) {
+	changeExp(exp?: any, show?: any, ..._args: any[]): any {
 		this._exp[this._classId] = Math.max(exp, 0);
-		const lastLevel = this._level;
-		const lastSkills = this.skills();
+		const lastLevel: any = this._level;
+		const lastSkills: any = this.skills();
 		while (!this.isMaxLevel() && this.currentExp() >= this.nextLevelExp()) {
 			this.levelUp();
 		}
@@ -549,127 +552,112 @@ export class Game_Actor extends Game_Battler {
 		this.refresh();
 	}
 
-	levelUp() {
+	levelUp(..._args: any[]): any {
 		this._level++;
-		this.currentClass().learnings.forEach((learning: any) => {
+		for (const learning of this.currentClass().learnings) {
 			if (learning.level === this._level) {
 				this.learnSkill(learning.skillId);
 			}
-		});
+		}
 	}
 
-	levelDown() {
+	levelDown(..._args: any[]): any {
 		this._level--;
 	}
 
-	findNewSkills(lastSkills: any[]) {
-		const newSkills = this.skills();
-		for (let i = 0; i < lastSkills.length; i++) {
-			const index = newSkills.indexOf(lastSkills[i]);
-			if (index >= 0) {
-				newSkills.splice(index, 1);
-			}
+	findNewSkills(lastSkills?: any, ..._args: any[]): any {
+		const newSkills: any = this.skills();
+		for (const lastSkill of lastSkills) {
+			Utils.remove(newSkills, lastSkill);
 		}
 		return newSkills;
 	}
 
-	displayLevelUp(newSkills: any[]) {
-		const text = Utils.format(TextManager.levelUp, this._name, TextManager.level, this._level);
-
+	displayLevelUp(newSkills?: any, ..._args: any[]): any {
+		const text: any = Utils.format(TextManager.levelUp, this._name, TextManager.level, this._level);
 		$gameMessage.newPage();
 		$gameMessage.add(text);
-		newSkills.forEach((skill: any) => {
+		for (const skill of newSkills) {
 			$gameMessage.add(Utils.format(TextManager.obtainSkill, skill.name));
-		});
+		}
 	}
 
-	gainExp(exp: number) {
-		const newExp = this.currentExp() + Math.round(exp * this.finalExpRate());
+	gainExp(exp?: any, ..._args: any[]): any {
+		const newExp: any = this.currentExp() + Math.round(exp * this.finalExpRate());
 		this.changeExp(newExp, this.shouldDisplayLevelUp());
 	}
 
-	finalExpRate() {
+	finalExpRate(..._args: any[]): any {
 		return this.exr * (this.isBattleMember() ? 1 : this.benchMembersExpRate());
 	}
 
-	benchMembersExpRate() {
+	benchMembersExpRate(..._args: any[]): any {
 		return $dataSystem.optExtraExp ? 1 : 0;
 	}
 
-	shouldDisplayLevelUp() {
+	shouldDisplayLevelUp(..._args: any[]): any {
 		return true;
 	}
 
-	changeLevel(level: number, show: boolean) {
+	changeLevel(level?: any, show?: any, ..._args: any[]): any {
 		level = Utils.clamp(level, 1, this.maxLevel());
-		level = Math.max(1, Math.min(level, this.maxLevel()));
 		this.changeExp(this.expForLevel(level), show);
 	}
 
-	learnSkill(skillId: number) {
+	learnSkill(skillId?: any, ..._args: any[]): any {
 		if (!this.isLearnedSkill(skillId)) {
 			this._skills.push(skillId);
-			this._skills.sort((a, b) => {
-				return a - b;
-			});
+			this._skills.sort((a: any, b: any) => a - b);
 		}
 	}
 
-	forgetSkill(skillId: number) {
-		const index = this._skills.indexOf(skillId);
-		if (index >= 0) {
-			this._skills.splice(index, 1);
-		}
+	forgetSkill(skillId?: any, ..._args: any[]): any {
+		Utils.remove(this._skills, skillId);
 	}
 
-	isLearnedSkill(skillId: number) {
-		// return this._skills.contains(skillId);
-		return this._skills.indexOf(skillId) >= 0;
+	isLearnedSkill(skillId?: any, ..._args: any[]): any {
+		return this._skills.includes(skillId);
 	}
 
-	hasSkill(skillId: number) {
-		// return this.skills().contains($dataSkills[skillId]);
-		return this.skills().indexOf($dataSkills[skillId]) >= 0;
+	hasSkill(skillId?: any, ..._args: any[]): any {
+		return this.skills().includes($dataSkills[skillId]);
 	}
 
-	changeClass(classId: number, keepExp: number) {
+	changeClass(classId?: any, keepExp?: any, ..._args: any[]): any {
 		if (keepExp) {
 			this._exp[classId] = this.currentExp();
 		}
 		this._classId = classId;
+		this._level = 0;
 		this.changeExp(this._exp[this._classId] || 0, false);
 		this.refresh();
 	}
 
-	setCharacterImage(characterName: string, characterIndex: number) {
+	setCharacterImage(characterName?: any, characterIndex?: any, ..._args: any[]): any {
 		this._characterName = characterName;
 		this._characterIndex = characterIndex;
 	}
 
-	setFaceImage(faceName: string, faceIndex: number) {
+	setFaceImage(faceName?: any, faceIndex?: any, ..._args: any[]): any {
 		this._faceName = faceName;
 		this._faceIndex = faceIndex;
+		$gameTemp.requestBattleRefresh();
 	}
 
-	setBattlerImage(battlerName: string) {
+	setBattlerImage(battlerName?: any, ..._args: any[]): any {
 		this._battlerName = battlerName;
 	}
 
-	isSpriteVisible() {
+	isSpriteVisible(..._args: any[]): any {
 		return $gameSystem.isSideView();
 	}
 
-	startAnimation(animationId: number, mirror: boolean, delay: any) {
-		mirror = !mirror;
-		super.startAnimation(animationId, mirror, delay);
+	performActionStart(action?: any, ..._args: any[]): any {
+		Game_Battler.prototype.performActionStart.call(this, action);
 	}
 
-	performActionStart(action: any) {
-		super.performActionStart(action);
-	}
-
-	performAction(action: any) {
-		super.performAction(action);
+	performAction(action?: any, ..._args: any[]): any {
+		Game_Battler.prototype.performAction.call(this, action);
 		if (action.isAttack()) {
 			this.performAttack();
 		} else if (action.isGuard()) {
@@ -683,15 +671,14 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	performActionEnd() {
-		// Game_Battler.prototype.performActionEnd.call(this);
-		super.performActionEnd();
+	performActionEnd(..._args: any[]): any {
+		Game_Battler.prototype.performActionEnd.call(this);
 	}
 
-	performAttack() {
-		const weapons = this.weapons();
-		const wtypeId = weapons[0] ? weapons[0].wtypeId : 0;
-		const attackMotion = $dataSystem.attackMotions[wtypeId];
+	performAttack(..._args: any[]): any {
+		const weapons: any = this.weapons();
+		const wtypeId: any = weapons[0] ? weapons[0].wtypeId : 0;
+		const attackMotion: any = $dataSystem.attackMotions[wtypeId];
 		if (attackMotion) {
 			if (attackMotion.type === 0) {
 				this.requestMotion("thrust");
@@ -704,7 +691,7 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	performDamage() {
+	performDamage(..._args: any[]): any {
 		Game_Battler.prototype.performDamage.call(this);
 		if (this.isSpriteVisible()) {
 			this.requestMotion("damage");
@@ -714,76 +701,77 @@ export class Game_Actor extends Game_Battler {
 		SoundManager.playActorDamage();
 	}
 
-	performEvasion() {
+	performEvasion(..._args: any[]): any {
 		Game_Battler.prototype.performEvasion.call(this);
 		this.requestMotion("evade");
 	}
 
-	performMagicEvasion() {
+	performMagicEvasion(..._args: any[]): any {
 		Game_Battler.prototype.performMagicEvasion.call(this);
 		this.requestMotion("evade");
 	}
 
-	performCounter() {
+	performCounter(..._args: any[]): any {
 		Game_Battler.prototype.performCounter.call(this);
 		this.performAttack();
 	}
 
-	performCollapse() {
+	performCollapse(..._args: any[]): any {
 		Game_Battler.prototype.performCollapse.call(this);
 		if ($gameParty.inBattle()) {
 			SoundManager.playActorCollapse();
 		}
 	}
 
-	performVictory() {
+	performVictory(..._args: any[]): any {
+		this.setActionState("done");
 		if (this.canMove()) {
 			this.requestMotion("victory");
 		}
 	}
 
-	performEscape() {
+	performEscape(..._args: any[]): any {
 		if (this.canMove()) {
 			this.requestMotion("escape");
 		}
 	}
 
-	makeActionList() {
-		const list: any[] = [];
-		let action = new Game_Action(this);
-		action.setAttack();
-		list.push(action);
-		this.usableSkills().forEach((skill: any) => {
-			action = new Game_Action(this);
-			action.setSkill(skill.id);
-			list.push(action);
-		});
+	makeActionList(..._args: any[]): any {
+		const list: any = [];
+		const attackAction: any = new Game_Action(this);
+		attackAction.setAttack();
+		list.push(attackAction);
+		for (const skill of this.usableSkills()) {
+			const skillAction: any = new Game_Action(this);
+			skillAction.setSkill(skill.id);
+			list.push(skillAction);
+		}
 		return list;
 	}
 
-	makeAutoBattleActions() {
-		for (let i = 0; i < this.numActions(); i++) {
-			const list = this.makeActionList();
-			let maxValue = Number.MIN_VALUE;
-			for (let j = 0; j < list.length; j++) {
-				const value = list[j].evaluate();
+	makeAutoBattleActions(..._args: any[]): any {
+		for (let i: any = 0; i < this.numActions(); i++) {
+			const list: any = this.makeActionList();
+			let maxValue: any = -Number.MAX_VALUE;
+			for (const action of list) {
+				const value: any = action.evaluate();
 				if (value > maxValue) {
 					maxValue = value;
-					this.setAction(i, list[j]);
+					this.setAction(i, action);
 				}
 			}
 		}
 		this.setActionState("waiting");
 	}
 
-	makeConfusionActions() {
-		for (let i = 0; i < this.numActions(); i++) {
+	makeConfusionActions(..._args: any[]): any {
+		for (let i: any = 0; i < this.numActions(); i++) {
 			this.action(i).setConfusion();
 		}
 		this.setActionState("waiting");
 	}
 
-	makeActions() {
+	makeActions(..._args: any[]): any {
 		Game_Battler.prototype.makeActions.call(this);
 		if (this.numActions() > 0) {
 			this.setActionState("undecided");
@@ -797,20 +785,20 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	onPlayerWalk() {
+	onPlayerWalk(..._args: any[]): any {
 		this.clearResult();
 		this.checkFloorEffect();
 		if ($gamePlayer.isNormal()) {
 			this.turnEndOnMap();
-			this.states().forEach(state => {
+			for (const state of this.states()) {
 				this.updateStateSteps(state);
-			});
+			}
 			this.showAddedStates();
 			this.showRemovedStates();
 		}
 	}
 
-	updateStateSteps(state: any) {
+	updateStateSteps(state?: any, ..._args: any[]): any {
 		if (state.removeByWalking) {
 			if (this._stateSteps[state.id] > 0) {
 				if (--this._stateSteps[state.id] === 0) {
@@ -820,31 +808,27 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	showAddedStates() {
-		this.result()
-			.addedStateObjects()
-			.forEach(state => {
-				if (state.message1) {
-					$gameMessage.add(this._name + state.message1);
-				}
-			});
+	showAddedStates(..._args: any[]): any {
+		for (const state of this.result().addedStateObjects()) {
+			if (state.message1) {
+				$gameMessage.add(Utils.format(state.message1, this._name));
+			}
+		}
 	}
 
-	showRemovedStates() {
-		this.result()
-			.removedStateObjects()
-			.forEach(state => {
-				if (state.message4) {
-					$gameMessage.add(this._name + state.message4);
-				}
-			});
+	showRemovedStates(..._args: any[]): any {
+		for (const state of this.result().removedStateObjects()) {
+			if (state.message4) {
+				$gameMessage.add(Utils.format(state.message4, this._name));
+			}
+		}
 	}
 
-	stepsForTurn() {
+	stepsForTurn(..._args: any[]): any {
 		return 20;
 	}
 
-	turnEndOnMap() {
+	turnEndOnMap(..._args: any[]): any {
 		if ($gameParty.steps() % this.stepsForTurn() === 0) {
 			this.onTurnEnd();
 			if (this.result().hpDamage > 0) {
@@ -853,45 +837,45 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	checkFloorEffect() {
+	checkFloorEffect(..._args: any[]): any {
 		if ($gamePlayer.isOnDamageFloor()) {
 			this.executeFloorDamage();
 		}
 	}
 
-	executeFloorDamage() {
-		let damage = Math.floor(this.basicFloorDamage() * this.fdr);
-		damage = Math.min(damage, this.maxFloorDamage());
-		this.gainHp(-damage);
-		if (damage > 0) {
+	executeFloorDamage(..._args: any[]): any {
+		const floorDamage: any = Math.floor(this.basicFloorDamage() * this.fdr);
+		const realDamage: any = Math.min(floorDamage, this.maxFloorDamage());
+		this.gainHp(-realDamage);
+		if (realDamage > 0) {
 			this.performMapDamage();
 		}
 	}
 
-	basicFloorDamage() {
+	basicFloorDamage(..._args: any[]): any {
 		return 10;
 	}
 
-	maxFloorDamage() {
+	maxFloorDamage(..._args: any[]): any {
 		return $dataSystem.optFloorDeath ? this.hp : Math.max(this.hp - 1, 0);
 	}
 
-	performMapDamage() {
+	performMapDamage(..._args: any[]): any {
 		if (!$gameParty.inBattle()) {
 			$gameScreen.startFlashForDamage();
 		}
 	}
 
-	clearActions() {
+	clearActions(..._args: any[]): any {
 		Game_Battler.prototype.clearActions.call(this);
 		this._actionInputIndex = 0;
 	}
 
-	inputtingAction() {
+	inputtingAction(..._args: any[]): any {
 		return this.action(this._actionInputIndex);
 	}
 
-	selectNextCommand() {
+	selectNextCommand(..._args: any[]): any {
 		if (this._actionInputIndex < this.numActions() - 1) {
 			this._actionInputIndex++;
 			return true;
@@ -900,7 +884,7 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	selectPreviousCommand() {
+	selectPreviousCommand(..._args: any[]): any {
 		if (this._actionInputIndex > 0) {
 			this._actionInputIndex--;
 			return true;
@@ -909,42 +893,63 @@ export class Game_Actor extends Game_Battler {
 		}
 	}
 
-	lastMenuSkill() {
+	lastSkill(..._args: any[]): any {
+		if ($gameParty.inBattle()) {
+			return this.lastBattleSkill();
+		} else {
+			return this.lastMenuSkill();
+		}
+	}
+
+	lastMenuSkill(..._args: any[]): any {
 		return this._lastMenuSkill.object();
 	}
 
-	setLastMenuSkill(skill: any) {
+	setLastMenuSkill(skill?: any, ..._args: any[]): any {
 		this._lastMenuSkill.setObject(skill);
 	}
 
-	lastBattleSkill() {
+	lastBattleSkill(..._args: any[]): any {
 		return this._lastBattleSkill.object();
 	}
 
-	setLastBattleSkill(skill: any) {
+	setLastBattleSkill(skill?: any, ..._args: any[]): any {
 		this._lastBattleSkill.setObject(skill);
 	}
 
-	lastCommandSymbol() {
+	lastCommandSymbol(..._args: any[]): any {
 		return this._lastCommandSymbol;
 	}
 
-	setLastCommandSymbol(symbol: any) {
+	setLastCommandSymbol(symbol?: any, ..._args: any[]): any {
 		this._lastCommandSymbol = symbol;
 	}
 
-	testEscape(item: any) {
-		return item.effects.some((effect: any /* , index, ar*/) => {
-			return effect && effect.code === Game_Action.EFFECT_SPECIAL;
-		});
+	testEscape(item?: any, ..._args: any[]): any {
+		return item.effects.some((effect: any) => effect && effect.code === Game_Action.EFFECT_SPECIAL);
 	}
 
-	meetsUsableItemConditions(item: any) {
-		// TODO: BattleManager実装
-		// if ($gameParty.inBattle() && BattleManager.canEscape() false && this.testEscape(item)) {
-		// 	return false;
-		// }
-		// return Game_BattlerBase.prototype.meetsUsableItemConditions.call(this, item);
-		return super.meetsUsableItemConditions(item);
+	meetsUsableItemConditions(item?: any, ..._args: any[]): any {
+		if ($gameParty.inBattle()) {
+			if (!BattleManager.canEscape() && this.testEscape(item)) {
+				return false;
+			}
+		}
+		return Game_BattlerBase.prototype.meetsUsableItemConditions.call(this, item);
+	}
+
+	onEscapeFailure(..._args: any[]): any {
+		if (BattleManager.isTpb()) {
+			this.applyTpbPenalty();
+		}
+		this.clearActions();
+		this.requestMotionRefresh();
 	}
 }
+
+Object.defineProperty(Game_Actor.prototype, "level", {
+	get: function () {
+		return this._level;
+	},
+	configurable: true
+});

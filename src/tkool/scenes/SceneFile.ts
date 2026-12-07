@@ -1,77 +1,108 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Graphics } from "../core/Graphics";
+import { Rectangle } from "../core/Rectangle";
 import { DataManager } from "../managers/DataManager";
+import { $gameSystem } from "../managers/globals";
 import { Window_Help } from "../windows/WindowHelp";
 import { Window_SavefileList } from "../windows/WindowSavefileList";
 import { Scene_MenuBase } from "./SceneMenuBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Scene_File extends Scene_MenuBase {
-	private _listWindow: Window_SavefileList;
+	[key: string]: any;
 
-	constructor() {
+	_listWindow: Window_SavefileList;
+
+	constructor(..._args: any[]) {
 		super();
 		if (Object.getPrototypeOf(this) === Scene_File.prototype) {
 			this.initialize();
 		}
 	}
 
-	initialize() {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Scene_MenuBase.prototype.initialize.call(this);
 	}
 
-	create() {
-		super.create();
+	create(..._args: any[]): any {
+		Scene_MenuBase.prototype.create.call(this);
 		DataManager.loadAllSavefileImages();
 		this.createHelpWindow();
 		this.createListWindow();
+		this._helpWindow.setText(this.helpWindowText());
 	}
 
-	start() {
-		super.start();
+	helpAreaHeight(..._args: any[]): any {
+		return 0;
+	}
+
+	start(..._args: any[]): any {
+		Scene_MenuBase.prototype.start.call(this);
 		this._listWindow.refresh();
 	}
 
-	savefileId() {
-		return this._listWindow.index() + 1;
+	savefileId(..._args: any[]): any {
+		return this._listWindow.savefileId();
 	}
 
-	createHelpWindow() {
-		this._helpWindow = new Window_Help(1);
-		this._helpWindow.setText(this.helpWindowText());
+	isSavefileEnabled(savefileId?: any, ..._args: any[]): any {
+		return this._listWindow.isEnabled(savefileId);
+	}
+
+	createHelpWindow(..._args: any[]): any {
+		const rect: any = this.helpWindowRect();
+		this._helpWindow = new Window_Help(rect);
 		this.addWindow(this._helpWindow);
 	}
 
-	createListWindow() {
-		const x = 0;
-		const y = this._helpWindow.height;
-		const width = Graphics.boxWidth;
-		const height = Graphics.boxHeight - y;
-		this._listWindow = new Window_SavefileList(x, y, width, height);
+	helpWindowRect(..._args: any[]): any {
+		const wx: any = 0;
+		const wy: any = this.mainAreaTop();
+		const ww: any = Graphics.boxWidth;
+		const wh: any = this.calcWindowHeight(1, false);
+		return new Rectangle(wx, wy, ww, wh);
+	}
+
+	createListWindow(..._args: any[]): any {
+		const rect: any = this.listWindowRect();
+		this._listWindow = new Window_SavefileList(rect);
 		this._listWindow.setHandler("ok", this.onSavefileOk.bind(this));
 		this._listWindow.setHandler("cancel", this.popScene.bind(this));
-		this._listWindow.select(this.firstSavefileIndex());
-		this._listWindow.setTopRow(this.firstSavefileIndex() - 2);
-		this._listWindow.setMode(this.mode());
+		this._listWindow.setMode(this.mode(), this.needsAutosave());
+		this._listWindow.selectSavefile(this.firstSavefileId());
 		this._listWindow.refresh();
 		this.addWindow(this._listWindow);
 	}
 
-	mode(): any {
+	listWindowRect(..._args: any[]): any {
+		const wx: any = 0;
+		const wy: any = this.mainAreaTop() + this._helpWindow.height;
+		const ww: any = Graphics.boxWidth;
+		const wh: any = this.mainAreaHeight() - this._helpWindow.height;
+		return new Rectangle(wx, wy, ww, wh);
+	}
+
+	mode(..._args: any[]): any {
 		return null;
 	}
 
-	activateListWindow() {
+	needsAutosave(..._args: any[]): any {
+		return $gameSystem.isAutosaveEnabled();
+	}
+
+	activateListWindow(..._args: any[]): any {
 		this._listWindow.activate();
 	}
 
-	helpWindowText() {
+	helpWindowText(..._args: any[]): any {
 		return "";
 	}
 
-	firstSavefileIndex() {
+	firstSavefileId(..._args: any[]): any {
 		return 0;
 	}
 
-	onSavefileOk() {
+	onSavefileOk(..._args: any[]): any {
 		//
 	}
 }

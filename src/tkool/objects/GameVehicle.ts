@@ -1,30 +1,38 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { AudioManager } from "../managers/AudioManager";
 import { $gameSystem, $dataSystem, $gameMap, $gamePlayer } from "../managers/globals";
 import { Game_Character } from "./GameCharacter";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Vehicle extends Game_Character {
+	[key: string]: any;
+
 	_type: string;
+
 	_mapId: number;
+
 	_altitude: number;
+
 	_driving: boolean;
+
 	_bgm: any;
 
-	constructor(type: string) {
+	constructor(type: string, ..._args: any[]) {
 		super();
 		if (Object.getPrototypeOf(this) === Game_Vehicle.prototype) {
 			this.initialize(type);
 		}
 	}
 
-	initialize(type: string) {
-		super.initialize();
+	initialize(type?: any, ..._args: any[]): any {
+		Game_Character.prototype.initialize.call(this);
 		this._type = type;
 		this.resetDirection();
 		this.initMoveSpeed();
 		this.loadSystemSettings();
 	}
 
-	initMembers() {
+	initMembers(..._args: any[]): any {
 		Game_Character.prototype.initMembers.call(this);
 		this._type = "";
 		this._mapId = 0;
@@ -33,23 +41,23 @@ export class Game_Vehicle extends Game_Character {
 		this._bgm = null;
 	}
 
-	isBoat() {
+	isBoat(..._args: any[]): any {
 		return this._type === "boat";
 	}
 
-	isShip() {
+	isShip(..._args: any[]): any {
 		return this._type === "ship";
 	}
 
-	isAirship() {
+	isAirship(..._args: any[]): any {
 		return this._type === "airship";
 	}
 
-	resetDirection() {
+	resetDirection(..._args: any[]): any {
 		this.setDirection(4);
 	}
 
-	initMoveSpeed() {
+	initMoveSpeed(..._args: any[]): any {
 		if (this.isBoat()) {
 			this.setMoveSpeed(4);
 		} else if (this.isShip()) {
@@ -59,7 +67,7 @@ export class Game_Vehicle extends Game_Character {
 		}
 	}
 
-	vehicle() {
+	vehicle(..._args: any[]): any {
 		if (this.isBoat()) {
 			return $dataSystem.boat;
 		} else if (this.isShip()) {
@@ -71,14 +79,14 @@ export class Game_Vehicle extends Game_Character {
 		}
 	}
 
-	loadSystemSettings() {
-		const vehicle = this.vehicle();
+	loadSystemSettings(..._args: any[]): any {
+		const vehicle: any = this.vehicle();
 		this._mapId = vehicle.startMapId;
 		this.setPosition(vehicle.startX, vehicle.startY);
 		this.setImage(vehicle.characterName, vehicle.characterIndex);
 	}
 
-	refresh() {
+	refresh(..._args: any[]): any {
 		if (this._driving) {
 			this._mapId = $gameMap.mapId();
 			this.syncWithPlayer();
@@ -95,13 +103,13 @@ export class Game_Vehicle extends Game_Character {
 		this.setTransparent(this._mapId !== $gameMap.mapId());
 	}
 
-	setLocation(mapId: number, x: number, y: number) {
+	setLocation(mapId?: any, x?: any, y?: any, ..._args: any[]): any {
 		this._mapId = mapId;
 		this.setPosition(x, y);
 		this.refresh();
 	}
 
-	pos(x: number, y: number) {
+	pos(x?: any, y?: any, ..._args: any[]): any {
 		if (this._mapId === $gameMap.mapId()) {
 			return Game_Character.prototype.pos.call(this, x, y);
 		} else {
@@ -109,9 +117,9 @@ export class Game_Vehicle extends Game_Character {
 		}
 	}
 
-	isMapPassable(x: number, y: number, d: number) {
-		const x2 = $gameMap.roundXWithDirection(x, d);
-		const y2 = $gameMap.roundYWithDirection(y, d);
+	isMapPassable(x?: any, y?: any, d?: any, ..._args: any[]): any {
+		const x2: any = $gameMap.roundXWithDirection(x, d);
+		const y2: any = $gameMap.roundYWithDirection(y, d);
 		if (this.isBoat()) {
 			return $gameMap.isBoatPassable(x2, y2);
 		} else if (this.isShip()) {
@@ -123,7 +131,7 @@ export class Game_Vehicle extends Game_Character {
 		}
 	}
 
-	getOn() {
+	getOn(..._args: any[]): any {
 		this._driving = true;
 		this.setWalkAnime(true);
 		this.setStepAnime(true);
@@ -131,7 +139,7 @@ export class Game_Vehicle extends Game_Character {
 		this.playBgm();
 	}
 
-	getOff() {
+	getOff(..._args: any[]): any {
 		this._driving = false;
 		this.setWalkAnime(false);
 		this.setStepAnime(false);
@@ -139,36 +147,36 @@ export class Game_Vehicle extends Game_Character {
 		$gameSystem.replayWalkingBgm();
 	}
 
-	setBgm(bgm: any) {
+	setBgm(bgm?: any, ..._args: any[]): any {
 		this._bgm = bgm;
 	}
 
-	playBgm() {
+	playBgm(..._args: any[]): any {
 		AudioManager.playBgm(this._bgm || this.vehicle().bgm);
 	}
 
-	syncWithPlayer() {
+	syncWithPlayer(..._args: any[]): any {
 		this.copyPosition($gamePlayer);
 		this.refreshBushDepth();
 	}
 
-	screenY() {
+	screenY(..._args: any[]): any {
 		return Game_Character.prototype.screenY.call(this) - this._altitude;
 	}
 
-	shadowX() {
+	shadowX(..._args: any[]): any {
 		return this.screenX();
 	}
 
-	shadowY() {
+	shadowY(..._args: any[]): any {
 		return this.screenY() + this._altitude;
 	}
 
-	shadowOpacity() {
+	shadowOpacity(..._args: any[]): any {
 		return (255 * this._altitude) / this.maxAltitude();
 	}
 
-	canMove() {
+	canMove(..._args: any[]): any {
 		if (this.isAirship()) {
 			return this.isHighest();
 		} else {
@@ -176,20 +184,20 @@ export class Game_Vehicle extends Game_Character {
 		}
 	}
 
-	update() {
+	update(..._args: any[]): any {
 		Game_Character.prototype.update.call(this);
 		if (this.isAirship()) {
 			this.updateAirship();
 		}
 	}
 
-	updateAirship() {
+	updateAirship(..._args: any[]): any {
 		this.updateAirshipAltitude();
 		this.setStepAnime(this.isHighest());
 		this.setPriorityType(this.isLowest() ? 0 : 2);
 	}
 
-	updateAirshipAltitude() {
+	updateAirshipAltitude(..._args: any[]): any {
 		if (this._driving && !this.isHighest()) {
 			this._altitude++;
 		}
@@ -198,23 +206,23 @@ export class Game_Vehicle extends Game_Character {
 		}
 	}
 
-	maxAltitude() {
+	maxAltitude(..._args: any[]): any {
 		return 48;
 	}
 
-	isLowest() {
+	isLowest(..._args: any[]): any {
 		return this._altitude <= 0;
 	}
 
-	isHighest() {
+	isHighest(..._args: any[]): any {
 		return this._altitude >= this.maxAltitude();
 	}
 
-	isTakeoffOk() {
+	isTakeoffOk(..._args: any[]): any {
 		return $gamePlayer.areFollowersGathered();
 	}
 
-	isLandOk(x: number, y: number, d: number) {
+	isLandOk(x?: any, y?: any, d?: any, ..._args: any[]): any {
 		if (this.isAirship()) {
 			if (!$gameMap.isAirshipLandOk(x, y)) {
 				return false;
@@ -223,8 +231,8 @@ export class Game_Vehicle extends Game_Character {
 				return false;
 			}
 		} else {
-			const x2 = $gameMap.roundXWithDirection(x, d);
-			const y2 = $gameMap.roundYWithDirection(y, d);
+			const x2: any = $gameMap.roundXWithDirection(x, d);
+			const y2: any = $gameMap.roundYWithDirection(y, d);
 			if (!$gameMap.isValid(x2, y2)) {
 				return false;
 			}

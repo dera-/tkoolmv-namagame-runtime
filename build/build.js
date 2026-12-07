@@ -22,6 +22,10 @@ fs.writeFileSync(path.join(tkoolmvRuntimeDirPath, "README.html"), marked.marked(
 const gameDirPath = path.join(tkoolmvRuntimeDirPath, "game");
 shell.mkdir(gameDirPath);
 ["assets", "text", "game.json"].forEach(f => shell.cp("-Rf", path.join(staticDirPath, f), gameDirPath));
+// The JS API is bundled below; the WASM payload must remain an Akashic binary asset.
+const effekseerDir = path.resolve(__dirname, "../node_modules/@akashic-extension/effekseer-for-akashic-engine");
+fs.copyFileSync(path.join(effekseerDir, "Release/effekseer.wasm"), path.join(gameDirPath, "assets/effekseer.wasm"));
+fs.copyFileSync(path.join(effekseerDir, "LICENSE-Effekseer"), path.join(tkoolmvRuntimeDirPath, "LICENSE-Effekseer"));
 const scriptDistDirPath = path.join(gameDirPath, "script");
 const scriptTkoolDistDirPath = path.join(scriptDistDirPath, "tkool");
 shell.mkdir("-p", scriptTkoolDistDirPath);

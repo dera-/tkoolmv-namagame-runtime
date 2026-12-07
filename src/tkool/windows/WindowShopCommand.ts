@@ -1,27 +1,29 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { TextManager } from "../managers/TextManager";
 import { Window_HorzCommand } from "./WindowHorzCommand";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_ShopCommand extends Window_HorzCommand {
-	private _purchaseOnly: boolean;
-	private _windowWidth: number;
+	[key: string]: any;
 
-	initialize(...args: any[]) {
-		const width: number = args[0];
-		const purchaseOnly: boolean = args[1];
-		this._windowWidth = width;
+	_purchaseOnly: boolean;
+
+	_windowWidth: number;
+
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_HorzCommand.prototype.initialize.call(this, rect);
+	}
+
+	setPurchaseOnly(purchaseOnly?: any, ..._args: any[]): any {
 		this._purchaseOnly = purchaseOnly;
-		super.initialize(0, 0);
+		this.refresh();
 	}
 
-	windowWidth() {
-		return this._windowWidth;
-	}
-
-	maxCols() {
+	maxCols(..._args: any[]): any {
 		return 3;
 	}
 
-	makeCommandList() {
+	makeCommandList(..._args: any[]): any {
 		this.addCommand(TextManager.buy, "buy");
 		this.addCommand(TextManager.sell, "sell", !this._purchaseOnly);
 		this.addCommand(TextManager.cancel, "cancel");

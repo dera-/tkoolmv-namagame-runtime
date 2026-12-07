@@ -1,23 +1,40 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Utils } from "../core/Utils";
+import { BattleManager } from "../managers/BattleManager";
 import { DataManager } from "../managers/DataManager";
 import { $dataStates, $gameParty, $dataSystem } from "../managers/globals";
+import { $gameTroop } from "../managers/globals";
 import { SoundManager } from "../managers/SoundManager";
 import { Game_Action } from "./GameAction";
 import { Game_ActionResult } from "./GameActionResult";
 import { Game_BattlerBase } from "./GameBattlerBase";
-import type { Game_Unit } from "./GameUnit";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export abstract class Game_Battler extends Game_BattlerBase {
+export class Game_Battler extends Game_BattlerBase {
+	[key: string]: any;
+
 	_actions: Game_Action[];
+
 	_speed: number;
+
 	_result: Game_ActionResult;
+
 	_actionState: string;
+
 	_lastTargetIndex: number;
+
 	_animations: any[];
+
 	_damagePopup: boolean;
+
 	_effectType: any;
+
 	_motionType: any;
+
 	_weaponImageId: number;
+
 	_motionRefresh: boolean;
+
 	_selected: boolean;
 
 	constructor(...args: any[]) {
@@ -27,159 +44,325 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	// MVのコードで Game_Battler に(空)実装がなく２つの派生クラス
-	// Game_Actor, Game_Enemy で定義されるメソッドがあった。
-	// ここで定義するべき抽象メソッドと思える。
-	abstract friendsUnit(): Game_Unit;
-	abstract index(): number;
-	abstract opponentsUnit(): Game_Unit;
-	abstract name(): string;
-	abstract isSpriteVisible(): boolean;
-	abstract isBattleMember(): boolean;
-
-	initialize(...args: any[]) {
-		super.initialize(...args);
+	initialize(..._args: any[]): any {
+		Game_BattlerBase.prototype.initialize.call(this);
 	}
 
-	initMembers() {
-		super.initMembers();
+	initMembers(..._args: any[]): any {
+		Game_BattlerBase.prototype.initMembers.call(this);
 		this._actions = [];
 		this._speed = 0;
 		this._result = new Game_ActionResult();
 		this._actionState = "";
 		this._lastTargetIndex = 0;
-		this._animations = [];
 		this._damagePopup = false;
 		this._effectType = null;
 		this._motionType = null;
 		this._weaponImageId = 0;
 		this._motionRefresh = false;
 		this._selected = false;
+		this._tpbState = "";
+		this._tpbChargeTime = 0;
+		this._tpbCastTime = 0;
+		this._tpbIdleTime = 0;
+		this._tpbTurnCount = 0;
+		this._tpbTurnEnd = false;
 	}
 
-	clearAnimations() {
-		this._animations = [];
-	}
-
-	clearDamagePopup() {
+	clearDamagePopup(..._args: any[]): any {
 		this._damagePopup = false;
 	}
 
-	clearWeaponAnimation() {
+	clearWeaponAnimation(..._args: any[]): any {
 		this._weaponImageId = 0;
 	}
 
-	clearEffect() {
+	clearEffect(..._args: any[]): any {
 		this._effectType = null;
 	}
 
-	clearMotion() {
+	clearMotion(..._args: any[]): any {
 		this._motionType = null;
 		this._motionRefresh = false;
 	}
 
-	requestEffect(effectType: any) {
+	requestEffect(effectType?: any, ..._args: any[]): any {
 		this._effectType = effectType;
 	}
 
-	requestMotion(motionType: any) {
+	requestMotion(motionType?: any, ..._args: any[]): any {
 		this._motionType = motionType;
 	}
 
-	requestMotionRefresh() {
+	requestMotionRefresh(..._args: any[]): any {
 		this._motionRefresh = true;
 	}
 
-	select() {
+	cancelMotionRefresh(..._args: any[]): any {
+		this._motionRefresh = false;
+	}
+
+	select(..._args: any[]): any {
 		this._selected = true;
 	}
 
-	deselect() {
+	deselect(..._args: any[]): any {
 		this._selected = false;
 	}
 
-	isAnimationRequested() {
-		return this._animations.length > 0;
-	}
-
-	isDamagePopupRequested() {
+	isDamagePopupRequested(..._args: any[]): any {
 		return this._damagePopup;
 	}
 
-	isEffectRequested() {
+	isEffectRequested(..._args: any[]): any {
 		return !!this._effectType;
 	}
 
-	isMotionRequested() {
+	isMotionRequested(..._args: any[]): any {
 		return !!this._motionType;
 	}
 
-	isWeaponAnimationRequested() {
+	isWeaponAnimationRequested(..._args: any[]): any {
 		return this._weaponImageId > 0;
 	}
 
-	isMotionRefreshRequested() {
+	isMotionRefreshRequested(..._args: any[]): any {
 		return this._motionRefresh;
 	}
 
-	isSelected() {
+	isSelected(..._args: any[]): any {
 		return this._selected;
 	}
 
-	effectType() {
+	effectType(..._args: any[]): any {
 		return this._effectType;
 	}
 
-	motionType() {
+	motionType(..._args: any[]): any {
 		return this._motionType;
 	}
 
-	weaponImageId() {
+	weaponImageId(..._args: any[]): any {
 		return this._weaponImageId;
 	}
 
-	shiftAnimation() {
-		return this._animations.shift();
-	}
-
-	startAnimation(animationId: number, mirror: any, delay: any) {
-		const data = { animationId: animationId, mirror: mirror, delay: delay };
-		this._animations.push(data);
-	}
-
-	startDamagePopup() {
+	startDamagePopup(..._args: any[]): any {
 		this._damagePopup = true;
 	}
 
-	startWeaponAnimation(weaponImageId: number) {
+	shouldPopupDamage(..._args: any[]): any {
+		const result: any = this._result;
+		return result.missed || result.evaded || result.hpAffected || result.mpDamage !== 0;
+	}
+
+	startWeaponAnimation(weaponImageId?: any, ..._args: any[]): any {
 		this._weaponImageId = weaponImageId;
 	}
 
-	action(index: number) {
+	action(index?: any, ..._args: any[]): any {
 		return this._actions[index];
 	}
 
-	setAction(index: number, action: any) {
+	setAction(index?: any, action?: any, ..._args: any[]): any {
 		this._actions[index] = action;
 	}
 
-	numActions() {
+	numActions(..._args: any[]): any {
 		return this._actions.length;
 	}
 
-	clearActions() {
+	clearActions(..._args: any[]): any {
 		this._actions = [];
 	}
 
-	result() {
+	result(..._args: any[]): any {
 		return this._result;
 	}
 
-	clearResult() {
+	clearResult(..._args: any[]): any {
 		this._result.clear();
 	}
 
-	refresh() {
+	clearTpbChargeTime(..._args: any[]): any {
+		this._tpbState = "charging";
+		this._tpbChargeTime = 0;
+	}
+
+	applyTpbPenalty(..._args: any[]): any {
+		this._tpbState = "charging";
+		this._tpbChargeTime -= 1;
+	}
+
+	initTpbChargeTime(advantageous?: any, ..._args: any[]): any {
+		const speed: any = this.tpbRelativeSpeed();
+		this._tpbState = "charging";
+		this._tpbChargeTime = advantageous ? 1 : speed * g.game.vars.random.generate() * 0.5;
+		if (this.isRestricted()) {
+			this._tpbChargeTime = 0;
+		}
+	}
+
+	tpbChargeTime(..._args: any[]): any {
+		return this._tpbChargeTime;
+	}
+
+	startTpbCasting(..._args: any[]): any {
+		this._tpbState = "casting";
+		this._tpbCastTime = 0;
+	}
+
+	startTpbAction(..._args: any[]): any {
+		this._tpbState = "acting";
+	}
+
+	isTpbCharged(..._args: any[]): any {
+		return this._tpbState === "charged";
+	}
+
+	isTpbReady(..._args: any[]): any {
+		return this._tpbState === "ready";
+	}
+
+	isTpbTimeout(..._args: any[]): any {
+		return this._tpbIdleTime >= 1;
+	}
+
+	updateTpb(..._args: any[]): any {
+		if (this.canMove()) {
+			this.updateTpbChargeTime();
+			this.updateTpbCastTime();
+			this.updateTpbAutoBattle();
+		}
+		if (this.isAlive()) {
+			this.updateTpbIdleTime();
+		}
+	}
+
+	updateTpbChargeTime(..._args: any[]): any {
+		if (this._tpbState === "charging") {
+			this._tpbChargeTime += this.tpbAcceleration();
+			if (this._tpbChargeTime >= 1) {
+				this._tpbChargeTime = 1;
+				this.onTpbCharged();
+			}
+		}
+	}
+
+	updateTpbCastTime(..._args: any[]): any {
+		if (this._tpbState === "casting") {
+			this._tpbCastTime += this.tpbAcceleration();
+			if (this._tpbCastTime >= this.tpbRequiredCastTime()) {
+				this._tpbCastTime = this.tpbRequiredCastTime();
+				this._tpbState = "ready";
+			}
+		}
+	}
+
+	updateTpbAutoBattle(..._args: any[]): any {
+		if (this.isTpbCharged() && !this.isTpbTurnEnd() && this.isAutoBattle()) {
+			this.makeTpbActions();
+		}
+	}
+
+	updateTpbIdleTime(..._args: any[]): any {
+		if (!this.canMove() || this.isTpbCharged()) {
+			this._tpbIdleTime += this.tpbAcceleration();
+		}
+	}
+
+	tpbAcceleration(..._args: any[]): any {
+		const speed: any = this.tpbRelativeSpeed();
+		const referenceTime: any = $gameParty.tpbReferenceTime();
+		return speed / referenceTime;
+	}
+
+	tpbRelativeSpeed(..._args: any[]): any {
+		return this.tpbSpeed() / $gameParty.tpbBaseSpeed();
+	}
+
+	tpbSpeed(..._args: any[]): any {
+		return Math.sqrt(this.agi) + 1;
+	}
+
+	tpbBaseSpeed(..._args: any[]): any {
+		const baseAgility: any = this.paramBasePlus(6);
+		return Math.sqrt(baseAgility) + 1;
+	}
+
+	tpbRequiredCastTime(..._args: any[]): any {
+		const actions: any = this._actions.filter((action: any) => action.isValid());
+		const items: any = actions.map((action: any) => action.item());
+		const delay: any = items.reduce((r: any, item: any) => r + Math.max(0, -item.speed), 0);
+		return Math.sqrt(delay) / this.tpbSpeed();
+	}
+
+	onTpbCharged(..._args: any[]): any {
+		if (!this.shouldDelayTpbCharge()) {
+			this.finishTpbCharge();
+		}
+	}
+
+	shouldDelayTpbCharge(..._args: any[]): any {
+		return !BattleManager.isActiveTpb() && $gameParty.canInput();
+	}
+
+	finishTpbCharge(..._args: any[]): any {
+		this._tpbState = "charged";
+		this._tpbTurnEnd = true;
+		this._tpbIdleTime = 0;
+	}
+
+	isTpbTurnEnd(..._args: any[]): any {
+		return this._tpbTurnEnd;
+	}
+
+	initTpbTurn(..._args: any[]): any {
+		this._tpbTurnEnd = false;
+		this._tpbTurnCount = 0;
+		this._tpbIdleTime = 0;
+	}
+
+	startTpbTurn(..._args: any[]): any {
+		this._tpbTurnEnd = false;
+		this._tpbTurnCount++;
+		this._tpbIdleTime = 0;
+		if (this.numActions() === 0) {
+			this.makeTpbActions();
+		}
+	}
+
+	makeTpbActions(..._args: any[]): any {
+		this.makeActions();
+		if (this.canInput()) {
+			this.setActionState("undecided");
+		} else {
+			this.startTpbCasting();
+			this.setActionState("waiting");
+		}
+	}
+
+	onTpbTimeout(..._args: any[]): any {
+		this.onAllActionsEnd();
+		this._tpbTurnEnd = true;
+		this._tpbIdleTime = 0;
+	}
+
+	turnCount(..._args: any[]): any {
+		if (BattleManager.isTpb()) {
+			return this._tpbTurnCount;
+		} else {
+			return $gameTroop.turnCount() + 1;
+		}
+	}
+
+	canInput(..._args: any[]): any {
+		if (BattleManager.isTpb() && !this.isTpbCharged()) {
+			return false;
+		}
+		return Game_BattlerBase.prototype.canInput.call(this);
+	}
+
+	refresh(..._args: any[]): any {
 		Game_BattlerBase.prototype.refresh.call(this);
 		if (this.hp === 0) {
 			this.addState(this.deathStateId());
@@ -188,7 +371,7 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	addState(stateId: number) {
+	addState(stateId?: any, ..._args: any[]): any {
 		if (this.isStateAddable(stateId)) {
 			if (!this.isStateAffected(stateId)) {
 				this.addNewState(stateId);
@@ -199,31 +382,26 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	isStateAddable(stateId: number) {
-		return (
-			this.isAlive() &&
-			$dataStates[stateId] &&
-			!this.isStateResist(stateId) &&
-			!this._result.isStateRemoved(stateId) &&
-			!this.isStateRestrict(stateId)
-		);
+	isStateAddable(stateId?: any, ..._args: any[]): any {
+		return this.isAlive() && $dataStates[stateId] && !this.isStateResist(stateId) && !this.isStateRestrict(stateId);
 	}
 
-	isStateRestrict(stateId: number) {
+	isStateRestrict(stateId?: any, ..._args: any[]): any {
 		return $dataStates[stateId].removeByRestriction && this.isRestricted();
 	}
 
-	onRestrict() {
+	onRestrict(..._args: any[]): any {
 		Game_BattlerBase.prototype.onRestrict.call(this);
+		this.clearTpbChargeTime();
 		this.clearActions();
-		this.states().forEach(state => {
+		for (const state of this.states()) {
 			if (state.removeByRestriction) {
 				this.removeState(state.id);
 			}
-		});
+		}
 	}
 
-	removeState(stateId: number) {
+	removeState(stateId?: any, ..._args: any[]): any {
 		if (this.isStateAffected(stateId)) {
 			if (stateId === this.deathStateId()) {
 				this.revive();
@@ -234,7 +412,7 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	escape() {
+	escape(..._args: any[]): any {
 		if ($gameParty.inBattle()) {
 			this.hide();
 		}
@@ -243,7 +421,7 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		SoundManager.playEscape();
 	}
 
-	addBuff(paramId: number, turns: any) {
+	addBuff(paramId?: any, turns?: any, ..._args: any[]): any {
 		if (this.isAlive()) {
 			this.increaseBuff(paramId);
 			if (this.isBuffAffected(paramId)) {
@@ -254,7 +432,7 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	addDebuff(paramId: number, turns: any) {
+	addDebuff(paramId?: any, turns?: any, ..._args: any[]): any {
 		if (this.isAlive()) {
 			this.decreaseBuff(paramId);
 			if (this.isDebuffAffected(paramId)) {
@@ -265,7 +443,7 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	removeBuff(paramId: number) {
+	removeBuff(paramId?: any, ..._args: any[]): any {
 		if (this.isAlive() && this.isBuffOrDebuffAffected(paramId)) {
 			this.eraseBuff(paramId);
 			this._result.pushRemovedBuff(paramId);
@@ -273,94 +451,83 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	removeBattleStates() {
-		this.states().forEach(state => {
+	removeBattleStates(..._args: any[]): any {
+		for (const state of this.states()) {
 			if (state.removeAtBattleEnd) {
 				this.removeState(state.id);
 			}
-		});
+		}
 	}
 
-	removeAllBuffs() {
-		for (let i = 0; i < this.buffLength(); i++) {
+	removeAllBuffs(..._args: any[]): any {
+		for (let i: any = 0; i < this.buffLength(); i++) {
 			this.removeBuff(i);
 		}
 	}
 
-	removeStatesAuto(timing: any) {
-		this.states().forEach(state => {
+	removeStatesAuto(timing?: any, ..._args: any[]): any {
+		for (const state of this.states()) {
 			if (this.isStateExpired(state.id) && state.autoRemovalTiming === timing) {
 				this.removeState(state.id);
 			}
-		});
+		}
 	}
 
-	removeBuffsAuto() {
-		for (let i = 0; i < this.buffLength(); i++) {
+	removeBuffsAuto(..._args: any[]): any {
+		for (let i: any = 0; i < this.buffLength(); i++) {
 			if (this.isBuffExpired(i)) {
 				this.removeBuff(i);
 			}
 		}
 	}
 
-	removeStatesByDamage() {
-		this.states().forEach(state => {
-			if (state.removeByDamage && Math.floor(100 * g.game.vars.random.generate()) < state.chanceByDamage) {
+	removeStatesByDamage(..._args: any[]): any {
+		for (const state of this.states()) {
+			if (state.removeByDamage && Utils.randomInt(100) < state.chanceByDamage) {
 				this.removeState(state.id);
 			}
-		});
+		}
 	}
 
-	makeActionTimes() {
-		return this.actionPlusSet().reduce((r: any, p: any) => {
-			return g.game.vars.random.generate() < p ? r + 1 : r;
-		}, 1);
+	makeActionTimes(..._args: any[]): any {
+		const actionPlusSet: any = this.actionPlusSet();
+		return actionPlusSet.reduce((r: any, p: any) => (g.game.vars.random.generate() < p ? r + 1 : r), 1);
 	}
 
-	makeActions() {
+	makeActions(..._args: any[]): any {
 		this.clearActions();
 		if (this.canMove()) {
-			const actionTimes = this.makeActionTimes();
+			const actionTimes: any = this.makeActionTimes();
 			this._actions = [];
-			for (let i = 0; i < actionTimes; i++) {
+			for (let i: any = 0; i < actionTimes; i++) {
 				this._actions.push(new Game_Action(this));
 			}
 		}
 	}
 
-	speed() {
+	speed(..._args: any[]): any {
 		return this._speed;
 	}
 
-	makeSpeed() {
-		this._speed =
-			Math.min.apply(
-				null,
-				this._actions.map((action: any) => {
-					return action.speed();
-				})
-			) || 0;
+	makeSpeed(..._args: any[]): any {
+		this._speed = Math.min(...this._actions.map((action: any) => action.speed())) || 0;
 	}
 
-	currentAction() {
+	currentAction(..._args: any[]): any {
 		return this._actions[0];
 	}
 
-	removeCurrentAction() {
+	removeCurrentAction(..._args: any[]): any {
 		this._actions.shift();
 	}
 
-	setLastTarget(target: any) {
-		if (target) {
-			this._lastTargetIndex = target.index();
-		} else {
-			this._lastTargetIndex = 0;
-		}
+	setLastTarget(target?: any, ..._args: any[]): any {
+		this._lastTargetIndex = target ? target.index() : 0;
 	}
 
-	forceAction(skillId: number, targetIndex: number) {
+	forceAction(skillId?: any, targetIndex?: any, ..._args: any[]): any {
 		this.clearActions();
-		const action = new Game_Action(this, true);
+		const action: any = new Game_Action(this, true);
 		action.setSkill(skillId);
 		if (targetIndex === -2) {
 			action.setTarget(this._lastTargetIndex);
@@ -369,10 +536,12 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		} else {
 			action.setTarget(targetIndex);
 		}
-		this._actions.push(action);
+		if (action.item()) {
+			this._actions.push(action);
+		}
 	}
 
-	useItem(item: any) {
+	useItem(item?: any, ..._args: any[]): any {
 		if (DataManager.isSkill(item)) {
 			this.paySkillCost(item);
 		} else if (DataManager.isItem(item)) {
@@ -380,68 +549,68 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	consumeItem(item: any) {
+	consumeItem(item?: any, ..._args: any[]): any {
 		$gameParty.consumeItem(item);
 	}
 
-	gainHp(value: number) {
+	gainHp(value?: any, ..._args: any[]): any {
 		this._result.hpDamage = -value;
 		this._result.hpAffected = true;
 		this.setHp(this.hp + value);
 	}
 
-	gainMp(value: number) {
+	gainMp(value?: any, ..._args: any[]): any {
 		this._result.mpDamage = -value;
 		this.setMp(this.mp + value);
 	}
 
-	gainTp(value: number) {
+	gainTp(value?: any, ..._args: any[]): any {
 		this._result.tpDamage = -value;
 		this.setTp(this.tp + value);
 	}
 
-	gainSilentTp(value: number) {
+	gainSilentTp(value?: any, ..._args: any[]): any {
 		this.setTp(this.tp + value);
 	}
 
-	initTp() {
-		this.setTp(Math.floor(25 * g.game.vars.random.generate()));
+	initTp(..._args: any[]): any {
+		this.setTp(Utils.randomInt(25));
 	}
 
-	clearTp() {
+	clearTp(..._args: any[]): any {
 		this.setTp(0);
 	}
 
-	chargeTpByDamage(damageRate: number) {
-		const value = Math.floor(50 * damageRate * this.tcr);
+	chargeTpByDamage(damageRate?: any, ..._args: any[]): any {
+		const value: any = Math.floor(50 * damageRate * this.tcr);
 		this.gainSilentTp(value);
 	}
 
-	regenerateHp() {
-		let value = Math.floor(this.mhp * this.hrg);
-		value = Math.max(value, -this.maxSlipDamage());
+	regenerateHp(..._args: any[]): any {
+		const minRecover: any = -this.maxSlipDamage();
+		const value: any = Math.max(Math.floor(this.mhp * this.hrg), minRecover);
 		if (value !== 0) {
 			this.gainHp(value);
 		}
 	}
 
-	maxSlipDamage() {
+	maxSlipDamage(..._args: any[]): any {
 		return $dataSystem.optSlipDeath ? this.hp : Math.max(this.hp - 1, 0);
 	}
 
-	regenerateMp() {
-		const value = Math.floor(this.mmp * this.mrg);
+	regenerateMp(..._args: any[]): any {
+		const value: any = Math.floor(this.mmp * this.mrg);
 		if (value !== 0) {
 			this.gainMp(value);
 		}
 	}
 
-	regenerateTp() {
-		const value = Math.floor(100 * this.trg);
+	regenerateTp(..._args: any[]): any {
+		const value: any = Math.floor(100 * this.trg);
 		this.gainSilentTp(value);
 	}
 
-	regenerateAll() {
+	regenerateAll(..._args: any[]): any {
 		if (this.isAlive()) {
 			this.regenerateHp();
 			this.regenerateMp();
@@ -449,31 +618,31 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		}
 	}
 
-	onBattleStart() {
+	onBattleStart(advantageous?: any, ..._args: any[]): any {
 		this.setActionState("undecided");
 		this.clearMotion();
+		this.initTpbChargeTime(advantageous);
+		this.initTpbTurn();
 		if (!this.isPreserveTp()) {
 			this.initTp();
 		}
 	}
 
-	onAllActionsEnd() {
+	onAllActionsEnd(..._args: any[]): any {
 		this.clearResult();
 		this.removeStatesAuto(1);
 		this.removeBuffsAuto();
 	}
 
-	onTurnEnd() {
+	onTurnEnd(..._args: any[]): any {
 		this.clearResult();
 		this.regenerateAll();
-		// if (!BattleManager.isForcedTurn()) {
-		// 	this.updateStateTurns();
-		// 	this.updateBuffTurns();
-		// }
+		this.updateStateTurns();
+		this.updateBuffTurns();
 		this.removeStatesAuto(2);
 	}
 
-	onBattleEnd() {
+	onBattleEnd(..._args: any[]): any {
 		this.clearResult();
 		this.removeBattleStates();
 		this.removeAllBuffs();
@@ -484,97 +653,93 @@ export abstract class Game_Battler extends Game_BattlerBase {
 		this.appear();
 	}
 
-	onDamage(value: number) {
+	onDamage(value?: any, ..._args: any[]): any {
 		this.removeStatesByDamage();
 		this.chargeTpByDamage(value / this.mhp);
 	}
 
-	setActionState(actionState: any) {
+	setActionState(actionState?: any, ..._args: any[]): any {
 		this._actionState = actionState;
 		this.requestMotionRefresh();
 	}
 
-	isUndecided() {
+	isUndecided(..._args: any[]): any {
 		return this._actionState === "undecided";
 	}
 
-	isInputting() {
+	isInputting(..._args: any[]): any {
 		return this._actionState === "inputting";
 	}
 
-	isWaiting() {
+	isWaiting(..._args: any[]): any {
 		return this._actionState === "waiting";
 	}
 
-	isActing() {
+	isActing(..._args: any[]): any {
 		return this._actionState === "acting";
 	}
 
-	isChanting() {
+	isChanting(..._args: any[]): any {
 		if (this.isWaiting()) {
-			return this._actions.some(action => {
-				return action.isMagicSkill();
-			});
+			return this._actions.some((action: any) => action.isMagicSkill());
 		}
 		return false;
 	}
 
-	isGuardWaiting() {
+	isGuardWaiting(..._args: any[]): any {
 		if (this.isWaiting()) {
-			return this._actions.some(action => {
-				return action.isGuard();
-			});
+			return this._actions.some((action: any) => action.isGuard());
 		}
 		return false;
 	}
 
-	performActionStart(action: Game_Action) {
+	performActionStart(action?: any, ..._args: any[]): any {
 		if (!action.isGuard()) {
 			this.setActionState("acting");
 		}
 	}
 
-	performAction(_action: Game_Action) {
+	performAction(..._args: any[]): any {
 		//
 	}
 
-	performActionEnd() {
-		this.setActionState("done");
-	}
-
-	performDamage() {
+	performActionEnd(..._args: any[]): any {
 		//
 	}
 
-	performMiss() {
+	performDamage(..._args: any[]): any {
+		//
+	}
+
+	performMiss(..._args: any[]): any {
 		SoundManager.playMiss();
 	}
 
-	performRecovery() {
+	performRecovery(..._args: any[]): any {
 		SoundManager.playRecovery();
 	}
 
-	performEvasion() {
+	performEvasion(..._args: any[]): any {
 		SoundManager.playEvasion();
 	}
 
-	performMagicEvasion() {
+	performMagicEvasion(..._args: any[]): any {
 		SoundManager.playMagicEvasion();
 	}
 
-	performCounter() {
+	performCounter(..._args: any[]): any {
 		SoundManager.playEvasion();
 	}
 
-	performReflection() {
+	performReflection(..._args: any[]): any {
 		SoundManager.playReflection();
 	}
 
-	performSubstitute(_target: any) {
+	performSubstitute(..._args: any[]): any {
 		//
 	}
 
-	performCollapse() {
+	performCollapse(..._args: any[]): any {
 		//
 	}
 }

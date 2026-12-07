@@ -1,57 +1,67 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Utils } from "../core/Utils";
 import { $dataSystem, $gameParty, $gamePlayer } from "../managers/globals";
 import { Game_Follower } from "./GameFollower";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Followers {
-	private _visible: any;
-	private _gathering: boolean;
-	private _data: Game_Follower[];
+	[key: string]: any;
 
-	constructor() {
+	_visible: any;
+
+	_gathering: boolean;
+
+	_data: Game_Follower[];
+
+	constructor(..._args: any[]) {
 		this.initialize();
 	}
 
-	initialize() {
+	initialize(..._args: any[]): any {
 		this._visible = $dataSystem.optFollowers;
 		this._gathering = false;
 		this._data = [];
-		for (let i = 1; i < $gameParty.maxBattleMembers(); i++) {
+		this.setup();
+	}
+
+	setup(..._args: any[]): any {
+		this._data = [];
+		for (let i: any = 1; i < $gameParty.maxBattleMembers(); i++) {
 			this._data.push(new Game_Follower(i));
 		}
 	}
 
-	isVisible() {
+	isVisible(..._args: any[]): any {
 		return this._visible;
 	}
 
-	show() {
+	show(..._args: any[]): any {
 		this._visible = true;
 	}
 
-	hide() {
+	hide(..._args: any[]): any {
 		this._visible = false;
 	}
 
-	follower(index: number) {
+	data(..._args: any[]): any {
+		return Utils.cloneArray(this._data);
+	}
+
+	reverseData(..._args: any[]): any {
+		return Utils.cloneArray(this._data).reverse();
+	}
+
+	follower(index?: any, ..._args: any[]): any {
 		return this._data[index];
 	}
 
-	forEach(callback: (data: Game_Follower) => void, thisObject?: any) {
-		this._data.forEach(callback, thisObject);
+	refresh(..._args: any[]): any {
+		for (const follower of this._data) {
+			follower.refresh();
+		}
 	}
 
-	reverseEach(callback: (data: Game_Follower) => void, thisObject?: any) {
-		this._data.reverse();
-		this._data.forEach(callback, thisObject);
-		this._data.reverse();
-	}
-
-	refresh() {
-		this.forEach(follower => {
-			return follower.refresh();
-		}, this);
-	}
-
-	update() {
+	update(..._args: any[]): any {
 		if (this.areGathering()) {
 			if (!this.areMoving()) {
 				this.updateMove();
@@ -60,65 +70,56 @@ export class Game_Followers {
 				this._gathering = false;
 			}
 		}
-		this.forEach(follower => {
+		for (const follower of this._data) {
 			follower.update();
-		}, this);
+		}
 	}
 
-	updateMove() {
-		for (let i = this._data.length - 1; i >= 0; i--) {
-			const precedingCharacter = i > 0 ? this._data[i - 1] : $gamePlayer;
+	updateMove(..._args: any[]): any {
+		for (let i: any = this._data.length - 1; i >= 0; i--) {
+			const precedingCharacter: any = i > 0 ? this._data[i - 1] : $gamePlayer;
 			this._data[i].chaseCharacter(precedingCharacter);
 		}
 	}
 
-	jumpAll() {
+	jumpAll(..._args: any[]): any {
 		if ($gamePlayer.isJumping()) {
-			for (let i = 0; i < this._data.length; i++) {
-				const follower = this._data[i];
-				const sx = $gamePlayer.deltaXFrom(follower.x);
-				const sy = $gamePlayer.deltaYFrom(follower.y);
+			for (const follower of this._data) {
+				const sx: any = $gamePlayer.deltaXFrom(follower.x);
+				const sy: any = $gamePlayer.deltaYFrom(follower.y);
 				follower.jump(sx, sy);
 			}
 		}
 	}
 
-	synchronize(x: number, y: number, d: number) {
-		this.forEach(follower => {
+	synchronize(x?: any, y?: any, d?: any, ..._args: any[]): any {
+		for (const follower of this._data) {
 			follower.locate(x, y);
 			follower.setDirection(d);
-		}, this);
+		}
 	}
 
-	gather() {
+	gather(..._args: any[]): any {
 		this._gathering = true;
 	}
 
-	areGathering() {
+	areGathering(..._args: any[]): any {
 		return this._gathering;
 	}
 
-	visibleFollowers() {
-		return this._data.filter(follower => {
-			return follower.isVisible();
-		}, this);
+	visibleFollowers(..._args: any[]): any {
+		return this._data.filter((follower: any) => follower.isVisible());
 	}
 
-	areMoving() {
-		return this.visibleFollowers().some(follower => {
-			return follower.isMoving();
-		}, this);
+	areMoving(..._args: any[]): any {
+		return this.visibleFollowers().some((follower: any) => follower.isMoving());
 	}
 
-	areGathered() {
-		return this.visibleFollowers().every(follower => {
-			return !follower.isMoving() && follower.pos($gamePlayer.x, $gamePlayer.y);
-		}, this);
+	areGathered(..._args: any[]): any {
+		return this.visibleFollowers().every((follower: any) => follower.isGathered());
 	}
 
-	isSomeoneCollided(x: number, y: number) {
-		return this.visibleFollowers().some(follower => {
-			return follower.pos(x, y);
-		}, this);
+	isSomeoneCollided(x?: any, y?: any, ..._args: any[]): any {
+		return this.visibleFollowers().some((follower: any) => follower.pos(x, y));
 	}
 }

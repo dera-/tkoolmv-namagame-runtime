@@ -1,6 +1,6 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Utils } from "../core/Utils";
 import { Game_Action } from "../objects/GameAction";
-import type { Game_Actor } from "../objects/GameActor";
 import type { Game_Battler } from "../objects/GameBattler";
 import { Scene_Gameover } from "../scenes/SceneGameOver";
 import type { Spriteset_Battle } from "../sprites/SpritesetBattle";
@@ -8,12 +8,95 @@ import type { Window_BattleLog } from "../windows/WindowBattleLog";
 import type { Window_BattleStatus } from "../windows/WindowBattleStatus";
 import { AudioManager } from "./AudioManager";
 import { $gameMessage, $gameParty, $gameScreen, $gameSystem, $gameTroop } from "./globals";
+import { $dataSystem } from "./globals";
+import { $gameTemp } from "./globals";
 import { SceneManager } from "./SceneManager";
 import { SoundManager } from "./SoundManager";
 import { TextManager } from "./TextManager";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class BattleManager {
-	static setup(troopId: number, canEscape: boolean, canLose: boolean) {
+	static _phase: string;
+
+	static _canEscape: boolean;
+
+	static _canLose: boolean;
+
+	static _battleTest: boolean;
+
+	static _eventCallback: (result: any) => void;
+
+	static _preemptive: boolean;
+
+	static _surprise: boolean;
+
+	static _actorIndex: number;
+
+	static _actionForcedBattler: Game_Battler;
+
+	static _mapBgm: any;
+
+	static _mapBgs: any;
+
+	static _actionBattlers: Game_Battler[];
+
+	static _subject: Game_Battler;
+
+	static _action: Game_Action;
+
+	static _targets: Game_Battler[];
+
+	static _logWindow: Window_BattleLog;
+
+	static _statusWindow: Window_BattleStatus;
+
+	static _spriteset: Spriteset_Battle;
+
+	static _escapeRatio: number;
+
+	static _escaped: boolean;
+
+	static _rewards: any;
+
+	static _turnForced: boolean;
+
+	static _inputting: any;
+
+	static _currentActor: any;
+
+	static _tpbNeedsPartyCommand: any;
+
+	[key: string]: any;
+
+	static setStatusWindow(statusWindow: any, ..._args: any[]) {
+		this._statusWindow = statusWindow;
+	}
+
+	static clearActor(..._args: any[]) {
+		this.changeActor(-1, "");
+	}
+
+	static changeActor(newActorIndex: number, lastActorActionState: any, ..._args: any[]) {
+		const lastActor: any = this.actor();
+		this._actorIndex = newActorIndex;
+		const newActor: any = this.actor();
+		if (lastActor) {
+			lastActor.setActionState(lastActorActionState);
+		}
+		if (newActor) {
+			newActor.setActionState("inputting");
+		}
+	}
+
+	static refreshStatus(..._args: any[]) {
+		this._statusWindow.refresh();
+	}
+
+	static isForcedTurn(..._args: any[]) {
+		return this._turnForced;
+	}
+
+	static setup(troopId?: any, canEscape?: any, canLose?: any, ..._args: any[]): any {
 		this.initMembers();
 		this._canEscape = canEscape;
 		this._canLose = canLose;
@@ -22,15 +105,16 @@ export class BattleManager {
 		this.makeEscapeRatio();
 	}
 
-	static initMembers() {
-		this._phase = "init";
+	static initMembers(..._args: any[]): any {
+		this._phase = "";
+		this._inputting = false;
 		this._canEscape = false;
 		this._canLose = false;
 		this._battleTest = false;
 		this._eventCallback = null;
 		this._preemptive = false;
 		this._surprise = false;
-		this._actorIndex = -1;
+		this._currentActor = null;
 		this._actionForcedBattler = null;
 		this._mapBgm = null;
 		this._mapBgs = null;
@@ -39,70 +123,73 @@ export class BattleManager {
 		this._action = null;
 		this._targets = [];
 		this._logWindow = null;
-		this._statusWindow = null;
 		this._spriteset = null;
 		this._escapeRatio = 0;
 		this._escaped = false;
 		this._rewards = {};
-		this._turnForced = false;
+		this._tpbNeedsPartyCommand = true;
 	}
 
-	static isBattleTest() {
+	static isTpb(..._args: any[]): any {
+		return $dataSystem.battleSystem >= 1;
+	}
+
+	static isActiveTpb(..._args: any[]): any {
+		return $dataSystem.battleSystem === 1;
+	}
+
+	static isBattleTest(..._args: any[]): any {
 		return this._battleTest;
 	}
 
-	static setBattleTest(battleTest: any) {
+	static setBattleTest(battleTest?: any, ..._args: any[]): any {
 		this._battleTest = battleTest;
 	}
 
-	static setEventCallback(callback: (result: any) => void) {
+	static setEventCallback(callback?: any, ..._args: any[]): any {
 		this._eventCallback = callback;
 	}
 
-	static setLogWindow(logWindow: any) {
+	static setLogWindow(logWindow?: any, ..._args: any[]): any {
 		this._logWindow = logWindow;
 	}
 
-	static setStatusWindow(statusWindow: any) {
-		this._statusWindow = statusWindow;
-	}
-
-	static setSpriteset(spriteset: Spriteset_Battle) {
+	static setSpriteset(spriteset?: any, ..._args: any[]): any {
 		this._spriteset = spriteset;
 	}
 
-	static onEncounter() {
+	static onEncounter(..._args: any[]): any {
 		this._preemptive = g.game.vars.random.generate() < this.ratePreemptive();
 		this._surprise = g.game.vars.random.generate() < this.rateSurprise() && !this._preemptive;
 	}
 
-	static ratePreemptive() {
+	static ratePreemptive(..._args: any[]): any {
 		return $gameParty.ratePreemptive($gameTroop.agility());
 	}
 
-	static rateSurprise() {
+	static rateSurprise(..._args: any[]): any {
 		return $gameParty.rateSurprise($gameTroop.agility());
 	}
 
-	static saveBgmAndBgs() {
+	static saveBgmAndBgs(..._args: any[]): any {
 		this._mapBgm = AudioManager.saveBgm();
 		this._mapBgs = AudioManager.saveBgs();
 	}
 
-	static playBattleBgm() {
+	static playBattleBgm(..._args: any[]): any {
 		AudioManager.playBgm($gameSystem.battleBgm());
 		AudioManager.stopBgs();
 	}
 
-	static playVictoryMe() {
+	static playVictoryMe(..._args: any[]): any {
 		AudioManager.playMe($gameSystem.victoryMe());
 	}
 
-	static playDefeatMe() {
+	static playDefeatMe(..._args: any[]): any {
 		AudioManager.playMe($gameSystem.defeatMe());
 	}
 
-	static replayBgmAndBgs() {
+	static replayBgmAndBgs(..._args: any[]): any {
 		if (this._mapBgm) {
 			AudioManager.replayBgm(this._mapBgm);
 		} else {
@@ -113,33 +200,40 @@ export class BattleManager {
 		}
 	}
 
-	static makeEscapeRatio() {
+	static makeEscapeRatio(..._args: any[]): any {
 		this._escapeRatio = (0.5 * $gameParty.agility()) / $gameTroop.agility();
 	}
 
-	static update() {
+	static update(timeActive?: any, ..._args: any[]): any {
 		if (!this.isBusy() && !this.updateEvent()) {
-			switch (this._phase) {
-				case "start":
-					this.startInput();
-					break;
-				case "turn":
-					this.updateTurn();
-					break;
-				case "action":
-					this.updateAction();
-					break;
-				case "turnEnd":
-					this.updateTurnEnd();
-					break;
-				case "battleEnd":
-					this.updateBattleEnd();
-					break;
-			}
+			this.updatePhase(timeActive);
+		}
+		if (this.isTpb()) {
+			this.updateTpbInput();
 		}
 	}
 
-	static updateEvent() {
+	static updatePhase(timeActive?: any, ..._args: any[]): any {
+		switch (this._phase) {
+			case "start":
+				this.updateStart();
+				break;
+			case "turn":
+				this.updateTurn(timeActive);
+				break;
+			case "action":
+				this.updateAction();
+				break;
+			case "turnEnd":
+				this.updateTurnEnd();
+				break;
+			case "battleEnd":
+				this.updateBattleEnd();
+				break;
+		}
+	}
+
+	static updateEvent(..._args: any[]): any {
 		switch (this._phase) {
 			case "start":
 			case "turn":
@@ -154,7 +248,7 @@ export class BattleManager {
 		return this.checkAbort();
 	}
 
-	static updateEventMain() {
+	static updateEventMain(..._args: any[]): any {
 		$gameTroop.updateInterpreter();
 		$gameParty.requestMotionRefresh();
 		if ($gameTroop.isEventRunning() || this.checkBattleEnd()) {
@@ -167,74 +261,97 @@ export class BattleManager {
 		return false;
 	}
 
-	static isBusy() {
+	static isBusy(..._args: any[]): any {
 		return $gameMessage.isBusy() || this._spriteset.isBusy() || this._logWindow.isBusy();
 	}
 
-	static isInputting() {
-		return this._phase === "input";
+	static updateTpbInput(..._args: any[]): any {
+		if (this._inputting) {
+			this.checkTpbInputClose();
+		} else {
+			this.checkTpbInputOpen();
+		}
 	}
 
-	static isInTurn() {
+	static checkTpbInputClose(..._args: any[]): any {
+		if (!this.isPartyTpbInputtable() || this.needsActorInputCancel()) {
+			this.cancelActorInput();
+			this._currentActor = null;
+			this._inputting = false;
+		}
+	}
+
+	static checkTpbInputOpen(..._args: any[]): any {
+		if (this.isPartyTpbInputtable()) {
+			if (this._tpbNeedsPartyCommand) {
+				this._inputting = true;
+				this._tpbNeedsPartyCommand = false;
+			} else {
+				this.selectNextCommand();
+			}
+		}
+	}
+
+	static isPartyTpbInputtable(..._args: any[]): any {
+		return $gameParty.canInput() && this.isTpbMainPhase();
+	}
+
+	static needsActorInputCancel(..._args: any[]): any {
+		return this._currentActor && !this._currentActor.canInput();
+	}
+
+	static isTpbMainPhase(..._args: any[]): any {
+		return ["turn", "turnEnd", "action"].includes(this._phase);
+	}
+
+	static isInputting(..._args: any[]): any {
+		return this._inputting;
+	}
+
+	static isInTurn(..._args: any[]): any {
 		return this._phase === "turn";
 	}
 
-	static isTurnEnd() {
+	static isTurnEnd(..._args: any[]): any {
 		return this._phase === "turnEnd";
 	}
 
-	static isAborting() {
+	static isAborting(..._args: any[]): any {
 		return this._phase === "aborting";
 	}
 
-	static isBattleEnd() {
+	static isBattleEnd(..._args: any[]): any {
 		return this._phase === "battleEnd";
 	}
 
-	static canEscape() {
+	static canEscape(..._args: any[]): any {
 		return this._canEscape;
 	}
 
-	static canLose() {
+	static canLose(..._args: any[]): any {
 		return this._canLose;
 	}
 
-	static isEscaped() {
+	static isEscaped(..._args: any[]): any {
 		return this._escaped;
 	}
 
-	static actor(): Game_Actor {
-		return this._actorIndex >= 0 ? $gameParty.members()[this._actorIndex] : null;
+	static actor(..._args: any[]): any {
+		return this._currentActor;
 	}
 
-	static clearActor() {
-		this.changeActor(-1, "");
-	}
-
-	static changeActor(newActorIndex: number, lastActorActionState: any) {
-		const lastActor = this.actor();
-		this._actorIndex = newActorIndex;
-		const newActor = this.actor();
-		if (lastActor) {
-			lastActor.setActionState(lastActorActionState);
-		}
-		if (newActor) {
-			newActor.setActionState("inputting");
-		}
-	}
-
-	static startBattle() {
+	static startBattle(..._args: any[]): any {
 		this._phase = "start";
 		$gameSystem.onBattleStart();
-		$gameParty.onBattleStart();
-		$gameTroop.onBattleStart();
+		$gameParty.onBattleStart(this._preemptive);
+		$gameTroop.onBattleStart(this._surprise);
 		this.displayStartMessages();
 	}
 
-	static displayStartMessages() {
-		$gameTroop.enemyNames().forEach(name => {
+	static displayStartMessages(..._args: any[]): any {
+		for (const name of $gameTroop.enemyNames()) {
 			$gameMessage.add(Utils.format(TextManager.emerge, name));
-		});
+		}
 		if (this._preemptive) {
 			$gameMessage.add(Utils.format(TextManager.preemptive, $gameParty.name()));
 		} else if (this._surprise) {
@@ -242,71 +359,169 @@ export class BattleManager {
 		}
 	}
 
-	static startInput() {
+	static startInput(..._args: any[]): any {
 		this._phase = "input";
+		this._inputting = true;
 		$gameParty.makeActions();
 		$gameTroop.makeActions();
-		this.clearActor();
+		this._currentActor = null;
 		if (this._surprise || !$gameParty.canInput()) {
 			this.startTurn();
 		}
 	}
 
-	static inputtingAction() {
-		return this.actor() ? this.actor().inputtingAction() : null;
+	static inputtingAction(..._args: any[]): any {
+		return this._currentActor ? this._currentActor.inputtingAction() : null;
 	}
 
-	static selectNextCommand() {
-		do {
-			if (!this.actor() || !this.actor().selectNextCommand()) {
-				this.changeActor(this._actorIndex + 1, "waiting");
-				if (this._actorIndex >= $gameParty.size()) {
-					this.startTurn();
-					break;
-				}
+	static selectNextCommand(..._args: any[]): any {
+		if (this._currentActor) {
+			if (this._currentActor.selectNextCommand()) {
+				return;
 			}
-		} while (!this.actor().canInput());
+			this.finishActorInput();
+		}
+		this.selectNextActor();
 	}
 
-	static selectPreviousCommand() {
-		do {
-			if (!this.actor() || !this.actor().selectPreviousCommand()) {
-				this.changeActor(this._actorIndex - 1, "undecided");
-				if (this._actorIndex < 0) {
-					return;
-				}
+	static selectNextActor(..._args: any[]): any {
+		this.changeCurrentActor(true);
+		if (!this._currentActor) {
+			if (this.isTpb()) {
+				this.changeCurrentActor(true);
+			} else {
+				this.startTurn();
 			}
-		} while (!this.actor().canInput());
+		}
 	}
 
-	static refreshStatus() {
-		this._statusWindow.refresh();
+	static selectPreviousCommand(..._args: any[]): any {
+		if (this._currentActor) {
+			if (this._currentActor.selectPreviousCommand()) {
+				return;
+			}
+			this.cancelActorInput();
+		}
+		this.selectPreviousActor();
 	}
 
-	static startTurn() {
+	static selectPreviousActor(..._args: any[]): any {
+		if (this.isTpb()) {
+			this.changeCurrentActor(true);
+			if (!this._currentActor) {
+				this._inputting = $gameParty.canInput();
+			}
+		} else {
+			this.changeCurrentActor(false);
+		}
+	}
+
+	static changeCurrentActor(forward?: any, ..._args: any[]): any {
+		const members: any = $gameParty.battleMembers();
+		let actor: any = this._currentActor;
+		for (;;) {
+			const currentIndex: any = members.indexOf(actor);
+			actor = members[currentIndex + (forward ? 1 : -1)];
+			if (!actor || actor.canInput()) {
+				break;
+			}
+		}
+		this._currentActor = actor ? actor : null;
+		this.startActorInput();
+	}
+
+	static startActorInput(..._args: any[]): any {
+		if (this._currentActor) {
+			this._currentActor.setActionState("inputting");
+			this._inputting = true;
+		}
+	}
+
+	static finishActorInput(..._args: any[]): any {
+		if (this._currentActor) {
+			if (this.isTpb()) {
+				this._currentActor.startTpbCasting();
+			}
+			this._currentActor.setActionState("waiting");
+		}
+	}
+
+	static cancelActorInput(..._args: any[]): any {
+		if (this._currentActor) {
+			this._currentActor.setActionState("undecided");
+		}
+	}
+
+	static updateStart(..._args: any[]): any {
+		if (this.isTpb()) {
+			this._phase = "turn";
+		} else {
+			this.startInput();
+		}
+	}
+
+	static startTurn(..._args: any[]): any {
 		this._phase = "turn";
-		this.clearActor();
 		$gameTroop.increaseTurn();
-		this.makeActionOrders();
 		$gameParty.requestMotionRefresh();
-		this._logWindow.startTurn();
+		if (!this.isTpb()) {
+			this.makeActionOrders();
+			this._logWindow.startTurn();
+			this._inputting = false;
+		}
 	}
 
-	static updateTurn() {
+	static updateTurn(timeActive?: any, ..._args: any[]): any {
 		$gameParty.requestMotionRefresh();
+		if (this.isTpb() && timeActive) {
+			this.updateTpb();
+		}
 		if (!this._subject) {
 			this._subject = this.getNextSubject();
 		}
 		if (this._subject) {
 			this.processTurn();
-		} else {
+		} else if (!this.isTpb()) {
 			this.endTurn();
 		}
 	}
 
-	static processTurn() {
-		const subject = this._subject;
-		const action = subject.currentAction();
+	static updateTpb(..._args: any[]): any {
+		$gameParty.updateTpb();
+		$gameTroop.updateTpb();
+		this.updateAllTpbBattlers();
+		this.checkTpbTurnEnd();
+	}
+
+	static updateAllTpbBattlers(..._args: any[]): any {
+		for (const battler of this.allBattleMembers()) {
+			this.updateTpbBattler(battler);
+		}
+	}
+
+	static updateTpbBattler(battler?: any, ..._args: any[]): any {
+		if (battler.isTpbTurnEnd()) {
+			battler.onTurnEnd();
+			battler.startTpbTurn();
+			this.displayBattlerStatus(battler, false);
+		} else if (battler.isTpbReady()) {
+			battler.startTpbAction();
+			this._actionBattlers.push(battler);
+		} else if (battler.isTpbTimeout()) {
+			battler.onTpbTimeout();
+			this.displayBattlerStatus(battler, true);
+		}
+	}
+
+	static checkTpbTurnEnd(..._args: any[]): any {
+		if ($gameTroop.isTpbTurnEnd()) {
+			this.endTurn();
+		}
+	}
+
+	static processTurn(..._args: any[]): any {
+		const subject: any = this._subject;
+		const action: any = subject.currentAction();
 		if (action) {
 			action.prepare();
 			if (action.isValid()) {
@@ -314,41 +529,51 @@ export class BattleManager {
 			}
 			subject.removeCurrentAction();
 		} else {
-			subject.onAllActionsEnd();
-			this.refreshStatus();
-			this._logWindow.displayAutoAffectedStatus(subject);
-			this._logWindow.displayCurrentState(subject);
-			this._logWindow.displayRegeneration(subject);
-			this._subject = this.getNextSubject();
+			this.endAction();
+			this._subject = null;
 		}
 	}
 
-	static endTurn() {
+	static endBattlerActions(battler?: any, ..._args: any[]): any {
+		battler.setActionState(this.isTpb() ? "undecided" : "done");
+		battler.onAllActionsEnd();
+		battler.clearTpbChargeTime();
+		this.displayBattlerStatus(battler, true);
+	}
+
+	static endTurn(..._args: any[]): any {
 		this._phase = "turnEnd";
 		this._preemptive = false;
 		this._surprise = false;
-		this.allBattleMembers().forEach(battler => {
-			battler.onTurnEnd();
-			this.refreshStatus();
-			this._logWindow.displayAutoAffectedStatus(battler);
-			this._logWindow.displayRegeneration(battler);
-		});
-		if (this.isForcedTurn()) {
-			this._turnForced = false;
+	}
+
+	static updateTurnEnd(..._args: any[]): any {
+		if (this.isTpb()) {
+			this.startTurn();
+		} else {
+			this.endAllBattlersTurn();
+			this._phase = "start";
 		}
 	}
 
-	static isForcedTurn() {
-		return this._turnForced;
+	static endAllBattlersTurn(..._args: any[]): any {
+		for (const battler of this.allBattleMembers()) {
+			battler.onTurnEnd();
+			this.displayBattlerStatus(battler, false);
+		}
 	}
 
-	static updateTurnEnd() {
-		this.startInput();
+	static displayBattlerStatus(battler?: any, current?: any, ..._args: any[]): any {
+		this._logWindow.displayAutoAffectedStatus(battler);
+		if (current) {
+			this._logWindow.displayCurrentState(battler);
+		}
+		this._logWindow.displayRegeneration(battler);
 	}
 
-	static getNextSubject() {
+	static getNextSubject(..._args: any[]): any {
 		for (;;) {
-			const battler = this._actionBattlers.shift();
+			const battler: any = this._actionBattlers.shift();
 			if (!battler) {
 				return null;
 			}
@@ -358,43 +583,40 @@ export class BattleManager {
 		}
 	}
 
-	static allBattleMembers(): Game_Battler[] {
-		// Actor配列 と Enemy配列 を結合するので、共通の親クラスの配列に型を変換する
-		return ($gameParty.members() as Game_Battler[]).concat($gameTroop.members());
+	static allBattleMembers(..._args: any[]): any {
+		return $gameParty.battleMembers().concat($gameTroop.members());
 	}
 
-	static makeActionOrders() {
-		let battlers: Game_Battler[] = [];
+	static makeActionOrders(..._args: any[]): any {
+		const battlers: any = [];
 		if (!this._surprise) {
-			battlers = battlers.concat($gameParty.members());
+			battlers.push(...$gameParty.battleMembers());
 		}
 		if (!this._preemptive) {
-			battlers = battlers.concat($gameTroop.members());
+			battlers.push(...$gameTroop.members());
 		}
-		battlers.forEach(battler => {
+		for (const battler of battlers) {
 			battler.makeSpeed();
-		});
-		battlers.sort((a, b) => {
-			return b.speed() - a.speed();
-		});
+		}
+		battlers.sort((a: any, b: any) => b.speed() - a.speed());
 		this._actionBattlers = battlers;
 	}
 
-	static startAction() {
-		const subject = this._subject;
-		const action = subject.currentAction();
-		const targets = action.makeTargets();
+	static startAction(..._args: any[]): any {
+		const subject: any = this._subject;
+		const action: any = subject.currentAction();
+		const targets: any = action.makeTargets();
 		this._phase = "action";
 		this._action = action;
 		this._targets = targets;
+		subject.cancelMotionRefresh();
 		subject.useItem(action.item());
 		this._action.applyGlobal();
-		this.refreshStatus();
 		this._logWindow.startAction(subject, action, targets);
 	}
 
-	static updateAction() {
-		const target = this._targets.shift();
+	static updateAction(..._args: any[]): any {
+		const target: any = this._targets.shift();
 		if (target) {
 			this.invokeAction(this._subject, target);
 		} else {
@@ -402,12 +624,16 @@ export class BattleManager {
 		}
 	}
 
-	static endAction() {
+	static endAction(..._args: any[]): any {
 		this._logWindow.endAction(this._subject);
 		this._phase = "turn";
+		if (this._subject.numActions() === 0) {
+			this.endBattlerActions(this._subject);
+			this._subject = null;
+		}
 	}
 
-	static invokeAction(subject: Game_Battler, target: any) {
+	static invokeAction(subject?: any, target?: any, ..._args: any[]): any {
 		this._logWindow.push("pushBaseLine");
 		if (g.game.vars.random.generate() < this._action.itemCnt(target)) {
 			this.invokeCounterAttack(subject, target);
@@ -418,34 +644,33 @@ export class BattleManager {
 		}
 		subject.setLastTarget(target);
 		this._logWindow.push("popBaseLine");
-		this.refreshStatus();
 	}
 
-	static invokeNormalAction(subject: Game_Battler, target: any) {
-		const realTarget = this.applySubstitute(target);
+	static invokeNormalAction(subject?: any, target?: any, ..._args: any[]): any {
+		const realTarget: any = this.applySubstitute(target);
 		this._action.apply(realTarget);
 		this._logWindow.displayActionResults(subject, realTarget);
 	}
 
-	static invokeCounterAttack(subject: Game_Battler, target: any) {
-		const action = new Game_Action(target);
+	static invokeCounterAttack(subject?: any, target?: any, ..._args: any[]): any {
+		const action: any = new Game_Action(target);
 		action.setAttack();
 		action.apply(subject);
 		this._logWindow.displayCounter(target);
 		this._logWindow.displayActionResults(target, subject);
 	}
 
-	static invokeMagicReflection(subject: Game_Battler, target: any) {
+	static invokeMagicReflection(subject?: any, target?: any, ..._args: any[]): any {
 		this._action._reflectionTarget = target;
 		this._logWindow.displayReflection(target);
 		this._action.apply(subject);
 		this._logWindow.displayActionResults(target, subject);
 	}
 
-	static applySubstitute(target: Game_Battler) {
+	static applySubstitute(target?: any, ..._args: any[]): any {
 		if (this.checkSubstitute(target)) {
-			const substitute = target.friendsUnit().substituteBattler();
-			if (substitute && target !== substitute) {
+			const substitute: any = target.friendsUnit().substituteBattler(target);
+			if (substitute) {
 				this._logWindow.displaySubstitute(substitute, target);
 				return substitute;
 			}
@@ -453,25 +678,26 @@ export class BattleManager {
 		return target;
 	}
 
-	static checkSubstitute(target: any) {
+	static checkSubstitute(target?: any, ..._args: any[]): any {
 		return target.isDying() && !this._action.isCertainHit();
 	}
 
-	static isActionForced() {
-		return !!this._actionForcedBattler;
+	static isActionForced(..._args: any[]): any {
+		return !!this._actionForcedBattler && !$gameParty.isAllDead() && !$gameTroop.isAllDead();
 	}
 
-	static forceAction(battler: any) {
-		this._actionForcedBattler = battler;
-		const index = this._actionBattlers.indexOf(battler);
-		if (index >= 0) {
-			this._actionBattlers.splice(index, 1);
+	static forceAction(battler?: any, ..._args: any[]): any {
+		if (battler.numActions() > 0) {
+			this._actionForcedBattler = battler;
+			Utils.remove(this._actionBattlers, battler);
 		}
 	}
 
-	static processForcedAction() {
+	static processForcedAction(..._args: any[]): any {
 		if (this._actionForcedBattler) {
-			this._turnForced = true;
+			if (this._subject) {
+				this.endBattlerActions(this._subject);
+			}
 			this._subject = this._actionForcedBattler;
 			this._actionForcedBattler = null;
 			this.startAction();
@@ -479,13 +705,14 @@ export class BattleManager {
 		}
 	}
 
-	static abort() {
+	static abort(..._args: any[]): any {
 		this._phase = "aborting";
 	}
 
-	static checkBattleEnd() {
+	static checkBattleEnd(..._args: any[]): any {
 		if (this._phase) {
-			if (this.checkAbort()) {
+			if ($gameParty.isEscaped()) {
+				this.processPartyEscape();
 				return true;
 			} else if ($gameParty.isAllDead()) {
 				this.processDefeat();
@@ -498,16 +725,15 @@ export class BattleManager {
 		return false;
 	}
 
-	static checkAbort() {
-		if ($gameParty.isEmpty() || this.isAborting()) {
-			SoundManager.playEscape();
-			this._escaped = true;
+	static checkAbort(..._args: any[]): any {
+		if (this.isAborting()) {
 			this.processAbort();
+			return true;
 		}
 		return false;
 	}
 
-	static processVictory() {
+	static processVictory(..._args: any[]): any {
 		$gameParty.removeBattleStates();
 		$gameParty.performVictory();
 		this.playVictoryMe();
@@ -519,30 +745,46 @@ export class BattleManager {
 		this.endBattle(0);
 	}
 
-	static processEscape() {
+	static processEscape(..._args: any[]): any {
 		$gameParty.performEscape();
 		SoundManager.playEscape();
-		const success = this._preemptive ? true : g.game.vars.random.generate() < this._escapeRatio;
+		const success: any = this._preemptive || g.game.vars.random.generate() < this._escapeRatio;
 		if (success) {
-			this.displayEscapeSuccessMessage();
-			this._escaped = true;
-			this.processAbort();
+			this.onEscapeSuccess();
 		} else {
-			this.displayEscapeFailureMessage();
-			this._escapeRatio += 0.1;
-			$gameParty.clearActions();
-			this.startTurn();
+			this.onEscapeFailure();
 		}
 		return success;
 	}
 
-	static processAbort() {
+	static onEscapeSuccess(..._args: any[]): any {
+		this.displayEscapeSuccessMessage();
+		this._escaped = true;
+		this.processAbort();
+	}
+
+	static onEscapeFailure(..._args: any[]): any {
+		$gameParty.onEscapeFailure();
+		this.displayEscapeFailureMessage();
+		this._escapeRatio += 0.1;
+		if (!this.isTpb()) {
+			this.startTurn();
+		}
+	}
+
+	static processPartyEscape(..._args: any[]): any {
+		this._escaped = true;
+		this.processAbort();
+	}
+
+	static processAbort(..._args: any[]): any {
 		$gameParty.removeBattleStates();
+		this._logWindow.clear();
 		this.replayBgmAndBgs();
 		this.endBattle(1);
 	}
 
-	static processDefeat() {
+	static processDefeat(..._args: any[]): any {
 		this.displayDefeatMessage();
 		this.playDefeatMe();
 		if (this._canLose) {
@@ -553,8 +795,10 @@ export class BattleManager {
 		this.endBattle(2);
 	}
 
-	static endBattle(result: any) {
+	static endBattle(result?: any, ..._args: any[]): any {
 		this._phase = "battleEnd";
+		this.cancelActorInput();
+		this._inputting = false;
 		if (this._eventCallback) {
 			this._eventCallback(result);
 		}
@@ -563,9 +807,10 @@ export class BattleManager {
 		} else if (this._escaped) {
 			$gameSystem.onBattleEscape();
 		}
+		$gameTemp.clearCommonEventReservation();
 	}
 
-	static updateBattleEnd() {
+	static updateBattleEnd(..._args: any[]): any {
 		if (this.isBattleTest()) {
 			AudioManager.stopBgm();
 			SceneManager.exit();
@@ -579,108 +824,86 @@ export class BattleManager {
 		} else {
 			SceneManager.pop();
 		}
-		this._phase = null;
+		this._phase = "";
 	}
 
-	static makeRewards() {
-		this._rewards = {};
-		this._rewards.gold = $gameTroop.goldTotal();
-		this._rewards.exp = $gameTroop.expTotal();
-		this._rewards.items = $gameTroop.makeDropItems();
+	static makeRewards(..._args: any[]): any {
+		this._rewards = {
+			gold: $gameTroop.goldTotal(),
+			exp: $gameTroop.expTotal(),
+			items: $gameTroop.makeDropItems()
+		};
 	}
 
-	static displayVictoryMessage() {
+	static displayVictoryMessage(..._args: any[]): any {
 		$gameMessage.add(Utils.format(TextManager.victory, $gameParty.name()));
 	}
 
-	static displayDefeatMessage() {
+	static displayDefeatMessage(..._args: any[]): any {
 		$gameMessage.add(Utils.format(TextManager.defeat, $gameParty.name()));
 	}
 
-	static displayEscapeSuccessMessage() {
+	static displayEscapeSuccessMessage(..._args: any[]): any {
 		$gameMessage.add(Utils.format(TextManager.escapeStart, $gameParty.name()));
 	}
 
-	static displayEscapeFailureMessage() {
+	static displayEscapeFailureMessage(..._args: any[]): any {
 		$gameMessage.add(Utils.format(TextManager.escapeStart, $gameParty.name()));
 		$gameMessage.add("\\." + TextManager.escapeFailure);
 	}
 
-	static displayRewards() {
+	static displayRewards(..._args: any[]): any {
 		this.displayExp();
 		this.displayGold();
 		this.displayDropItems();
 	}
 
-	static displayExp() {
-		const exp = this._rewards.exp;
+	static displayExp(..._args: any[]): any {
+		const exp: any = this._rewards.exp;
 		if (exp > 0) {
-			const text = Utils.format(TextManager.obtainExp, exp, TextManager.exp);
+			const text: any = Utils.format(TextManager.obtainExp, exp, TextManager.exp);
 			$gameMessage.add("\\." + text);
 		}
 	}
 
-	static displayGold() {
-		const gold = this._rewards.gold;
+	static displayGold(..._args: any[]): any {
+		const gold: any = this._rewards.gold;
 		if (gold > 0) {
 			$gameMessage.add("\\." + Utils.format(TextManager.obtainGold, gold));
 		}
 	}
 
-	static displayDropItems() {
-		const items = this._rewards.items;
+	static displayDropItems(..._args: any[]): any {
+		const items: any = this._rewards.items;
 		if (items.length > 0) {
 			$gameMessage.newPage();
-			items.forEach((item: any) => {
+			for (const item of items) {
 				$gameMessage.add(Utils.format(TextManager.obtainItem, item.name));
-			});
+			}
 		}
 	}
 
-	static gainRewards() {
+	static gainRewards(..._args: any[]): any {
 		this.gainExp();
 		this.gainGold();
 		this.gainDropItems();
 	}
 
-	static gainExp() {
-		const exp = this._rewards.exp;
-		$gameParty.allMembers().forEach((actor: any) => {
+	static gainExp(..._args: any[]): any {
+		const exp: any = this._rewards.exp;
+		for (const actor of $gameParty.allMembers()) {
 			actor.gainExp(exp);
-		});
+		}
 	}
 
-	static gainGold() {
+	static gainGold(..._args: any[]): any {
 		$gameParty.gainGold(this._rewards.gold);
 	}
 
-	static gainDropItems() {
-		const items = this._rewards.items;
-		items.forEach((item: any) => {
+	static gainDropItems(..._args: any[]): any {
+		const items: any = this._rewards.items;
+		for (const item of items) {
 			$gameParty.gainItem(item, 1);
-		});
+		}
 	}
-
-	private static _phase: string;
-	private static _canEscape: boolean;
-	private static _canLose: boolean;
-	private static _battleTest: boolean;
-	private static _eventCallback: (result: any) => void;
-	private static _preemptive: boolean;
-	private static _surprise: boolean;
-	private static _actorIndex: number;
-	private static _actionForcedBattler: Game_Battler;
-	private static _mapBgm: any;
-	private static _mapBgs: any;
-	private static _actionBattlers: Game_Battler[];
-	private static _subject: Game_Battler;
-	private static _action: Game_Action;
-	private static _targets: Game_Battler[];
-	private static _logWindow: Window_BattleLog;
-	private static _statusWindow: Window_BattleStatus;
-	private static _spriteset: Spriteset_Battle;
-	private static _escapeRatio: number;
-	private static _escaped: boolean;
-	private static _rewards: any;
-	private static _turnForced: boolean;
 }

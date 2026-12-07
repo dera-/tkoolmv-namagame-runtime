@@ -1,45 +1,49 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { DataManager } from "../managers/DataManager";
 import { $gameParty } from "../managers/globals";
 import { Game_Action } from "../objects/GameAction";
 import { Window_MenuStatus } from "./WindowMenuStatus";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_MenuActor extends Window_MenuStatus {
+	[key: string]: any;
+
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize(): void {
-		super.initialize(0, 0);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_MenuStatus.prototype.initialize.call(this, rect);
 		this.hide();
 	}
 
-	processOk(): void {
+	processOk(..._args: any[]): any {
 		if (!this.cursorAll()) {
 			$gameParty.setTargetActor($gameParty.members()[this.index()]);
 		}
 		this.callOkHandler();
 	}
 
-	selectLast(): void {
-		this.select($gameParty.targetActor().index() || 0);
+	selectLast(..._args: any[]): any {
+		this.forceSelect($gameParty.targetActor().index() || 0);
 	}
 
-	selectForItem(item: any): void {
-		const actor = $gameParty.menuActor();
-		const action = new Game_Action(actor);
+	selectForItem(item?: any, ..._args: any[]): any {
+		const actor: any = $gameParty.menuActor();
+		const action: any = new Game_Action(actor);
 		action.setItemObject(item);
 		this.setCursorFixed(false);
 		this.setCursorAll(false);
 		if (action.isForUser()) {
 			if (DataManager.isSkill(item)) {
 				this.setCursorFixed(true);
-				this.select(actor.index());
+				this.forceSelect(actor.index());
 			} else {
 				this.selectLast();
 			}
 		} else if (action.isForAll()) {
 			this.setCursorAll(true);
-			this.select(0);
+			this.forceSelect(0);
 		} else {
 			this.selectLast();
 		}

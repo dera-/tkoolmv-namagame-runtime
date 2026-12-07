@@ -1,118 +1,110 @@
-import { Graphics } from "../core/Graphics";
+import { ColorManager } from "../managers/ColorManager";
 import { $gameParty } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
-import { Window_Base } from "./WindowBase";
-import { Window_Selectable } from "./WindowSelectable";
+import { Window_StatusBase } from "./WindowStatusBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Window_MenuStatus extends Window_Selectable {
+export class Window_MenuStatus extends Window_StatusBase {
+	[key: string]: any;
+
 	_formationMode: boolean;
+
 	_pendingIndex: number;
 
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize(x: number, y: number): void {
-		const width = this.windowWidth();
-		const height = this.windowHeight();
-		super.initialize(x, y, width, height);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_StatusBase.prototype.initialize.call(this, rect);
 		this._formationMode = false;
 		this._pendingIndex = -1;
 		this.refresh();
 	}
 
-	windowWidth(): number {
-		return Graphics.boxWidth - 240;
-	}
-
-	windowHeight(): number {
-		return Graphics.boxHeight;
-	}
-
-	maxItems(): number {
+	maxItems(..._args: any[]): any {
 		return $gameParty.size();
 	}
 
-	itemHeight(): number {
-		const clientHeight = this.height - this.padding * 2;
-		return Math.floor(clientHeight / this.numVisibleRows());
-	}
-
-	numVisibleRows(): number {
+	numVisibleRows(..._args: any[]): any {
 		return 4;
 	}
 
-	loadImages(): void {
-		$gameParty.members().forEach(actor => {
-			ImageManager.reserveFace(actor.faceName());
-		});
+	itemHeight(..._args: any[]): any {
+		return Math.floor(this.innerHeight / this.numVisibleRows());
 	}
 
-	drawItem(index: number): void {
-		this.drawItemBackground(index);
+	actor(index?: any, ..._args: any[]): any {
+		return $gameParty.members()[index];
+	}
+
+	drawItem(index?: any, ..._args: any[]): any {
+		this.drawPendingItemBackground(index);
 		this.drawItemImage(index);
 		this.drawItemStatus(index);
 	}
 
-	drawItemBackground(index: number): void {
+	drawPendingItemBackground(index?: any, ..._args: any[]): any {
 		if (index === this._pendingIndex) {
-			const rect = this.itemRect(index);
-			const color = this.pendingColor();
+			const rect: any = this.itemRect(index);
+			const color: any = ColorManager.pendingColor();
 			this.changePaintOpacity(false);
 			this.contents.fillRect(rect.x, rect.y, rect.width, rect.height, color);
 			this.changePaintOpacity(true);
 		}
 	}
 
-	drawItemImage(index: number): void {
-		const actor = $gameParty.members()[index];
-		const rect = this.itemRect(index);
+	drawItemImage(index?: any, ..._args: any[]): any {
+		const actor: any = this.actor(index);
+		const rect: any = this.itemRect(index);
+		const width: any = ImageManager.standardFaceWidth;
+		const height: any = rect.height - 2;
 		this.changePaintOpacity(actor.isBattleMember());
-		this.drawActorFace(actor, rect.x + 1, rect.y + 1, Window_Base._faceWidth, Window_Base._faceHeight);
+		this.drawActorFace(actor, rect.x + 1, rect.y + 1, width, height);
 		this.changePaintOpacity(true);
 	}
 
-	drawItemStatus(index: number): void {
-		const actor = $gameParty.members()[index];
-		const rect = this.itemRect(index);
-		const x = rect.x + 162;
-		const y = rect.y + rect.height / 2 - this.lineHeight() * 1.5;
-		const width = rect.width - x - this.textPadding();
-		this.drawActorSimpleStatus(actor, x, y, width);
+	drawItemStatus(index?: any, ..._args: any[]): any {
+		const actor: any = this.actor(index);
+		const rect: any = this.itemRect(index);
+		const x: any = rect.x + 180;
+		const y: any = rect.y + Math.floor(rect.height / 2 - this.lineHeight() * 1.5);
+		this.drawActorSimpleStatus(actor, x, y);
 	}
 
-	processOk(): void {
-		Window_Selectable.prototype.processOk.call(this);
-		$gameParty.setMenuActor($gameParty.members()[this.index()]);
+	processOk(..._args: any[]): any {
+		Window_StatusBase.prototype.processOk.call(this);
+		const actor: any = this.actor(this.index());
+		$gameParty.setMenuActor(actor);
 	}
 
-	isCurrentItemEnabled(): boolean {
+	isCurrentItemEnabled(..._args: any[]): any {
 		if (this._formationMode) {
-			const actor = $gameParty.members()[this.index()];
+			const actor: any = this.actor(this.index());
 			return actor && actor.isFormationChangeOk();
 		} else {
 			return true;
 		}
 	}
 
-	selectLast(): void {
-		this.select($gameParty.menuActor().index() || 0);
+	selectLast(..._args: any[]): any {
+		this.smoothSelect($gameParty.menuActor().index() || 0);
 	}
 
-	formationMode(): boolean {
+	formationMode(..._args: any[]): any {
 		return this._formationMode;
 	}
 
-	setFormationMode(formationMode: boolean): void {
+	setFormationMode(formationMode?: any, ..._args: any[]): any {
 		this._formationMode = formationMode;
 	}
 
-	pendingIndex(): number {
+	pendingIndex(..._args: any[]): any {
 		return this._pendingIndex;
 	}
 
-	setPendingIndex(index: number): void {
-		const lastPendingIndex = this._pendingIndex;
+	setPendingIndex(index?: any, ..._args: any[]): any {
+		const lastPendingIndex: any = this._pendingIndex;
 		this._pendingIndex = index;
 		this.redrawItem(this._pendingIndex);
 		this.redrawItem(lastPendingIndex);

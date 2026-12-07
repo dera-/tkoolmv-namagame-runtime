@@ -1,38 +1,29 @@
-import { Graphics } from "../core/Graphics";
 import { BattleManager } from "../managers/BattleManager";
 import { TextManager } from "../managers/TextManager";
 import { Window_Command } from "./WindowCommand";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_PartyCommand extends Window_Command {
-	constructor() {
-		super();
+	[key: string]: any;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize() {
-		const y = Graphics.boxHeight - this.windowHeight();
-		super.initialize(0, y);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Command.prototype.initialize.call(this, rect);
 		this.openness = 0;
 		this.deactivate();
 	}
 
-	windowWidth() {
-		return 192;
-	}
-
-	numVisibleRows() {
-		return 4;
-	}
-
-	makeCommandList() {
+	makeCommandList(..._args: any[]): any {
 		this.addCommand(TextManager.fight, "fight");
 		this.addCommand(TextManager.escape, "escape", BattleManager.canEscape());
 	}
 
-	setup() {
-		this.clearCommandList();
-		this.makeCommandList();
+	setup(..._args: any[]): any {
 		this.refresh();
-		this.select(0);
+		this.forceSelect(0);
 		this.activate();
 		this.open();
 	}

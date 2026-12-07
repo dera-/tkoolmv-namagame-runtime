@@ -1,34 +1,37 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import type { Game_Actor } from "../objects/GameActor";
-import { Window_Base } from "./WindowBase";
+import { Window_StatusBase } from "./WindowStatusBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Window_SkillStatus extends Window_Base {
+export class Window_SkillStatus extends Window_StatusBase {
+	[key: string]: any;
+
 	_actor: Game_Actor;
 
-	constructor(x: number, y: number, width: number, height: number) {
-		super(x, y, width, height);
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(x: number, y: number, width: number, height: number): void {
-		super.initialize(x, y, width, height);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_StatusBase.prototype.initialize.call(this, rect);
 		this._actor = null;
 	}
 
-	setActor(actor: Game_Actor): void {
+	setActor(actor?: any, ..._args: any[]): any {
 		if (this._actor !== actor) {
 			this._actor = actor;
 			this.refresh();
 		}
 	}
 
-	refresh(): void {
-		this.contents.clear();
+	refresh(..._args: any[]): any {
+		Window_StatusBase.prototype.refresh.call(this);
 		if (this._actor) {
-			const w = this.width - this.padding * 2;
-			const h = this.height - this.padding * 2;
-			const y = h / 2 - this.lineHeight() * 1.5;
-			const width = w - 162 - this.textPadding();
-			this.drawActorFace(this._actor, 0, 0, 144, h);
-			this.drawActorSimpleStatus(this._actor, 162, y, width);
+			const x: any = this.colSpacing() / 2;
+			const h: any = this.innerHeight;
+			const y: any = h / 2 - this.lineHeight() * 1.5;
+			this.drawActorFace(this._actor, x + 1, 0, 144, h);
+			this.drawActorSimpleStatus(this._actor, x + 180, y);
 		}
 	}
 }

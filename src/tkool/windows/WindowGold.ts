@@ -1,47 +1,44 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { $gameParty } from "../managers/globals";
 import { TextManager } from "../managers/TextManager";
-import { Window_Base } from "./WindowBase";
+import { Window_Selectable } from "./WindowSelectable";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Window_Gold extends Window_Base {
-	constructor(x: number, y: number) {
-		super(x, y);
-		// if (Object.getPrototypeOf(this) === Window_Gold.prototype) {
-		// 	this.initialize(param.x, param.y);
-		// }
+export class Window_Gold extends Window_Selectable {
+	[key: string]: any;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(x: number, y: number) {
-		const width = this.windowWidth();
-		const height = this.windowHeight();
-		super.initialize(x, y, width, height);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Selectable.prototype.initialize.call(this, rect);
 		this.refresh();
 	}
 
-	windowWidth() {
-		return 240;
+	colSpacing(..._args: any[]): any {
+		return 0;
 	}
 
-	windowHeight() {
-		return this.fittingHeight(1);
-	}
-
-	refresh() {
-		const x = this.textPadding();
-		const width = this.contents.width - this.textPadding() * 2;
+	refresh(..._args: any[]): any {
+		const rect: any = this.itemLineRect(0);
+		const x: any = rect.x;
+		const y: any = rect.y;
+		const width: any = rect.width;
 		this.contents.clear();
-		this.drawCurrencyValue(this.value(), this.currencyUnit(), x, 0, width);
+		this.drawCurrencyValue(this.value(), this.currencyUnit(), x, y, width);
 	}
 
-	value() {
+	value(..._args: any[]): any {
 		return $gameParty.gold();
 	}
 
-	currencyUnit() {
+	currencyUnit(..._args: any[]): any {
 		return TextManager.currencyUnit;
 	}
 
-	open() {
+	open(..._args: any[]): any {
 		this.refresh();
-		super.open();
+		Window_Selectable.prototype.open.call(this);
 	}
 }

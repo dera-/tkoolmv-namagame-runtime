@@ -1,5 +1,6 @@
 import { Graphics } from "../core/Graphics";
 import { Utils } from "../core/Utils";
+import { restoreGameObjects } from "./globals";
 import {
 	$dataArmors,
 	$dataItems,
@@ -23,12 +24,13 @@ import {
 import { ImageManager } from "./ImageManager";
 import { StorageManager } from "./StorageManager";
 
-declare const console: any;
-
 export class DataManager {
 	static _globalId: string = "RPGMV";
+
 	static _lastAccessedId: number = 1;
+
 	static _errorUrl: string = null;
+
 	static _onReset: g.Trigger<void> = new g.Trigger<void>();
 
 	static _requestedDataNames: Array<{ name: string; src: string }> = [];
@@ -50,13 +52,17 @@ export class DataManager {
 		{ name: "$dataMapInfos", src: "MapInfos.json" }
 	];
 
-	static loadDatabase() {
+	static _globalInfo: any[] = [];
+
+	static _battleManager: any;
+
+	static loadDatabase(..._args: any[]) {
 		// const test = this.isBattleTest() || this.isEventTest();
 		// const prefix = test ? "Test_" : "";
-		const prefix = "";
-		for (let i = 0; i < this._databaseFiles.length; i++) {
-			const name = this._databaseFiles[i].name;
-			const src = this._databaseFiles[i].src;
+		const prefix: any = "";
+		for (let i: any = 0; i < this._databaseFiles.length; i++) {
+			const name: any = this._databaseFiles[i].name;
+			const src: any = this._databaseFiles[i].src;
 			this.loadDataFile(name, prefix + src);
 		}
 		// if (this.isEventTest()) {
@@ -64,7 +70,7 @@ export class DataManager {
 		// }
 	}
 
-	static loadDataFile(name: string, src: string) {
+	static loadDataFile(name: string, src: string, ..._args: any[]) {
 		// var xhr = new XMLHttpRequest();
 		// var url = 'data/' + src;
 		// xhr.open('GET', url);
@@ -88,7 +94,7 @@ export class DataManager {
 		this._requestedDataNames.push({ name: name, src: src });
 	}
 
-	static isDatabaseLoaded() {
+	static isDatabaseLoaded(..._args: any[]) {
 		// this.checkError();
 		// for (let i = 0; i < this._databaseFiles.length; i++) {
 		// 	if (!window[this._databaseFiles[i].name]) {
@@ -98,14 +104,14 @@ export class DataManager {
 		return true;
 	}
 
-	static loadMapData(mapId: number) {
+	static loadMapData(mapId: number, ..._args: any[]) {
 		if (mapId > 0) {
 			// const filename = 'Map%1.json'.format(mapId.padZero(3));
-			let padded = mapId + "";
-			for (let i = padded.length; i < 3; i++) {
+			let padded: any = mapId + "";
+			for (let i: any = padded.length; i < 3; i++) {
 				padded = "0" + padded;
 			}
-			const filename = "Map" + padded + ".json";
+			const filename: any = "Map" + padded + ".json";
 			// this._mapLoader = ResourceHandler.createLoader('data/' + filename, this.loadDataFile.bind(this, '$dataMap', filename));
 			this.loadDataFile("$dataMap", filename);
 		} else {
@@ -113,7 +119,7 @@ export class DataManager {
 		}
 	}
 
-	static makeEmptyMap() {
+	static makeEmptyMap(..._args: any[]) {
 		const dataMap: any = {};
 		dataMap.data = [];
 		dataMap.events = [];
@@ -123,42 +129,25 @@ export class DataManager {
 		set$dataMap(dataMap);
 	}
 
-	static isMapLoaded() {
+	static isMapLoaded(..._args: any[]) {
 		this.checkError();
 		return !!$dataMap;
 	}
 
-	static onLoad(object: any) {
-		let array: any;
-		if (object === $dataMap) {
+	static onLoad(object?: any, ..._args: any[]): any {
+		if (this.isMapObject(object)) {
 			this.extractMetadata(object);
-			array = object.events;
+			this.extractArrayMetadata(object.events);
 		} else {
-			array = object;
-		}
-		if (Array.isArray(array)) {
-			for (let i = 0; i < array.length; i++) {
-				const data = array[i];
-				if (data && data.note !== undefined) {
-					this.extractMetadata(data);
-				}
-			}
-		}
-		if (object === $dataSystem) {
-			// 一旦無視。
-			// Decrypter.hasEncryptedImages = !!object.hasEncryptedImages;
-			// Decrypter.hasEncryptedAudio = !!object.hasEncryptedAudio;
-			// encrypted かどうかで動作を変えたくてこの様になっているみたい
-			// Scene_boot側で明示的に呼び出す
-			// Scene_Boot.loadSystemImages();
+			this.extractArrayMetadata(object);
 		}
 	}
 
-	static extractMetadata(data: any) {
-		const re = /<([^<>:]+)(:?)([^>]*)>/g;
+	static extractMetadata(data?: any, ..._args: any[]): any {
+		const regExp: any = /<([^<>:]+)(:?)([^>]*)>/g;
 		data.meta = {};
 		for (;;) {
-			const match = re.exec(data.note);
+			const match: any = regExp.exec(data.note);
 			if (match) {
 				if (match[2] === ":") {
 					data.meta[match[1]] = match[3];
@@ -171,101 +160,88 @@ export class DataManager {
 		}
 	}
 
-	static checkError() {
+	static checkError(..._args: any[]) {
 		if (DataManager._errorUrl) {
 			throw new Error("Failed to load: " + DataManager._errorUrl);
 		}
 	}
 
-	static isBattleTest(): boolean {
+	static isBattleTest(..._args: any[]): any {
 		return Utils.isOptionValid("btest");
 	}
 
-	static isEventTest(): boolean {
+	static isEventTest(..._args: any[]): any {
 		return Utils.isOptionValid("etest");
 	}
 
-	static isSkill(item: any): boolean {
-		// return item && $dataSkills.contains(item);
-		return item && $dataSkills.indexOf(item) >= 0;
+	static isSkill(item?: any, ..._args: any[]): any {
+		return item && $dataSkills.includes(item);
 	}
 
-	static isItem(item: any): boolean {
-		// return item && $dataItems.contains(item);
-		return item && $dataItems.indexOf(item) >= 0;
+	static isItem(item?: any, ..._args: any[]): any {
+		return item && $dataItems.includes(item);
 	}
 
-	static isWeapon(item: any): boolean {
-		// return item && $dataWeapons.contains(item);
-		return item && $dataWeapons.indexOf(item) >= 0;
+	static isWeapon(item?: any, ..._args: any[]): any {
+		return item && $dataWeapons.includes(item);
 	}
 
-	static isArmor(item: any): boolean {
-		// return item && $dataArmors.contains(item);
-		return item && $dataArmors.indexOf(item) >= 0;
+	static isArmor(item?: any, ..._args: any[]): any {
+		return item && $dataArmors.includes(item);
 	}
 
-	static createGameObjects() {
+	static createGameObjects(..._args: any[]): any {
 		createGlobals();
-	}
-
-	static setupNewGame() {
-		this.createGameObjects();
-		this.selectSavefileForNewGame();
-		$gameParty.setupStartingMembers();
-		$gamePlayer.reserveTransfer($dataSystem.startMapId, $dataSystem.startX, $dataSystem.startY);
-		Graphics.frameCount = 0;
 		this._onReset.fire();
 	}
 
-	static setupBattleTest() {
-		// this.createGameObjects();
-		// $gameParty.setupBattleTest();
-		// BattleManager.setup($dataSystem.testTroopId, true, false);
-		// BattleManager.setBattleTest(true);
-		// BattleManager.playBattleBgm();
+	static setupNewGame(..._args: any[]): any {
+		this.createGameObjects();
+		this.selectSavefileForNewGame();
+		$gameParty.setupStartingMembers();
+		$gamePlayer.setupForNewGame();
+		Graphics.frameCount = 0;
 	}
 
-	static setupEventTest() {
-		// this.createGameObjects();
-		// this.selectSavefileForNewGame();
-		// $gameParty.setupStartingMembers();
-		// $gamePlayer.reserveTransfer(-1, 8, 6);
-		// $gamePlayer.setTransparent(false);
+	static setupBattleTest(..._args: any[]): any {
+		this.createGameObjects();
+		$gameParty.setupBattleTest();
+		this._battleManager.setup($dataSystem.testTroopId, true, false);
+		this._battleManager.setBattleTest(true);
+		this._battleManager.playBattleBgm();
 	}
 
-	static loadGlobalInfo() {
-		let json: any;
-		try {
-			json = StorageManager.load(0);
-		} catch (e) {
-			console.error(e);
-			return [];
-		}
-		if (json) {
-			const globalInfo = JSON.parse(json);
-			for (let i = 1; i <= this.maxSavefiles(); i++) {
-				if (!StorageManager.exists(i)) {
-					delete globalInfo[i];
-				}
-			}
-			return globalInfo;
-		} else {
-			return [];
-		}
+	static setupEventTest(..._args: any[]): any {
+		this.createGameObjects();
+		this.selectSavefileForNewGame();
+		$gameParty.setupStartingMembers();
+		$gamePlayer.reserveTransfer(-1, 8, 6);
+		$gamePlayer.setTransparent(false);
 	}
 
-	static saveGlobalInfo(info: any) {
-		StorageManager.save(0, JSON.stringify(info));
+	static loadGlobalInfo(..._args: any[]): any {
+		StorageManager.loadObject("global")
+			.then((globalInfo: any) => {
+				this._globalInfo = globalInfo;
+				this.removeInvalidGlobalInfo();
+				return 0;
+			})
+			.catch(() => {
+				this._globalInfo = [];
+			});
 	}
 
-	static isThisGameFile(savefileId: number) {
-		const globalInfo = this.loadGlobalInfo();
+	static saveGlobalInfo(..._args: any[]): any {
+		StorageManager.saveObject("global", this._globalInfo);
+	}
+
+	static isThisGameFile(savefileId: number, ..._args: any[]) {
+		const globalInfo: any = this.loadGlobalInfo();
 		if (globalInfo && globalInfo[savefileId]) {
 			if (StorageManager.isLocalMode()) {
 				return true;
 			} else {
-				const savefile = globalInfo[savefileId];
+				const savefile: any = globalInfo[savefileId];
 				return savefile.globalId === this._globalId && savefile.title === $dataSystem.gameTitle;
 			}
 		} else {
@@ -273,97 +249,71 @@ export class DataManager {
 		}
 	}
 
-	static isAnySavefileExists() {
-		const globalInfo = this.loadGlobalInfo();
-		if (globalInfo) {
-			for (let i = 1; i < globalInfo.length; i++) {
-				if (this.isThisGameFile(i)) {
-					return true;
-				}
-			}
-		}
-		return false;
+	static isAnySavefileExists(..._args: any[]): any {
+		return this._globalInfo.some((x: any) => x);
 	}
 
-	static latestSavefileId() {
-		const globalInfo = this.loadGlobalInfo();
-		let savefileId = 1;
-		let timestamp = 0;
-		if (globalInfo) {
-			for (let i = 1; i < globalInfo.length; i++) {
-				if (this.isThisGameFile(i) && globalInfo[i].timestamp > timestamp) {
-					timestamp = globalInfo[i].timestamp;
-					savefileId = i;
-				}
-			}
-		}
-		return savefileId;
+	static latestSavefileId(..._args: any[]): any {
+		const globalInfo: any = this._globalInfo;
+		const validInfo: any = globalInfo.slice(1).filter((x: any) => x);
+		const latest: any = Math.max(...validInfo.map((x: any) => x.timestamp));
+		const index: any = globalInfo.findIndex((x: any) => x && x.timestamp === latest);
+		return index > 0 ? index : 0;
 	}
 
-	static loadAllSavefileImages() {
-		const globalInfo = this.loadGlobalInfo();
-		if (globalInfo) {
-			for (let i = 1; i < globalInfo.length; i++) {
-				if (this.isThisGameFile(i)) {
-					const info = globalInfo[i];
-					this.loadSavefileImages(info);
-				}
+	static loadAllSavefileImages(..._args: any[]): any {
+		for (const info of this._globalInfo.filter((x: any) => x)) {
+			this.loadSavefileImages(info);
+		}
+	}
+
+	static loadSavefileImages(info?: any, ..._args: any[]): any {
+		if (info.characters && Symbol.iterator in info.characters) {
+			for (const character of info.characters) {
+				ImageManager.loadCharacter(character[0]);
+			}
+		}
+		if (info.faces && Symbol.iterator in info.faces) {
+			for (const face of info.faces) {
+				ImageManager.loadFace(face[0]);
 			}
 		}
 	}
 
-	static loadSavefileImages(info: any) {
-		if (info.characters) {
-			for (let i = 0; i < info.characters.length; i++) {
-				ImageManager.reserveCharacter(info.characters[i][0]);
-			}
-		}
-		if (info.faces) {
-			for (let j = 0; j < info.faces.length; j++) {
-				ImageManager.reserveFace(info.faces[j][0]);
-			}
-		}
-	}
-
-	static maxSavefiles() {
+	static maxSavefiles(..._args: any[]): any {
 		return 20;
 	}
 
-	static saveGame(savefileId: number) {
-		try {
-			StorageManager.backup(savefileId);
-			return this.saveGameWithoutRescue(savefileId);
-		} catch (e) {
-			console.error(e);
-			try {
-				StorageManager.remove(savefileId);
-				StorageManager.restoreBackup(savefileId);
-			} catch (e2) {
-				//
-			}
-			return false;
-		}
+	static saveGame(savefileId?: any, ..._args: any[]): any {
+		const contents: any = this.makeSaveContents();
+		const saveName: any = this.makeSavename(savefileId);
+		return StorageManager.saveObject(saveName, contents).then(() => {
+			this._globalInfo[savefileId] = this.makeSavefileInfo();
+			this.saveGlobalInfo();
+			return 0;
+		});
 	}
 
-	static loadGame(savefileId: number) {
-		try {
-			return this.loadGameWithoutRescue(savefileId);
-		} catch (e) {
-			console.error(e);
-			return false;
-		}
+	static loadGame(savefileId?: any, ..._args: any[]): any {
+		const saveName: any = this.makeSavename(savefileId);
+		return StorageManager.loadObject(saveName).then((contents: any) => {
+			this.createGameObjects();
+			this.extractSaveContents(contents);
+			this.correctDataErrors();
+			return 0;
+		});
 	}
 
-	static loadSavefileInfo(savefileId: number) {
-		const globalInfo = this.loadGlobalInfo();
+	static loadSavefileInfo(savefileId: number, ..._args: any[]) {
+		const globalInfo: any = this.loadGlobalInfo();
 		return globalInfo && globalInfo[savefileId] ? globalInfo[savefileId] : null;
 	}
 
-	static lastAccessedSavefileId() {
+	static lastAccessedSavefileId(..._args: any[]) {
 		return this._lastAccessedId;
 	}
 
-	static saveGameWithoutRescue(_savefileId: number) {
+	static saveGameWithoutRescue(_savefileId: number, ..._args: any[]) {
 		// const json = JsonEx.stringify(this.makeSaveContents());
 		// if (json.length >= 200000) {
 		// 	console.warn("Save data too big!");
@@ -376,7 +326,7 @@ export class DataManager {
 		return false;
 	}
 
-	static loadGameWithoutRescue(_savefileId: number) {
+	static loadGameWithoutRescue(_savefileId: number, ..._args: any[]) {
 		// const globalInfo = this.loadGlobalInfo();
 		// if (this.isThisGameFile(savefileId)) {
 		// 	const json = StorageManager.load(savefileId);
@@ -390,32 +340,18 @@ export class DataManager {
 		return false;
 	}
 
-	static selectSavefileForNewGame() {
-		const globalInfo = this.loadGlobalInfo();
-		this._lastAccessedId = 1;
-		if (globalInfo) {
-			const numSavefiles = Math.max(0, globalInfo.length - 1);
-			if (numSavefiles < this.maxSavefiles()) {
-				this._lastAccessedId = numSavefiles + 1;
-			} else {
-				let timestamp = Number.MAX_VALUE;
-				for (let i = 1; i < globalInfo.length; i++) {
-					if (!globalInfo[i]) {
-						this._lastAccessedId = i;
-						break;
-					}
-					if (globalInfo[i].timestamp < timestamp) {
-						timestamp = globalInfo[i].timestamp;
-						this._lastAccessedId = i;
-					}
-				}
-			}
+	static selectSavefileForNewGame(..._args: any[]): any {
+		const emptySavefileId: any = this.emptySavefileId();
+		const earliestSavefileId: any = this.earliestSavefileId();
+		if (emptySavefileId > 0) {
+			$gameSystem.setSavefileId(emptySavefileId);
+		} else {
+			$gameSystem.setSavefileId(earliestSavefileId);
 		}
 	}
 
-	static makeSavefileInfo() {
+	static makeSavefileInfo(..._args: any[]): any {
 		const info: any = {};
-		info.globalId = this._globalId;
 		info.title = $dataSystem.gameTitle;
 		info.characters = $gameParty.charactersForSavefile();
 		info.faces = $gameParty.facesForSavefile();
@@ -424,7 +360,7 @@ export class DataManager {
 		return info;
 	}
 
-	static makeSaveContents() {
+	static makeSaveContents(..._args: any[]): any {
 		// A save data does not contain $gameTemp, $gameMessage, and $gameTroop.
 		const contents: any = {};
 		contents.system = $gameSystem;
@@ -440,7 +376,81 @@ export class DataManager {
 		return contents;
 	}
 
-	static extractSaveContents(_contents: any) {
-		//
+	static extractSaveContents(contents?: any, ..._args: any[]): any {
+		restoreGameObjects(contents);
+		this._onReset.fire();
+	}
+
+	static isMZ(..._args: any[]): boolean {
+		return true;
+	}
+
+	static removeInvalidGlobalInfo(..._args: any[]): any {
+		const globalInfo: any = this._globalInfo;
+		for (const info of globalInfo) {
+			const savefileId: any = globalInfo.indexOf(info);
+			if (!this.savefileExists(savefileId)) {
+				delete globalInfo[savefileId];
+			}
+		}
+	}
+
+	static isGlobalInfoLoaded(..._args: any[]): any {
+		return !!this._globalInfo;
+	}
+
+	static isMapObject(object?: any, ..._args: any[]): any {
+		return !!(object.data && object.events);
+	}
+
+	static extractArrayMetadata(array?: any, ..._args: any[]): any {
+		if (Array.isArray(array)) {
+			for (const data of array) {
+				if (data && "note" in data) {
+					this.extractMetadata(data);
+				}
+			}
+		}
+	}
+
+	static isTitleSkip(..._args: any[]): any {
+		return Utils.isOptionValid("tskip");
+	}
+
+	static earliestSavefileId(..._args: any[]): any {
+		const globalInfo: any = this._globalInfo;
+		const validInfo: any = globalInfo.slice(1).filter((x: any) => x);
+		const earliest: any = Math.min(...validInfo.map((x: any) => x.timestamp));
+		const index: any = globalInfo.findIndex((x: any) => x && x.timestamp === earliest);
+		return index > 0 ? index : 0;
+	}
+
+	static emptySavefileId(..._args: any[]): any {
+		const globalInfo: any = this._globalInfo;
+		const maxSavefiles: any = this.maxSavefiles();
+		if (globalInfo.length < maxSavefiles) {
+			return Math.max(1, globalInfo.length);
+		} else {
+			const index: any = globalInfo.slice(1).findIndex((x: any) => !x);
+			return index >= 0 ? index + 1 : -1;
+		}
+	}
+
+	static savefileInfo(savefileId?: any, ..._args: any[]): any {
+		const globalInfo: any = this._globalInfo;
+		return globalInfo[savefileId] ? globalInfo[savefileId] : null;
+	}
+
+	static savefileExists(savefileId?: any, ..._args: any[]): any {
+		const saveName: any = this.makeSavename(savefileId);
+		return StorageManager.exists(saveName);
+	}
+
+	static makeSavename(savefileId?: any, ..._args: any[]): any {
+		return Utils.format("file%1", savefileId);
+	}
+
+	static correctDataErrors(..._args: any[]): any {
+		$gameParty.removeInvalidMembers();
 	}
 }

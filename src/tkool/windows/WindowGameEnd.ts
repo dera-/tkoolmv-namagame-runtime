@@ -1,29 +1,21 @@
-import { Graphics } from "../core/Graphics";
 import { TextManager } from "../managers/TextManager";
 import { Window_Command } from "./WindowCommand";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_GameEnd extends Window_Command {
+	[key: string]: any;
+
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize(): void {
-		super.initialize(0, 0);
-		this.updatePlacement();
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Command.prototype.initialize.call(this, rect);
 		this.openness = 0;
 		this.open();
 	}
 
-	windowWidth(): number {
-		return 240;
-	}
-
-	updatePlacement(): void {
-		this.x = (Graphics.boxWidth - this.width) / 2;
-		this.y = (Graphics.boxHeight - this.height) / 2;
-	}
-
-	makeCommandList(): void {
+	makeCommandList(..._args: any[]): any {
 		this.addCommand(TextManager.toTitle, "toTitle");
 		this.addCommand(TextManager.cancel, "cancel");
 	}

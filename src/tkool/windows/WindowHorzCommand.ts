@@ -1,25 +1,23 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Window_Command } from "./WindowCommand";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_HorzCommand extends Window_Command {
+	[key: string]: any;
+
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize(...args: any[]): void {
-		const x = args[0];
-		const y = args[1];
-		super.initialize(x, y);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Command.prototype.initialize.call(this, rect);
 	}
 
-	numVisibleRows(): number {
-		return 1;
-	}
-
-	maxCols(): number {
+	maxCols(..._args: any[]): any {
 		return 4;
 	}
 
-	itemTextAlign(): string {
+	itemTextAlign(..._args: any[]): any {
 		return "center";
 	}
 }

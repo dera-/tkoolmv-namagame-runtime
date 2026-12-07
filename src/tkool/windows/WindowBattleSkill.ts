@@ -1,23 +1,27 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Window_SkillList } from "./WindowSkillList";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_BattleSkill extends Window_SkillList {
-	constructor(x: number, y: number, width: number, height: number) {
-		super(x, y, width, height);
+	[key: string]: any;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(x: number, y: number, width: number, height: number) {
-		super.initialize(x, y, width, height);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_SkillList.prototype.initialize.call(this, rect);
 		this.hide();
 	}
 
-	show() {
+	show(..._args: any[]): any {
 		this.selectLast();
 		this.showHelpWindow();
-		super.show();
+		Window_SkillList.prototype.show.call(this);
 	}
 
-	hide() {
+	hide(..._args: any[]): any {
 		this.hideHelpWindow();
-		super.hide();
+		Window_SkillList.prototype.hide.call(this);
 	}
 }

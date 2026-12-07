@@ -1,4 +1,3 @@
-import { Utils } from "../core/Utils";
 import { BattleManager } from "../managers/BattleManager";
 import {
 	$dataTroops,
@@ -13,6 +12,7 @@ import {
 import { Game_Enemy } from "./GameEnemy";
 import { Game_Interpreter } from "./GameInterpreter";
 import { Game_Unit } from "./GameUnit";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Troop extends Game_Unit {
 	static LETTER_TABLE_HALF: string[] = [
@@ -43,6 +43,7 @@ export class Game_Troop extends Game_Unit {
 		" Y",
 		" Z"
 	];
+
 	static LETTER_TABLE_FULL: string[] = [
 		"Ａ",
 		"Ｂ",
@@ -72,43 +73,50 @@ export class Game_Troop extends Game_Unit {
 		"Ｚ"
 	];
 
-	private _interpreter: Game_Interpreter;
-	private _troopId: number;
-	private _eventFlags: any;
-	private _enemies: Game_Enemy[];
-	private _turnCount: number;
-	private _namesCount: any;
+	[key: string]: any;
 
-	constructor() {
+	_interpreter: Game_Interpreter;
+
+	_troopId: number;
+
+	_eventFlags: any;
+
+	_enemies: Game_Enemy[];
+
+	_turnCount: number;
+
+	_namesCount: any;
+
+	constructor(..._args: any[]) {
 		super();
 		if (Object.getPrototypeOf(this) === Game_Troop.prototype) {
 			this.initialize();
 		}
 	}
 
-	initialize() {
+	initialize(..._args: any[]): any {
 		Game_Unit.prototype.initialize.call(this);
 		this._interpreter = new Game_Interpreter();
 		this.clear();
 	}
 
-	isEventRunning() {
+	isEventRunning(..._args: any[]): any {
 		return this._interpreter.isRunning();
 	}
 
-	updateInterpreter() {
+	updateInterpreter(..._args: any[]): any {
 		this._interpreter.update();
 	}
 
-	turnCount() {
+	turnCount(..._args: any[]): any {
 		return this._turnCount;
 	}
 
-	members(): Game_Enemy[] {
+	members(..._args: any[]): any {
 		return this._enemies;
 	}
 
-	clear() {
+	clear(..._args: any[]): any {
 		this._interpreter.clear();
 		this._troopId = 0;
 		this._eventFlags = {};
@@ -117,64 +125,68 @@ export class Game_Troop extends Game_Unit {
 		this._namesCount = {};
 	}
 
-	troop() {
+	troop(..._args: any[]): any {
 		return $dataTroops[this._troopId];
 	}
 
-	setup(troopId: number) {
+	setup(troopId?: any, ..._args: any[]): any {
 		this.clear();
 		this._troopId = troopId;
 		this._enemies = [];
-		this.troop().members.forEach((member: any) => {
+		for (const member of this.troop().members) {
 			if ($dataEnemies[member.enemyId]) {
-				const enemyId = member.enemyId;
-				const x = member.x;
-				const y = member.y;
-				const enemy = new Game_Enemy(enemyId, x, y);
+				const enemyId: any = member.enemyId;
+				const x: any = member.x;
+				const y: any = member.y;
+				const enemy: any = new Game_Enemy(enemyId, x, y);
 				if (member.hidden) {
 					enemy.hide();
 				}
 				this._enemies.push(enemy);
 			}
-		});
+		}
 		this.makeUniqueNames();
 	}
 
-	makeUniqueNames() {
-		const table = this.letterTable();
-		this.members().forEach(enemy => {
+	makeUniqueNames(..._args: any[]): any {
+		const table: any = this.letterTable();
+		for (const enemy of this.members()) {
 			if (enemy.isAlive() && enemy.isLetterEmpty()) {
-				const name = enemy.originalName();
-				const n = this._namesCount[name] || 0;
+				const name: any = enemy.originalName();
+				const n: any = this._namesCount[name] || 0;
 				enemy.setLetter(table[n % table.length]);
 				this._namesCount[name] = n + 1;
 			}
-		});
-		this.members().forEach(enemy => {
-			const name = enemy.originalName();
+		}
+		this.updatePluralFlags();
+	}
+
+	updatePluralFlags(..._args: any[]): any {
+		for (const enemy of this.members()) {
+			const name: any = enemy.originalName();
 			if (this._namesCount[name] >= 2) {
 				enemy.setPlural(true);
 			}
-		});
+		}
 	}
 
-	letterTable() {
+	letterTable(..._args: any[]): any {
 		return $gameSystem.isCJK() ? Game_Troop.LETTER_TABLE_FULL : Game_Troop.LETTER_TABLE_HALF;
 	}
 
-	enemyNames() {
-		const names: string[] = [];
-		this.members().forEach(enemy => {
-			const name = enemy.originalName();
-			if (enemy.isAlive() && !Utils.contains(names, name)) {
+	enemyNames(..._args: any[]): any {
+		const names: any = [];
+		for (const enemy of this.members()) {
+			const name: any = enemy.originalName();
+			if (enemy.isAlive() && !names.includes(name)) {
 				names.push(name);
 			}
-		});
+		}
 		return names;
 	}
 
-	meetsConditions(page: any) {
-		const c = page.conditions;
+	meetsConditions(page?: any, ..._args: any[]): any {
+		const c: any = page.conditions;
 		if (!c.turnEnding && !c.turnValid && !c.enemyValid && !c.actorValid && !c.switchValid) {
 			return false; // Conditions not set
 		}
@@ -184,9 +196,9 @@ export class Game_Troop extends Game_Unit {
 			}
 		}
 		if (c.turnValid) {
-			const n = this._turnCount;
-			const a = c.turnA;
-			const b = c.turnB;
+			const n: any = this._turnCount;
+			const a: any = c.turnA;
+			const b: any = c.turnB;
 			if (b === 0 && n !== a) {
 				return false;
 			}
@@ -195,13 +207,13 @@ export class Game_Troop extends Game_Unit {
 			}
 		}
 		if (c.enemyValid) {
-			const enemy = $gameTroop.members()[c.enemyIndex];
+			const enemy: any = $gameTroop.members()[c.enemyIndex];
 			if (!enemy || enemy.hpRate() * 100 > c.enemyHp) {
 				return false;
 			}
 		}
 		if (c.actorValid) {
-			const actor = $gameActors.actor(c.actorId);
+			const actor: any = $gameActors.actor(c.actorId);
 			if (!actor || actor.hpRate() * 100 > c.actorHp) {
 				return false;
 			}
@@ -214,14 +226,14 @@ export class Game_Troop extends Game_Unit {
 		return true;
 	}
 
-	setupBattleEvent() {
+	setupBattleEvent(..._args: any[]): any {
 		if (!this._interpreter.isRunning()) {
 			if (this._interpreter.setupReservedCommonEvent()) {
 				return;
 			}
-			const pages = this.troop().pages;
-			for (let i = 0; i < pages.length; i++) {
-				const page = pages[i];
+			const pages: any = this.troop().pages;
+			for (let i: any = 0; i < pages.length; i++) {
+				const page: any = pages[i];
 				if (this.meetsConditions(page) && !this._eventFlags[i]) {
 					this._interpreter.setup(page.list);
 					if (page.span <= 1) {
@@ -233,10 +245,10 @@ export class Game_Troop extends Game_Unit {
 		}
 	}
 
-	increaseTurn() {
-		const pages = this.troop().pages;
-		for (let i = 0; i < pages.length; i++) {
-			const page = pages[i];
+	increaseTurn(..._args: any[]): any {
+		const pages: any = this.troop().pages;
+		for (let i: any = 0; i < pages.length; i++) {
+			const page: any = pages[i];
 			if (page.span === 1) {
 				this._eventFlags[i] = false;
 			}
@@ -244,34 +256,28 @@ export class Game_Troop extends Game_Unit {
 		this._turnCount++;
 	}
 
-	// Game_Troop のメンバは必ず Enemy 。
-	// キャストの手間をなくすため。 ex) expTotal()
-	deadMembers(): Game_Enemy[] {
-		return super.deadMembers() as Game_Enemy[];
+	expTotal(..._args: any[]): any {
+		return this.deadMembers().reduce((r: any, enemy: any) => r + enemy.exp(), 0);
 	}
 
-	expTotal() {
-		return this.deadMembers().reduce((r, enemy) => {
-			return r + enemy.exp();
-		}, 0);
+	goldTotal(..._args: any[]): any {
+		const members: any = this.deadMembers();
+		return members.reduce((r: any, enemy: any) => r + enemy.gold(), 0) * this.goldRate();
 	}
 
-	goldTotal() {
-		return (
-			this.deadMembers().reduce((r, enemy) => {
-				return r + enemy.gold();
-			}, 0) * this.goldRate()
-		);
-	}
-
-	goldRate() {
+	goldRate(..._args: any[]): any {
 		return $gameParty.hasGoldDouble() ? 2 : 1;
 	}
 
-	makeDropItems() {
-		return this.deadMembers().reduce((r, enemy) => {
-			return r.concat(enemy.makeDropItems());
-		}, []);
+	makeDropItems(..._args: any[]): any {
+		const members: any = this.deadMembers();
+		return members.reduce((r: any, enemy: any) => r.concat(enemy.makeDropItems()), []);
+	}
+
+	isTpbTurnEnd(..._args: any[]): any {
+		const members: any = this.members();
+		const turnMax: any = Math.max(...members.map((member: any) => member.turnCount()));
+		return turnMax > this._turnCount;
 	}
 }
 

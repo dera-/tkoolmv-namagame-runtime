@@ -1,99 +1,102 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import type { Bitmap } from "../core/Bitmap";
 import { Graphics } from "../core/Graphics";
+import { Input } from "../core/Input";
 import { TouchInput } from "../core/TouchInput";
-import { Utils } from "../core/Utils";
 import { $gameMessage } from "../managers/globals";
+import { $gameSystem } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
 import type { TextState } from "./WindowBase";
 import { Window_Base } from "./WindowBase";
-import { Window_ChoiceList } from "./WindowChoiceList";
-import { Window_EventItem } from "./WindowEventItem";
-import { Window_Gold } from "./WindowGold";
-import { Window_NumberInput } from "./WindowNumberInput";
+import type { Window_ChoiceList } from "./WindowChoiceList";
+import type { Window_EventItem } from "./WindowEventItem";
+import type { Window_Gold } from "./WindowGold";
+import type { Window_NumberInput } from "./WindowNumberInput";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_Message extends Window_Base {
-	private _imageReservationId: number;
-	private _background: number;
-	private _positionType: number;
-	private _waitCount: number;
-	private _faceBitmap: Bitmap;
-	private _textState: TextState;
+	[key: string]: any;
 
-	private _goldWindow: Window_Gold;
-	private _choiceWindow: Window_ChoiceList;
-	private _numberWindow: Window_NumberInput;
-	private _itemWindow: Window_EventItem;
+	_imageReservationId: number;
 
-	private _showFast: boolean;
-	private _lineShowFast: boolean;
-	private _pauseSkip: boolean;
+	_background: number;
 
-	constructor() {
-		super();
-		// if (Object.getPrototypeOf(this) === Window_Message.prototype) {
-		// 	this.initialize();
-		// }
+	_positionType: number;
+
+	_waitCount: number;
+
+	_faceBitmap: Bitmap;
+
+	_textState: TextState;
+
+	_goldWindow: Window_Gold;
+
+	_choiceWindow: Window_ChoiceList;
+
+	_numberWindow: Window_NumberInput;
+
+	_itemWindow: Window_EventItem;
+
+	_showFast: boolean;
+
+	_lineShowFast: boolean;
+
+	_pauseSkip: boolean;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize() {
-		const width = this.windowWidth();
-		const height = this.windowHeight();
-		const x = (Graphics.boxWidth - width) / 2;
-
-		super.initialize(x, 0, width, height);
-
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Base.prototype.initialize.call(this, rect);
 		this.openness = 0;
 		this.initMembers();
-		this.createSubWindows();
-		this.updatePlacement();
 	}
 
-	initMembers() {
-		this._imageReservationId = Utils.generateRuntimeId();
+	initMembers(..._args: any[]): any {
 		this._background = 0;
 		this._positionType = 2;
 		this._waitCount = 0;
 		this._faceBitmap = null;
 		this._textState = null;
+		this._goldWindow = null;
+		this._nameBoxWindow = null;
+		this._choiceListWindow = null;
+		this._numberInputWindow = null;
+		this._eventItemWindow = null;
 		this.clearFlags();
 	}
 
-	subWindows(): Window_Base[] {
-		return [this._goldWindow, this._choiceWindow, this._numberWindow, this._itemWindow];
+	setGoldWindow(goldWindow?: any, ..._args: any[]): any {
+		this._goldWindow = goldWindow;
 	}
 
-	createSubWindows() {
-		this._goldWindow = new Window_Gold(0, 0);
-		this._goldWindow.x = Graphics.boxWidth - this._goldWindow.width;
-		this._goldWindow.openness = 0;
-		this._choiceWindow = new Window_ChoiceList(this);
-		this._numberWindow = new Window_NumberInput(this);
-		this._itemWindow = new Window_EventItem(this);
+	setNameBoxWindow(nameBoxWindow?: any, ..._args: any[]): any {
+		this._nameBoxWindow = nameBoxWindow;
 	}
 
-	windowWidth() {
-		return Graphics.boxWidth;
+	setChoiceListWindow(choiceListWindow?: any, ..._args: any[]): any {
+		this._choiceListWindow = choiceListWindow;
 	}
 
-	windowHeight() {
-		return this.fittingHeight(this.numVisibleRows());
+	setNumberInputWindow(numberInputWindow?: any, ..._args: any[]): any {
+		this._numberInputWindow = numberInputWindow;
 	}
 
-	clearFlags() {
+	setEventItemWindow(eventItemWindow?: any, ..._args: any[]): any {
+		this._eventItemWindow = eventItemWindow;
+	}
+
+	clearFlags(..._args: any[]): any {
 		this._showFast = false;
 		this._lineShowFast = false;
 		this._pauseSkip = false;
 	}
 
-	numVisibleRows() {
-		return 4;
-	}
-
-	update() {
+	update(..._args: any[]): any {
 		this.checkToNotClose();
-
-		super.update();
-
+		Window_Base.prototype.update.call(this);
+		this.synchronizeNameBox();
 		while (!this.isOpening() && !this.isClosing()) {
 			if (this.updateWait()) {
 				return;
@@ -112,46 +115,62 @@ export class Window_Message extends Window_Base {
 		}
 	}
 
-	checkToNotClose() {
-		if (this.isClosing() && this.isOpen()) {
-			if (this.doesContinue()) {
-				this.open();
-			}
+	checkToNotClose(..._args: any[]): any {
+		if (this.isOpen() && this.isClosing() && this.doesContinue()) {
+			this.open();
 		}
 	}
 
-	canStart() {
+	synchronizeNameBox(..._args: any[]): any {
+		this._nameBoxWindow.openness = this.openness;
+	}
+
+	canStart(..._args: any[]): any {
 		return $gameMessage.hasText() && !$gameMessage.scrollMode();
 	}
 
-	startMessage() {
-		this._textState = {} as TextState;
-		this._textState.index = 0;
-		this._textState.text = this.convertEscapeCharacters($gameMessage.allText());
+	startMessage(..._args: any[]): any {
+		const text: any = $gameMessage.allText();
+		const textState: any = this.createTextState(text, 0, 0, 0);
+		textState.x = this.newLineX(textState);
+		textState.startX = textState.x;
+		this._textState = textState;
 		this.newPage(this._textState);
 		this.updatePlacement();
 		this.updateBackground();
 		this.open();
+		this._nameBoxWindow.start();
 	}
 
-	updatePlacement() {
+	newLineX(textState?: any, ..._args: any[]): any {
+		const faceExists: any = $gameMessage.faceName() !== "";
+		const faceWidth: any = ImageManager.standardFaceWidth;
+		const spacing: any = 20;
+		const margin: any = faceExists ? faceWidth + spacing : 4;
+		return textState.rtl ? this.innerWidth - margin : margin;
+	}
+
+	updatePlacement(..._args: any[]): any {
+		const goldWindow: any = this._goldWindow;
 		this._positionType = $gameMessage.positionType();
 		this.y = (this._positionType * (Graphics.boxHeight - this.height)) / 2;
-		this._goldWindow.y = this.y > 0 ? 0 : Graphics.boxHeight - this._goldWindow.height;
+		if (goldWindow) {
+			goldWindow.y = this.y > 0 ? 0 : Graphics.boxHeight - goldWindow.height;
+		}
 	}
 
-	updateBackground() {
+	updateBackground(..._args: any[]): any {
 		this._background = $gameMessage.background();
 		this.setBackgroundType(this._background);
 	}
 
-	terminateMessage() {
+	terminateMessage(..._args: any[]): any {
 		this.close();
 		this._goldWindow.close();
 		$gameMessage.clear();
 	}
 
-	updateWait() {
+	updateWait(..._args: any[]): any {
 		if (this._waitCount > 0) {
 			this._waitCount--;
 			return true;
@@ -160,7 +179,13 @@ export class Window_Message extends Window_Base {
 		}
 	}
 
-	updateLoading() {
+	cancelWait(..._args: any[]): any {
+		if ($gameSystem.isMessageSkipEnabled()) {
+			this._waitCount = 0;
+		}
+	}
+
+	updateLoading(..._args: any[]): any {
 		if (this._faceBitmap) {
 			if (this._faceBitmap.isReady()) {
 				this.drawMessageFace();
@@ -174,13 +199,13 @@ export class Window_Message extends Window_Base {
 		}
 	}
 
-	updateInput() {
+	updateInput(..._args: any[]): any {
 		if (this.isAnySubWindowActive()) {
 			return true;
 		}
 		if (this.pause) {
 			if (this.isTriggered()) {
-				// Input.update();
+				Input.update();
 				this.pause = false;
 				if (!this._textState) {
 					this.terminateMessage();
@@ -191,26 +216,25 @@ export class Window_Message extends Window_Base {
 		return false;
 	}
 
-	isAnySubWindowActive() {
-		return this._choiceWindow.active || this._numberWindow.active || this._itemWindow.active;
+	isAnySubWindowActive(..._args: any[]): any {
+		return this._choiceListWindow.active || this._numberInputWindow.active || this._eventItemWindow.active;
 	}
 
-	updateMessage() {
-		if (this._textState) {
-			while (!this.isEndOfText(this._textState)) {
-				if (this.needsNewPage(this._textState)) {
-					this.newPage(this._textState);
+	updateMessage(..._args: any[]): any {
+		const textState: any = this._textState;
+		if (textState) {
+			while (!this.isEndOfText(textState)) {
+				if (this.needsNewPage(textState)) {
+					this.newPage(textState);
 				}
 				this.updateShowFast();
-				this.processCharacter(this._textState);
-				if (!this._showFast && !this._lineShowFast) {
-					break;
-				}
-				if (this.pause || this._waitCount > 0) {
+				this.processCharacter(textState);
+				if (this.shouldBreakHere(textState)) {
 					break;
 				}
 			}
-			if (this.isEndOfText(this._textState)) {
+			this.flushTextState(textState);
+			if (this.isEndOfText(textState) && !this.isWaiting()) {
 				this.onEndOfText();
 			}
 			return true;
@@ -219,7 +243,33 @@ export class Window_Message extends Window_Base {
 		}
 	}
 
-	onEndOfText() {
+	shouldBreakHere(textState?: any, ..._args: any[]): any {
+		if (this.canBreakHere(textState)) {
+			if (!this._showFast && !this._lineShowFast) {
+				return true;
+			}
+			if (this.isWaiting()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	canBreakHere(textState?: any, ..._args: any[]): any {
+		if (!this.isEndOfText(textState)) {
+			const c: any = textState.text[textState.index];
+			if (c.charCodeAt(0) >= 0xdc00 && c.charCodeAt(0) <= 0xdfff) {
+				// surrogate pair
+				return false;
+			}
+			if (textState.rtl && c.charCodeAt(0) > 0x20) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	onEndOfText(..._args: any[]): any {
 		if (!this.startInput()) {
 			if (!this._pauseSkip) {
 				this.startPause();
@@ -230,67 +280,76 @@ export class Window_Message extends Window_Base {
 		this._textState = null;
 	}
 
-	startInput() {
+	startInput(..._args: any[]): any {
 		if ($gameMessage.isChoice()) {
-			this._choiceWindow.start();
+			this._choiceListWindow.start();
 			return true;
 		} else if ($gameMessage.isNumberInput()) {
-			this._numberWindow.start();
+			this._numberInputWindow.start();
 			return true;
 		} else if ($gameMessage.isItemChoice()) {
-			this._itemWindow.start();
+			this._eventItemWindow.start();
 			return true;
 		} else {
 			return false;
 		}
 	}
 
-	isTriggered() {
-		return (
-			/* Input.isRepeated("ok") || Input.isRepeated("cancel") ||*/
-			TouchInput.isRepeated()
-		);
+	isTriggered(..._args: any[]): any {
+		return Input.isRepeated("ok") || Input.isRepeated("cancel") || TouchInput.isRepeated();
 	}
 
-	doesContinue() {
+	doesContinue(..._args: any[]): any {
 		return $gameMessage.hasText() && !$gameMessage.scrollMode() && !this.areSettingsChanged();
 	}
 
-	areSettingsChanged() {
+	areSettingsChanged(..._args: any[]): any {
 		return this._background !== $gameMessage.background() || this._positionType !== $gameMessage.positionType();
 	}
 
-	updateShowFast() {
+	updateShowFast(..._args: any[]): any {
 		if (this.isTriggered()) {
 			this._showFast = true;
 		}
 	}
 
-	newPage(textState: TextState) {
+	newPage(textState?: any, ..._args: any[]): any {
 		this.contents.clear();
 		this.resetFontSettings();
 		this.clearFlags();
+		this.updateSpeakerName();
 		this.loadMessageFace();
-		textState.x = this.newLineX();
+		textState.x = textState.startX;
 		textState.y = 0;
-		textState.left = this.newLineX();
-		textState.height = this.calcTextHeight(textState, false);
+		textState.height = this.calcTextHeight(textState);
 	}
 
-	loadMessageFace() {
-		this._faceBitmap = ImageManager.reserveFace($gameMessage.faceName(), 0, this._imageReservationId);
+	updateSpeakerName(..._args: any[]): any {
+		this._nameBoxWindow.setName($gameMessage.speakerName());
 	}
 
-	drawMessageFace() {
-		this.drawFace($gameMessage.faceName(), $gameMessage.faceIndex(), 0, 0);
-		ImageManager.releaseReservation(this._imageReservationId);
+	loadMessageFace(..._args: any[]): any {
+		this._faceBitmap = ImageManager.loadFace($gameMessage.faceName());
 	}
 
-	newLineX() {
-		return $gameMessage.faceName() === "" ? 0 : 168;
+	drawMessageFace(..._args: any[]): any {
+		const faceName: any = $gameMessage.faceName();
+		const faceIndex: any = $gameMessage.faceIndex();
+		const rtl: any = $gameMessage.isRTL();
+		const width: any = ImageManager.standardFaceWidth;
+		const height: any = this.innerHeight;
+		const x: any = rtl ? this.innerWidth - width - 4 : 4;
+		this.drawFace(faceName, faceIndex, x, 0, width, height);
 	}
 
-	processNewLine(textState: TextState) {
+	processControlCharacter(textState?: any, c?: any, ..._args: any[]): any {
+		Window_Base.prototype.processControlCharacter.call(this, textState, c);
+		if (c === "\f") {
+			this.processNewPage(textState);
+		}
+	}
+
+	processNewLine(textState?: any, ..._args: any[]): any {
 		this._lineShowFast = false;
 		Window_Base.prototype.processNewLine.call(this, textState);
 		if (this.needsNewPage(textState)) {
@@ -298,8 +357,7 @@ export class Window_Message extends Window_Base {
 		}
 	}
 
-	processNewPage(textState: TextState) {
-		Window_Base.prototype.processNewPage.call(this, textState);
+	processNewPage(textState?: any, ..._args: any[]): any {
 		if (textState.text[textState.index] === "\n") {
 			textState.index++;
 		}
@@ -307,15 +365,15 @@ export class Window_Message extends Window_Base {
 		this.startPause();
 	}
 
-	isEndOfText(textState: TextState) {
+	isEndOfText(textState?: any, ..._args: any[]): any {
 		return textState.index >= textState.text.length;
 	}
 
-	needsNewPage(textState: TextState) {
+	needsNewPage(textState?: any, ..._args: any[]): any {
 		return !this.isEndOfText(textState) && textState.y + textState.height > this.contents.height;
 	}
 
-	processEscapeCharacter(code: string, textState: TextState) {
+	processEscapeCharacter(code?: any, textState?: any, ..._args: any[]): any {
 		switch (code) {
 			case "$":
 				this._goldWindow.open();
@@ -344,12 +402,16 @@ export class Window_Message extends Window_Base {
 		}
 	}
 
-	startWait(count: number) {
+	startWait(count?: any, ..._args: any[]): any {
 		this._waitCount = count;
 	}
 
-	startPause() {
+	startPause(..._args: any[]): any {
 		this.startWait(10);
 		this.pause = true;
+	}
+
+	isWaiting(..._args: any[]): any {
+		return this.pause || this._waitCount > 0;
 	}
 }

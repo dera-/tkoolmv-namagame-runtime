@@ -1,10 +1,15 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Bitmap } from "../core/Bitmap";
+import { Rectangle } from "../core/Rectangle";
 import { Sprite } from "../core/Sprite";
+import { Utils } from "../core/Utils";
 import { Window } from "../core/Window";
+import { ColorManager } from "../managers/ColorManager";
 import { $gameSystem, $gameVariables, $gameActors, $gameParty } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
+import { SoundManager } from "../managers/SoundManager";
 import { TextManager } from "../managers/TextManager";
-import type { Game_Actor } from "../objects/GameActor";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 // Window.pngから色情報を取得するために毎回ImageDataを使い捨てるのが無駄なので、これらの変数で色情報をキャッシュする
 const textColorMap: { [num: number]: string } = {};
@@ -21,36 +26,143 @@ export interface TextState {
 
 export class Window_Base extends Window {
 	static _iconWidth: number = 32;
+
 	static _iconHeight: number = 32;
+
 	static _faceWidth: number = 144;
+
 	static _faceHeight: number = 144;
 
-	private _opening: boolean;
-	private _closing: boolean;
-	private _dimmerSprite: Sprite;
+	[key: string]: any;
 
-	constructor(x: number, y: number, width: number, height: number);
-	constructor(...args: any[]);
+	_opening: boolean;
+
+	_closing: boolean;
+
+	_dimmerSprite: Sprite;
+
 	constructor(...args: any[]) {
 		super(...args);
-		// if (Object.getPrototypeOf(this) === Window_Base.prototype) {
-		// 	this.initialize(this.x, this.y, this.width, this.height);
-		// }
 	}
 
-	initialize(x: number, y: number, width: number, height: number): void;
-	initialize(...args: any[]): void;
-	initialize(...args: any[]): void {
-		// 派生クラスの initialize() のシグネチャがまちまちのため
-		const x = args[0] as number;
-		const y = args[1] as number;
-		const width = args[2] as number;
-		const height = args[3] as number;
+	standardFontFace(..._args: any[]) {
+		return $gameSystem.mainFontFace();
+	}
 
-		super.initialize();
+	standardFontSize(..._args: any[]) {
+		return $gameSystem.mainFontSize();
+	}
 
+	standardPadding(..._args: any[]) {
+		return $gameSystem.windowPadding();
+	}
+
+	textPadding(..._args: any[]) {
+		return 6;
+	}
+
+	standardBackOpacity(..._args: any[]) {
+		return 192;
+	}
+
+	textColor(n: number, ..._args: any[]) {
+		if (!textColorMap[n]) {
+			const px: any = 96 + (n % 8) * 12 + 6;
+			const py: any = 144 + Math.floor(n / 8) * 12 + 6;
+			textColorMap[n] = this.windowskin.getPixel(px, py);
+		}
+		return textColorMap[n];
+	}
+
+	normalColor(..._args: any[]) {
+		return this.textColor(0);
+	}
+
+	crisisColor(..._args: any[]) {
+		return this.textColor(17);
+	}
+
+	deathColor(..._args: any[]) {
+		return this.textColor(18);
+	}
+
+	gaugeBackColor(..._args: any[]) {
+		return this.textColor(19);
+	}
+
+	hpGaugeColor1(..._args: any[]) {
+		return this.textColor(20);
+	}
+
+	hpGaugeColor2(..._args: any[]) {
+		return this.textColor(21);
+	}
+
+	mpGaugeColor1(..._args: any[]) {
+		return this.textColor(22);
+	}
+
+	mpGaugeColor2(..._args: any[]) {
+		return this.textColor(23);
+	}
+
+	mpCostColor(..._args: any[]) {
+		return this.textColor(23);
+	}
+
+	powerUpColor(..._args: any[]) {
+		return this.textColor(24);
+	}
+
+	powerDownColor(..._args: any[]) {
+		return this.textColor(25);
+	}
+
+	tpGaugeColor1(..._args: any[]) {
+		return this.textColor(28);
+	}
+
+	tpGaugeColor2(..._args: any[]) {
+		return this.textColor(29);
+	}
+
+	tpCostColor(..._args: any[]) {
+		return this.textColor(29);
+	}
+
+	pendingColor(..._args: any[]) {
+		if (!pendingColor) {
+			pendingColor = this.windowskin.getPixel(120, 120);
+		}
+		return pendingColor;
+	}
+
+	canvasToLocalX(x: number, ..._args: any[]) {
+		let node: any = this;
+		while (node && typeof node.x === "number") {
+			// g.Scene に到達すると x が存在しない
+			x -= node.x;
+			node = node.parent as any;
+		}
+		return x;
+	}
+
+	canvasToLocalY(y: number, ..._args: any[]) {
+		let node: any = this;
+		while (node && typeof node.y === "number") {
+			// g.Scene に到達すると y が存在しない
+			y -= node.y;
+			node = node.parent as any;
+		}
+		return y;
+	}
+
+	initialize(rect?: any, y?: any, width?: any, height?: any, ..._args: any[]): any {
+		Window.prototype.initialize.call(this);
+		if (typeof rect === "number") rect = new Rectangle(rect, y, width, height);
 		this.loadWindowskin();
-		this.move(x, y, width, height);
+		this.checkRectObject(rect);
+		this.move(rect.x, rect.y, rect.width, rect.height);
 		this.updatePadding();
 		this.updateBackOpacity();
 		this.updateTone();
@@ -60,89 +172,110 @@ export class Window_Base extends Window {
 		this._dimmerSprite = null;
 	}
 
-	lineHeight() {
-		return 36;
+	destroy(options?: any, ..._args: any[]): any {
+		this.destroyContents();
+		if (this._dimmerSprite) {
+			this._dimmerSprite.bitmap.destroy();
+		}
+		Window.prototype.destroy.call(this, options);
 	}
 
-	standardFontFace() {
-		if ($gameSystem.isChinese()) {
-			return "SimHei, Heiti TC, sans-serif";
-		} else if ($gameSystem.isKorean()) {
-			return "Dotum, AppleGothic, sans-serif";
-		} else {
-			return "GameFont";
+	checkRectObject(rect?: any, ..._args: any[]): any {
+		if (typeof rect !== "object" || !("x" in rect)) {
+			// Probably MV plugin is used
+			throw new Error("Argument must be a Rectangle");
 		}
 	}
 
-	standardFontSize() {
-		return 28;
+	lineHeight(..._args: any[]): any {
+		return 36;
 	}
 
-	standardPadding() {
-		return 18;
+	itemWidth(..._args: any[]): any {
+		return this.innerWidth;
 	}
 
-	textPadding() {
-		return 6;
+	itemHeight(..._args: any[]): any {
+		return this.lineHeight();
 	}
 
-	standardBackOpacity() {
-		return 192;
+	itemPadding(..._args: any[]): any {
+		return 8;
 	}
 
-	loadWindowskin() {
+	baseTextRect(..._args: any[]): any {
+		const rect: any = new Rectangle(0, 0, this.innerWidth, this.innerHeight);
+		rect.pad(-this.itemPadding(), 0);
+		return rect;
+	}
+
+	loadWindowskin(..._args: any[]): any {
 		this.windowskin = ImageManager.loadSystem("Window");
 	}
 
-	updatePadding() {
-		this.padding = this.standardPadding();
+	updatePadding(..._args: any[]): any {
+		this.padding = $gameSystem.windowPadding();
 	}
 
-	updateBackOpacity() {
-		this.backOpacity = this.standardBackOpacity();
+	updateBackOpacity(..._args: any[]): any {
+		this.backOpacity = $gameSystem.windowOpacity();
 	}
 
-	contentsWidth() {
-		return this.width - this.standardPadding() * 2;
+	fittingHeight(numLines?: any, ..._args: any[]): any {
+		return numLines * this.itemHeight() + $gameSystem.windowPadding() * 2;
 	}
 
-	contentsHeight() {
-		return this.height - this.standardPadding() * 2;
-	}
-
-	fittingHeight(numLines: number) {
-		return numLines * this.lineHeight() + this.standardPadding() * 2;
-	}
-
-	updateTone() {
-		const tone = $gameSystem.windowTone();
+	updateTone(..._args: any[]): any {
+		const tone: any = $gameSystem.windowTone();
 		this.setTone(tone[0], tone[1], tone[2]);
 	}
 
-	createContents() {
-		this.contents = new Bitmap(this.contentsWidth(), this.contentsHeight());
+	createContents(..._args: any[]): any {
+		const width: any = this.contentsWidth();
+		const height: any = this.contentsHeight();
+		this.destroyContents();
+		this.contents = new Bitmap(width, height);
+		this.contentsBack = new Bitmap(width, height);
 		this.resetFontSettings();
 	}
 
-	resetFontSettings() {
-		this.contents.fontFace = this.standardFontFace();
-		this.contents.fontSize = this.standardFontSize();
+	destroyContents(..._args: any[]): any {
+		if (this.contents) {
+			this.contents.destroy();
+		}
+		if (this.contentsBack) {
+			this.contentsBack.destroy();
+		}
+	}
+
+	contentsWidth(..._args: any[]): any {
+		return this.innerWidth;
+	}
+
+	contentsHeight(..._args: any[]): any {
+		return this.innerHeight;
+	}
+
+	resetFontSettings(..._args: any[]): any {
+		this.contents.fontFace = $gameSystem.mainFontFace();
+		this.contents.fontSize = $gameSystem.mainFontSize();
 		this.resetTextColor();
 	}
 
-	resetTextColor() {
-		this.changeTextColor(this.normalColor());
+	resetTextColor(..._args: any[]): any {
+		this.changeTextColor(ColorManager.normalColor());
+		this.changeOutlineColor(ColorManager.outlineColor());
 	}
 
-	update() {
-		super.update();
+	update(..._args: any[]): any {
+		Window.prototype.update.call(this);
 		this.updateTone();
 		this.updateOpen();
 		this.updateClose();
 		this.updateBackgroundDimmer();
 	}
 
-	updateOpen() {
+	updateOpen(..._args: any[]): any {
 		if (this._opening) {
 			this.openness += 32;
 			if (this.isOpen()) {
@@ -151,7 +284,7 @@ export class Window_Base extends Window {
 		}
 	}
 
-	updateClose() {
+	updateClose(..._args: any[]): any {
 		if (this._closing) {
 			this.openness -= 32;
 			if (this.isClosed()) {
@@ -160,224 +293,196 @@ export class Window_Base extends Window {
 		}
 	}
 
-	open() {
+	open(..._args: any[]): any {
 		if (!this.isOpen()) {
 			this._opening = true;
 		}
 		this._closing = false;
 	}
 
-	close() {
+	close(..._args: any[]): any {
 		if (!this.isClosed()) {
 			this._closing = true;
 		}
 		this._opening = false;
 	}
 
-	isOpening() {
+	isOpening(..._args: any[]): any {
 		return this._opening;
 	}
 
-	isClosing() {
+	isClosing(..._args: any[]): any {
 		return this._closing;
 	}
 
-	show() {
+	show(..._args: any[]): any {
 		this.visible = true;
 	}
 
-	hide() {
+	hide(..._args: any[]): any {
 		this.visible = false;
 	}
 
-	activate() {
+	activate(..._args: any[]): any {
 		this.active = true;
 	}
 
-	deactivate() {
+	deactivate(..._args: any[]): any {
 		this.active = false;
 	}
 
-	textColor(n: number) {
-		if (!textColorMap[n]) {
-			const px = 96 + (n % 8) * 12 + 6;
-			const py = 144 + Math.floor(n / 8) * 12 + 6;
-			textColorMap[n] = this.windowskin.getPixel(px, py);
-		}
-		return textColorMap[n];
+	systemColor(..._args: any[]): any {
+		return ColorManager.systemColor();
 	}
 
-	normalColor() {
-		return this.textColor(0);
-	}
-
-	systemColor() {
-		return this.textColor(16);
-	}
-
-	crisisColor() {
-		return this.textColor(17);
-	}
-
-	deathColor() {
-		return this.textColor(18);
-	}
-
-	gaugeBackColor() {
-		return this.textColor(19);
-	}
-
-	hpGaugeColor1() {
-		return this.textColor(20);
-	}
-
-	hpGaugeColor2() {
-		return this.textColor(21);
-	}
-
-	mpGaugeColor1() {
-		return this.textColor(22);
-	}
-
-	mpGaugeColor2() {
-		return this.textColor(23);
-	}
-
-	mpCostColor() {
-		return this.textColor(23);
-	}
-
-	powerUpColor() {
-		return this.textColor(24);
-	}
-
-	powerDownColor() {
-		return this.textColor(25);
-	}
-
-	tpGaugeColor1() {
-		return this.textColor(28);
-	}
-
-	tpGaugeColor2() {
-		return this.textColor(29);
-	}
-
-	tpCostColor() {
-		return this.textColor(29);
-	}
-
-	pendingColor() {
-		if (!pendingColor) {
-			pendingColor = this.windowskin.getPixel(120, 120);
-		}
-		return pendingColor;
-	}
-
-	translucentOpacity() {
+	translucentOpacity(..._args: any[]): any {
 		return 160;
 	}
 
-	changeTextColor(color: string) {
+	changeTextColor(color?: any, ..._args: any[]): any {
 		this.contents.textColor = color;
 	}
 
-	changePaintOpacity(enabled: boolean) {
+	changeOutlineColor(color?: any, ..._args: any[]): any {
+		this.contents.outlineColor = color;
+	}
+
+	changePaintOpacity(enabled?: any, ..._args: any[]): any {
 		this.contents.paintOpacity = enabled ? 255 : this.translucentOpacity();
 	}
 
-	drawText(text: string | number, x: number, y: number, maxWidth?: number, align?: any) {
+	drawRect(x?: any, y?: any, width?: any, height?: any, ..._args: any[]): any {
+		const outlineColor: any = this.contents.outlineColor;
+		const mainColor: any = this.contents.textColor;
+		this.contents.fillRect(x, y, width, height, outlineColor);
+		this.contents.fillRect(x + 1, y + 1, width - 2, height - 2, mainColor);
+	}
+
+	drawText(text?: any, x?: any, y?: any, maxWidth?: any, align?: any, ..._args: any[]): any {
 		this.contents.drawText(text, x, y, maxWidth, this.lineHeight(), align);
 	}
 
-	textWidth(text: string) {
+	textWidth(text?: any, ..._args: any[]): any {
 		return this.contents.measureTextWidth(text);
 	}
 
-	// NOTE: なぜかWindow_BattleLogだけが第４引数を与えていた
-	drawTextEx(text: string, x: number, y: number, _width?: number) {
-		if (text) {
-			const textState: TextState = { index: 0, x: x, y: y, left: x, text: "", height: 0 };
-			textState.text = this.convertEscapeCharacters(text);
-			textState.height = this.calcTextHeight(textState, false);
-			this.resetFontSettings();
-			while (textState.index < textState.text.length) {
-				this.processCharacter(textState);
-			}
-			return textState.x - x;
-		} else {
-			return 0;
-		}
+	drawTextEx(text?: any, x?: any, y?: any, width?: any, ..._args: any[]): any {
+		this.resetFontSettings();
+		const textState: any = this.createTextState(text, x, y, width);
+		this.processAllText(textState);
+		return textState.outputWidth;
 	}
 
-	convertEscapeCharacters(text: string) {
+	textSizeEx(text?: any, ..._args: any[]): any {
+		this.resetFontSettings();
+		const textState: any = this.createTextState(text, 0, 0, 0);
+		textState.drawing = false;
+		this.processAllText(textState);
+		return { width: textState.outputWidth, height: textState.outputHeight };
+	}
+
+	createTextState(text?: any, x?: any, y?: any, width?: any, ..._args: any[]): any {
+		const rtl: any = Utils.containsArabic(text);
+		const textState: any = {};
+		textState.text = this.convertEscapeCharacters(text);
+		textState.index = 0;
+		textState.x = rtl ? x + width : x;
+		textState.y = y;
+		textState.width = width;
+		textState.height = this.calcTextHeight(textState);
+		textState.startX = textState.x;
+		textState.startY = textState.y;
+		textState.rtl = rtl;
+		textState.buffer = this.createTextBuffer(rtl);
+		textState.drawing = true;
+		textState.outputWidth = 0;
+		textState.outputHeight = 0;
+		return textState;
+	}
+
+	processAllText(textState?: any, ..._args: any[]): any {
+		while (textState.index < textState.text.length) {
+			this.processCharacter(textState);
+		}
+		this.flushTextState(textState);
+	}
+
+	flushTextState(textState?: any, ..._args: any[]): any {
+		const text: any = textState.buffer;
+		const rtl: any = textState.rtl;
+		const width: any = this.textWidth(text);
+		const height: any = textState.height;
+		const x: any = rtl ? textState.x - width : textState.x;
+		const y: any = textState.y;
+		if (textState.drawing) {
+			this.contents.drawText(text, x, y, width, height);
+		}
+		textState.x += rtl ? -width : width;
+		textState.buffer = this.createTextBuffer(rtl);
+		const outputWidth: any = Math.abs(textState.x - textState.startX);
+		if (textState.outputWidth < outputWidth) {
+			textState.outputWidth = outputWidth;
+		}
+		textState.outputHeight = y - textState.startY + height;
+	}
+
+	createTextBuffer(rtl?: any, ..._args: any[]): any {
+		// U+202B: RIGHT-TO-LEFT EMBEDDING
+		return rtl ? "\u202B" : "";
+	}
+
+	convertEscapeCharacters(text?: any, ..._args: any[]): any {
+		/* eslint no-control-regex: 0 */
 		text = text.replace(/\\/g, "\x1b");
 		text = text.replace(/\x1b\x1b/g, "\\");
-		text = text.replace(/\x1bV\[(\d+)\]/gi, (_match, p1) => {
-			return $gameVariables.value(parseInt(p1, 10)) + "";
-		});
-		text = text.replace(/\x1bV\[(\d+)\]/gi, (_match, p1) => {
-			return $gameVariables.value(parseInt(p1, 10)) + "";
-		});
-		text = text.replace(/\x1bN\[(\d+)\]/gi, (_match, p1) => {
-			return this.actorName(parseInt(p1, 10));
-		});
-		text = text.replace(/\x1bP\[(\d+)\]/gi, (_match, p1) => {
-			return this.partyMemberName(parseInt(p1, 10));
-		});
+		while (text.match(/\x1bV\[(\d+)\]/gi)) {
+			text = text.replace(/\x1bV\[(\d+)\]/gi, (_: any, p1: any) => $gameVariables.value(parseInt(p1, 10)));
+		}
+		text = text.replace(/\x1bN\[(\d+)\]/gi, (_: any, p1: any) => this.actorName(parseInt(p1, 10)));
+		text = text.replace(/\x1bP\[(\d+)\]/gi, (_: any, p1: any) => this.partyMemberName(parseInt(p1, 10)));
 		text = text.replace(/\x1bG/gi, TextManager.currencyUnit);
 		return text;
 	}
 
-	actorName(n: number) {
-		const actor = n >= 1 ? $gameActors.actor(n) : null;
+	actorName(n?: any, ..._args: any[]): any {
+		const actor: any = n >= 1 ? $gameActors.actor(n) : null;
 		return actor ? actor.name() : "";
 	}
 
-	partyMemberName(n: number) {
-		const actor = n >= 1 ? $gameParty.members()[n - 1] : null;
+	partyMemberName(n?: any, ..._args: any[]): any {
+		const actor: any = n >= 1 ? $gameParty.members()[n - 1] : null;
 		return actor ? actor.name() : "";
 	}
 
-	processCharacter(textState: TextState) {
-		switch (textState.text[textState.index]) {
-			case "\n":
-				this.processNewLine(textState);
-				break;
-			case "\f":
-				this.processNewPage(textState);
-				break;
-			case "\x1b":
-				this.processEscapeCharacter(this.obtainEscapeCode(textState), textState);
-				break;
-			default:
-				this.processNormalCharacter(textState);
-				break;
+	processCharacter(textState?: any, ..._args: any[]): any {
+		const c: any = textState.text[textState.index++];
+		if (c.charCodeAt(0) < 0x20) {
+			this.flushTextState(textState);
+			this.processControlCharacter(textState, c);
+		} else {
+			textState.buffer += c;
 		}
 	}
 
-	processNormalCharacter(textState: TextState) {
-		const c = textState.text[textState.index++];
-		const w = this.textWidth(c);
-		this.contents.drawText(c, textState.x, textState.y, w * 2, textState.height);
-		textState.x += w;
+	processControlCharacter(textState?: any, c?: any, ..._args: any[]): any {
+		if (c === "\n") {
+			this.processNewLine(textState);
+		}
+		if (c === "\x1b") {
+			const code: any = this.obtainEscapeCode(textState);
+			this.processEscapeCharacter(code, textState);
+		}
 	}
 
-	processNewLine(textState: TextState) {
-		textState.x = textState.left;
+	processNewLine(textState?: any, ..._args: any[]): any {
+		textState.x = textState.startX;
 		textState.y += textState.height;
-		textState.height = this.calcTextHeight(textState, false);
-		textState.index++;
+		textState.height = this.calcTextHeight(textState);
 	}
 
-	processNewPage(textState: TextState) {
-		textState.index++;
-	}
-
-	obtainEscapeCode(textState: TextState) {
-		textState.index++;
-		const regExp = /^[\$\.\|\^!><\{\}\\]|^[A-Z]+/i;
-		const arr = regExp.exec(textState.text.slice(textState.index));
+	obtainEscapeCode(textState?: any, ..._args: any[]): any {
+		const regExp: any = /^[$.|^!><{}\\]|^[A-Z]+/i;
+		const arr: any = regExp.exec(textState.text.slice(textState.index));
 		if (arr) {
 			textState.index += arr[0].length;
 			return arr[0].toUpperCase();
@@ -386,23 +491,33 @@ export class Window_Base extends Window {
 		}
 	}
 
-	obtainEscapeParam(textState: TextState) {
-		const arr = /^\[\d+\]/.exec(textState.text.slice(textState.index));
+	obtainEscapeParam(textState?: any, ..._args: any[]): any {
+		const regExp: any = /^\[\d+\]/;
+		const arr: any = regExp.exec(textState.text.slice(textState.index));
 		if (arr) {
 			textState.index += arr[0].length;
 			return parseInt(arr[0].slice(1), 10);
 		} else {
-			return /* ""*/ 0; // 空文字列はコンテキストによってはゼロ扱いになる
+			return "";
 		}
 	}
 
-	processEscapeCharacter(code: string, textState: TextState) {
+	processEscapeCharacter(code?: any, textState?: any, ..._args: any[]): any {
 		switch (code) {
 			case "C":
-				this.changeTextColor(this.textColor(this.obtainEscapeParam(textState)));
+				this.processColorChange(this.obtainEscapeParam(textState));
 				break;
 			case "I":
 				this.processDrawIcon(this.obtainEscapeParam(textState), textState);
+				break;
+			case "PX":
+				textState.x = this.obtainEscapeParam(textState);
+				break;
+			case "PY":
+				textState.y = this.obtainEscapeParam(textState);
+				break;
+			case "FS":
+				this.contents.fontSize = this.obtainEscapeParam(textState);
 				break;
 			case "{":
 				this.makeFontBigger();
@@ -413,248 +528,120 @@ export class Window_Base extends Window {
 		}
 	}
 
-	processDrawIcon(iconIndex: number, textState: TextState) {
-		this.drawIcon(iconIndex, textState.x + 2, textState.y + 2);
-		textState.x += Window_Base._iconWidth + 4;
+	processColorChange(colorIndex?: any, ..._args: any[]): any {
+		this.changeTextColor(ColorManager.textColor(colorIndex));
 	}
 
-	makeFontBigger() {
+	processDrawIcon(iconIndex?: any, textState?: any, ..._args: any[]): any {
+		const deltaX: any = ImageManager.standardIconWidth - ImageManager.iconWidth;
+		const deltaY: any = ImageManager.standardIconHeight - ImageManager.iconHeight;
+		if (textState.drawing) {
+			const x: any = textState.x + deltaX / 2 + 2;
+			const y: any = textState.y + deltaY / 2 + 2;
+			this.drawIcon(iconIndex, x, y);
+		}
+		textState.x += ImageManager.standardIconWidth + 4;
+	}
+
+	makeFontBigger(..._args: any[]): any {
 		if (this.contents.fontSize <= 96) {
 			this.contents.fontSize += 12;
 		}
 	}
 
-	makeFontSmaller() {
+	makeFontSmaller(..._args: any[]): any {
 		if (this.contents.fontSize >= 24) {
 			this.contents.fontSize -= 12;
 		}
 	}
 
-	calcTextHeight(textState: TextState, all: boolean) {
-		const lastFontSize = this.contents.fontSize;
-		let textHeight = 0;
-		const lines = textState.text.slice(textState.index).split("\n");
-		const maxLines = all ? lines.length : 1;
-
-		for (let i = 0; i < maxLines; i++) {
-			let maxFontSize = this.contents.fontSize;
-			const regExp = /\x1b[\{\}]/g;
-			for (;;) {
-				const array = regExp.exec(lines[i]);
-				if (array) {
-					if (array[0] === "\x1b{") {
-						this.makeFontBigger();
-					}
-					if (array[0] === "\x1b}") {
-						this.makeFontSmaller();
-					}
-					if (maxFontSize < this.contents.fontSize) {
-						maxFontSize = this.contents.fontSize;
-					}
-				} else {
-					break;
-				}
-			}
-			textHeight += maxFontSize + 8;
-		}
-
-		this.contents.fontSize = lastFontSize;
-		return textHeight;
+	calcTextHeight(textState?: any, _all?: boolean, ..._args: any[]): any {
+		const fontSize: any = this.contents.fontSize;
+		const lines: any = textState.text.slice(textState.index).split("\n");
+		const height: any = this.maxFontSizeInLine(lines[0]) + this.lineHeight() - $gameSystem.mainFontSize();
+		this.contents.fontSize = fontSize;
+		return height;
 	}
 
-	drawIcon(iconIndex: number, x: number, y: number) {
-		// TODO: もしかするとシーン構築で予めロードする必要があるかも
-		const bitmap = ImageManager.loadSystem("IconSet");
-		const pw = Window_Base._iconWidth;
-		const ph = Window_Base._iconHeight;
-		const sx = (iconIndex % 16) * pw;
-		const sy = Math.floor(iconIndex / 16) * ph;
+	maxFontSizeInLine(line?: any, ..._args: any[]): any {
+		let maxFontSize: any = this.contents.fontSize;
+		const regExp: any = /\x1b({|}|FS)(\[(\d+)])?/gi;
+		for (;;) {
+			const array: any = regExp.exec(line);
+			if (!array) {
+				break;
+			}
+			const code: any = String(array[1]).toUpperCase();
+			if (code === "{") {
+				this.makeFontBigger();
+			} else if (code === "}") {
+				this.makeFontSmaller();
+			} else if (code === "FS") {
+				this.contents.fontSize = parseInt(array[3], 10);
+			}
+			if (this.contents.fontSize > maxFontSize) {
+				maxFontSize = this.contents.fontSize;
+			}
+		}
+		return maxFontSize;
+	}
+
+	drawIcon(iconIndex?: any, x?: any, y?: any, ..._args: any[]): any {
+		const bitmap: any = ImageManager.loadSystem("IconSet");
+		const pw: any = ImageManager.iconWidth;
+		const ph: any = ImageManager.iconHeight;
+		const sx: any = (iconIndex % 16) * pw;
+		const sy: any = Math.floor(iconIndex / 16) * ph;
 		this.contents.blt(bitmap, sx, sy, pw, ph, x, y);
 	}
 
-	drawFace(faceName: string, faceIndex: number, x: number, y: number, width?: number, height?: number) {
-		width = width || Window_Base._faceWidth;
-		height = height || Window_Base._faceHeight;
-		const bitmap = ImageManager.loadFace(faceName); // このあとで `blt` してるので、読み込み済みでなければならないはず。
-		const pw = Window_Base._faceWidth;
-		const ph = Window_Base._faceHeight;
-		const sw = Math.min(width, pw);
-		const sh = Math.min(height, ph);
-		const dx = Math.floor(x + Math.max(width - pw, 0) / 2);
-		const dy = Math.floor(y + Math.max(height - ph, 0) / 2);
-		const sx = (faceIndex % 4) * pw + (pw - sw) / 2;
-		const sy = Math.floor(faceIndex / 4) * ph + (ph - sh) / 2;
+	drawFace(faceName?: any, faceIndex?: any, x?: any, y?: any, width?: any, height?: any, ..._args: any[]): any {
+		width = width || ImageManager.standardFaceWidth;
+		height = height || ImageManager.standardFaceHeight;
+		const bitmap: any = ImageManager.loadFace(faceName);
+		const pw: any = ImageManager.faceWidth;
+		const ph: any = ImageManager.faceHeight;
+		const sw: any = Math.min(width, pw);
+		const sh: any = Math.min(height, ph);
+		const dx: any = Math.floor(x + Math.max(width - pw, 0) / 2);
+		const dy: any = Math.floor(y + Math.max(height - ph, 0) / 2);
+		const sx: any = Math.floor((faceIndex % 4) * pw + (pw - sw) / 2);
+		const sy: any = Math.floor(Math.floor(faceIndex / 4) * ph + (ph - sh) / 2);
 		this.contents.blt(bitmap, sx, sy, sw, sh, dx, dy);
 	}
 
-	drawCharacter(characterName: string, characterIndex: number, x: number, y: number) {
-		const bitmap = ImageManager.loadCharacter(characterName);
-		const big = ImageManager.isBigCharacter(characterName);
-		const pw = bitmap.width / (big ? 3 : 12);
-		const ph = bitmap.height / (big ? 4 : 8);
-		const n = characterIndex;
-		const sx = ((n % 4) * 3 + 1) * pw;
-		const sy = Math.floor(n / 4) * 4 * ph;
+	drawCharacter(characterName?: any, characterIndex?: any, x?: any, y?: any, ..._args: any[]): any {
+		const bitmap: any = ImageManager.loadCharacter(characterName);
+		const big: any = ImageManager.isBigCharacter(characterName);
+		const pw: any = bitmap.width / (big ? 3 : 12);
+		const ph: any = bitmap.height / (big ? 4 : 8);
+		const n: any = big ? 0 : characterIndex;
+		const sx: any = ((n % 4) * 3 + 1) * pw;
+		const sy: any = Math.floor(n / 4) * 4 * ph;
 		this.contents.blt(bitmap, sx, sy, pw, ph, x - pw / 2, y - ph);
 	}
 
-	drawGauge(x: number, y: number, width: number, rate: number, color1: string, color2: string) {
-		const fillW = Math.floor(width * rate);
-		const gaugeY = y + this.lineHeight() - 8;
-		this.contents.fillRect(x, gaugeY, width, 6, this.gaugeBackColor());
-		this.contents.gradientFillRect(x, gaugeY, fillW, 6, color1, color2);
-	}
-
-	hpColor(actor: Game_Actor) {
-		if (actor.isDead()) {
-			return this.deathColor();
-		} else if (actor.isDying()) {
-			return this.crisisColor();
-		} else {
-			return this.normalColor();
-		}
-	}
-
-	mpColor(_actor: Game_Actor) {
-		return this.normalColor();
-	}
-
-	tpColor(_actor: Game_Actor) {
-		return this.normalColor();
-	}
-
-	drawActorCharacter(actor: Game_Actor, x: number, y: number) {
-		this.drawCharacter(actor.characterName(), actor.characterIndex(), x, y);
-	}
-
-	drawActorFace(actor: Game_Actor, x: number, y: number, width?: number, height?: number) {
-		this.drawFace(actor.faceName(), actor.faceIndex(), x, y, width, height);
-	}
-
-	drawActorName(actor: Game_Actor, x: number, y: number, width?: number) {
-		width = width || 168;
-		this.changeTextColor(this.hpColor(actor));
-		this.drawText(actor.name(), x, y, width);
-	}
-
-	drawActorClass(actor: Game_Actor, x: number, y: number, width?: number) {
-		width = width || 168;
-		this.resetTextColor();
-		this.drawText(actor.currentClass().name, x, y, width);
-	}
-
-	drawActorNickname(actor: Game_Actor, x: number, y: number, width?: number) {
-		width = width || 270;
-		this.resetTextColor();
-		this.drawText(actor.nickname(), x, y, width);
-	}
-
-	drawActorLevel(actor: Game_Actor, x: number, y: number) {
-		this.changeTextColor(this.systemColor());
-		this.drawText(TextManager.levelA, x, y, 48);
-		this.resetTextColor();
-		this.drawText(actor.level + "", x + 84, y, 36, "right");
-	}
-
-	drawActorIcons(actor: Game_Actor, x: number, y: number, width?: number) {
-		width = width || 144;
-		const icons = actor.allIcons().slice(0, Math.floor(width / Window_Base._iconWidth));
-		for (let i = 0; i < icons.length; i++) {
-			this.drawIcon(icons[i], x + Window_Base._iconWidth * i, y + 2);
-		}
-	}
-
-	drawCurrentAndMax(current: string | number, max: number, x: number, y: number, width: number, color1: string, color2: string) {
-		const labelWidth = this.textWidth("HP");
-		const valueWidth = this.textWidth("0000");
-		const slashWidth = this.textWidth("/");
-		const x1 = x + width - valueWidth;
-		const x2 = x1 - slashWidth;
-		const x3 = x2 - valueWidth;
-		if (x3 >= x + labelWidth) {
-			this.changeTextColor(color1);
-			this.drawText(current, x3, y, valueWidth, "right");
-			this.changeTextColor(color2);
-			this.drawText("/", x2, y, slashWidth, "right");
-			this.drawText(max, x1, y, valueWidth, "right");
-		} else {
-			this.changeTextColor(color1);
-			this.drawText(current, x1, y, valueWidth, "right");
-		}
-	}
-
-	drawActorHp(actor: Game_Actor, x: number, y: number, width?: number) {
-		width = width || 186;
-		const color1 = this.hpGaugeColor1();
-		const color2 = this.hpGaugeColor2();
-		this.drawGauge(x, y, width, actor.hpRate(), color1, color2);
-		this.changeTextColor(this.systemColor());
-		this.drawText(TextManager.hpA, x, y, 44);
-		this.drawCurrentAndMax(actor.hp + "", actor.mhp, x, y, width, this.hpColor(actor), this.normalColor());
-	}
-
-	drawActorMp(actor: Game_Actor, x: number, y: number, width?: number) {
-		width = width || 186;
-		const color1 = this.mpGaugeColor1();
-		const color2 = this.mpGaugeColor2();
-		this.drawGauge(x, y, width, actor.mpRate(), color1, color2);
-		this.changeTextColor(this.systemColor());
-		this.drawText(TextManager.mpA, x, y, 44);
-		this.drawCurrentAndMax(actor.mp, actor.mmp, x, y, width, this.mpColor(actor), this.normalColor());
-	}
-
-	drawActorTp(actor: Game_Actor, x: number, y: number, width: number) {
-		width = width || 96;
-		const color1 = this.tpGaugeColor1();
-		const color2 = this.tpGaugeColor2();
-		this.drawGauge(x, y, width, actor.tpRate(), color1, color2);
-		this.changeTextColor(this.systemColor());
-		this.drawText(TextManager.tpA, x, y, 44);
-		this.changeTextColor(this.tpColor(actor));
-		this.drawText(actor.tp, x + width - 64, y, 64, "right");
-	}
-
-	drawActorSimpleStatus(actor: Game_Actor, x: number, y: number, width: number) {
-		const lineHeight = this.lineHeight();
-		const x2 = x + 180;
-		const width2 = Math.min(200, width - 180 - this.textPadding());
-		this.drawActorName(actor, x, y);
-		this.drawActorLevel(actor, x, y + lineHeight * 1);
-		this.drawActorIcons(actor, x, y + lineHeight * 2);
-		this.drawActorClass(actor, x2, y);
-		this.drawActorHp(actor, x2, y + lineHeight * 1, width2);
-		this.drawActorMp(actor, x2, y + lineHeight * 2, width2);
-	}
-
-	drawItemName(item: any, x: number, y: number, width?: number) {
-		width = width || 312;
+	drawItemName(item?: any, x?: any, y?: any, width?: any, ..._args: any[]): any {
 		if (item) {
-			const iconBoxWidth = Window_Base._iconWidth + 4;
+			const iconY: any = y + (this.lineHeight() - ImageManager.iconHeight) / 2;
+			const delta: any = ImageManager.standardIconWidth - ImageManager.iconWidth;
+			const textMargin: any = ImageManager.standardIconWidth + 4;
+			const itemWidth: any = Math.max(0, width - textMargin);
 			this.resetTextColor();
-			this.drawIcon(item.iconIndex, x + 2, y + 2);
-			this.drawText(item.name, x + iconBoxWidth, y, width - iconBoxWidth);
+			this.drawIcon(item.iconIndex, x + delta / 2, iconY);
+			this.drawText(item.name, x + textMargin, y, itemWidth);
 		}
 	}
 
-	drawCurrencyValue(value: number, unit: string, x: number, y: number, width: number) {
-		const unitWidth = Math.min(80, this.textWidth(unit));
+	drawCurrencyValue(value?: any, unit?: any, x?: any, y?: any, width?: any, ..._args: any[]): any {
+		const unitWidth: any = Math.min(80, this.textWidth(unit));
 		this.resetTextColor();
 		this.drawText(value, x, y, width - unitWidth - 6, "right");
-		this.changeTextColor(this.systemColor());
+		this.changeTextColor(ColorManager.systemColor());
 		this.drawText(unit, x + width - unitWidth, y, unitWidth, "right");
 	}
 
-	paramchangeTextColor(change: number) {
-		if (change > 0) {
-			return this.powerUpColor();
-		} else if (change < 0) {
-			return this.powerDownColor();
-		} else {
-			return this.normalColor();
-		}
-	}
-
-	setBackgroundType(type: number) {
+	setBackgroundType(type?: any, ..._args: any[]): any {
 		if (type === 0) {
 			this.opacity = 255;
 		} else {
@@ -667,13 +654,11 @@ export class Window_Base extends Window {
 		}
 	}
 
-	showBackgroundDimmer() {
+	showBackgroundDimmer(..._args: any[]): any {
 		if (!this._dimmerSprite) {
-			this._dimmerSprite = new Sprite(new Bitmap(0, 0));
-			// this._dimmerSprite.bitmap = new Bitmap(0, 0);
-			this.addChildToBack(this._dimmerSprite);
+			this.createDimmerSprite();
 		}
-		const bitmap = this._dimmerSprite.bitmap;
+		const bitmap: any = this._dimmerSprite.bitmap;
 		if (bitmap.width !== this.width || bitmap.height !== this.height) {
 			this.refreshDimmerBitmap();
 		}
@@ -681,26 +666,33 @@ export class Window_Base extends Window {
 		this.updateBackgroundDimmer();
 	}
 
-	hideBackgroundDimmer() {
+	createDimmerSprite(..._args: any[]): any {
+		this._dimmerSprite = new Sprite();
+		this._dimmerSprite.bitmap = new Bitmap(0, 0);
+		this._dimmerSprite.x = -4;
+		this.addChildToBack(this._dimmerSprite);
+	}
+
+	hideBackgroundDimmer(..._args: any[]): any {
 		if (this._dimmerSprite) {
 			this._dimmerSprite.visible = false;
 		}
 	}
 
-	updateBackgroundDimmer() {
+	updateBackgroundDimmer(..._args: any[]): any {
 		if (this._dimmerSprite) {
 			this._dimmerSprite.opacity = this.openness;
 		}
 	}
 
-	refreshDimmerBitmap() {
+	refreshDimmerBitmap(..._args: any[]): any {
 		if (this._dimmerSprite) {
-			const bitmap = this._dimmerSprite.bitmap;
-			const w = this.width;
-			const h = this.height;
-			const m = this.padding;
-			const c1 = this.dimColor1();
-			const c2 = this.dimColor2();
+			const bitmap: any = this._dimmerSprite.bitmap;
+			const w: any = this.width > 0 ? this.width + 8 : 0;
+			const h: any = this.height;
+			const m: any = this.padding;
+			const c1: any = ColorManager.dimColor1();
+			const c2: any = ColorManager.dimColor2();
 			bitmap.resize(w, h);
 			bitmap.gradientFillRect(0, 0, w, m, c2, c1, true);
 			bitmap.fillRect(0, m, w, h - m * 2, c1);
@@ -709,37 +701,15 @@ export class Window_Base extends Window {
 		}
 	}
 
-	dimColor1() {
-		return "rgba(0, 0, 0, 0.6)";
+	playCursorSound(..._args: any[]): any {
+		SoundManager.playCursor();
 	}
 
-	dimColor2() {
-		return "rgba(0, 0, 0, 0)";
+	playOkSound(..._args: any[]): any {
+		SoundManager.playOk();
 	}
 
-	canvasToLocalX(x: number) {
-		let node = this;
-		while (node && typeof node.x === "number") {
-			// g.Scene に到達すると x が存在しない
-			x -= node.x;
-			node = node.parent as any;
-		}
-		return x;
-	}
-
-	canvasToLocalY(y: number) {
-		let node = this;
-		while (node && typeof node.y === "number") {
-			// g.Scene に到達すると y が存在しない
-			y -= node.y;
-			node = node.parent as any;
-		}
-		return y;
-	}
-
-	reserveFaceImages() {
-		$gameParty.members().forEach((actor: Game_Actor) => {
-			ImageManager.reserveFace(actor.faceName());
-		});
+	playBuzzerSound(..._args: any[]): any {
+		SoundManager.playBuzzer();
 	}
 }

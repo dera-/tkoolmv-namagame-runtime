@@ -1,65 +1,57 @@
-import { Graphics } from "../core/Graphics";
-import { SoundManager } from "../managers/SoundManager";
+import { Utils } from "../core/Utils";
+import { ConfigManager } from "../managers/ConfigManager";
 import { TextManager } from "../managers/TextManager";
 import { Window_Command } from "./WindowCommand";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_Options extends Window_Command {
+	[key: string]: any;
+
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize(): void {
-		super.initialize(0, 0);
-		this.updatePlacement();
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Command.prototype.initialize.call(this, rect);
 	}
 
-	windowWidth(): number {
-		return 400;
-	}
-
-	windowHeight(): number {
-		return this.fittingHeight(Math.min(this.numVisibleRows(), 12));
-	}
-
-	updatePlacement(): void {
-		this.x = (Graphics.boxWidth - this.width) / 2;
-		this.y = (Graphics.boxHeight - this.height) / 2;
-	}
-
-	makeCommandList(): void {
+	makeCommandList(..._args: any[]): any {
 		this.addGeneralOptions();
 		this.addVolumeOptions();
 	}
 
-	addGeneralOptions(): void {
+	addGeneralOptions(..._args: any[]): any {
 		this.addCommand(TextManager.alwaysDash, "alwaysDash");
 		this.addCommand(TextManager.commandRemember, "commandRemember");
+		this.addCommand(TextManager.touchUI, "touchUI");
 	}
 
-	addVolumeOptions(): void {
+	addVolumeOptions(..._args: any[]): any {
 		this.addCommand(TextManager.bgmVolume, "bgmVolume");
 		this.addCommand(TextManager.bgsVolume, "bgsVolume");
 		this.addCommand(TextManager.meVolume, "meVolume");
 		this.addCommand(TextManager.seVolume, "seVolume");
 	}
 
-	drawItem(index: number): void {
-		const rect = this.itemRectForText(index);
-		const statusWidth = this.statusWidth();
-		const titleWidth = rect.width - statusWidth;
+	drawItem(index?: any, ..._args: any[]): any {
+		const title: any = this.commandName(index);
+		const status: any = this.statusText(index);
+		const rect: any = this.itemLineRect(index);
+		const statusWidth: any = this.statusWidth();
+		const titleWidth: any = rect.width - statusWidth;
 		this.resetTextColor();
 		this.changePaintOpacity(this.isCommandEnabled(index));
-		this.drawText(this.commandName(index), rect.x, rect.y, titleWidth, "left");
-		this.drawText(this.statusText(index), titleWidth, rect.y, statusWidth, "right");
+		this.drawText(title, rect.x, rect.y, titleWidth, "left");
+		this.drawText(status, rect.x + titleWidth, rect.y, statusWidth, "right");
 	}
 
-	statusWidth(): number {
+	statusWidth(..._args: any[]): any {
 		return 120;
 	}
 
-	statusText(index: number): string {
-		const symbol = this.commandSymbol(index);
-		const value = this.getConfigValue(symbol);
+	statusText(index?: any, ..._args: any[]): any {
+		const symbol: any = this.commandSymbol(index);
+		const value: any = this.getConfigValue(symbol);
 		if (this.isVolumeSymbol(symbol)) {
 			return this.volumeStatusText(value);
 		} else {
@@ -67,81 +59,77 @@ export class Window_Options extends Window_Command {
 		}
 	}
 
-	isVolumeSymbol(symbol: string): boolean {
-		return symbol.indexOf("Volume") !== -1;
+	isVolumeSymbol(symbol?: any, ..._args: any[]): any {
+		return symbol.includes("Volume");
 	}
 
-	booleanStatusText(value: any): string {
+	booleanStatusText(value?: any, ..._args: any[]): any {
 		return value ? "ON" : "OFF";
 	}
 
-	volumeStatusText(value: string): string {
+	volumeStatusText(value?: any, ..._args: any[]): any {
 		return value + "%";
 	}
 
-	processOk(): void {
-		const index = this.index();
-		const symbol = this.commandSymbol(index);
-		let value = this.getConfigValue(symbol);
+	processOk(..._args: any[]): any {
+		const index: any = this.index();
+		const symbol: any = this.commandSymbol(index);
 		if (this.isVolumeSymbol(symbol)) {
-			value += this.volumeOffset();
-			if (value > 100) {
-				value = 0;
-			}
-			value = value.clamp(0, 100);
-			this.changeValue(symbol, value);
+			this.changeVolume(symbol, true, true);
 		} else {
-			this.changeValue(symbol, !value);
+			this.changeValue(symbol, !this.getConfigValue(symbol));
 		}
 	}
 
-	cursorRight(_wrap: any): void {
-		const index = this.index();
-		const symbol = this.commandSymbol(index);
-		let value = this.getConfigValue(symbol);
+	cursorRight(..._args: any[]): any {
+		const index: any = this.index();
+		const symbol: any = this.commandSymbol(index);
 		if (this.isVolumeSymbol(symbol)) {
-			value += this.volumeOffset();
-			value = value.clamp(0, 100);
-			this.changeValue(symbol, value);
+			this.changeVolume(symbol, true, false);
 		} else {
 			this.changeValue(symbol, true);
 		}
 	}
 
-	cursorLeft(_wrap: any): void {
-		const index = this.index();
-		const symbol = this.commandSymbol(index);
-		let value = this.getConfigValue(symbol);
+	cursorLeft(..._args: any[]): any {
+		const index: any = this.index();
+		const symbol: any = this.commandSymbol(index);
 		if (this.isVolumeSymbol(symbol)) {
-			value -= this.volumeOffset();
-			value = value.clamp(0, 100);
-			this.changeValue(symbol, value);
+			this.changeVolume(symbol, false, false);
 		} else {
 			this.changeValue(symbol, false);
 		}
 	}
 
-	volumeOffset(): number {
-		return 20;
-	}
-
-	changeValue(symbol: string, value: any): void {
-		const lastValue = this.getConfigValue(symbol);
-		if (lastValue !== value) {
-			this.setConfigValue(symbol, value);
-			this.redrawItem(this.findSymbol(symbol));
-			SoundManager.playCursor();
+	changeVolume(symbol?: any, forward?: any, wrap?: any, ..._args: any[]): any {
+		const lastValue: any = this.getConfigValue(symbol);
+		const offset: any = this.volumeOffset();
+		const value: any = lastValue + (forward ? offset : -offset);
+		if (value > 100 && wrap) {
+			this.changeValue(symbol, 0);
+		} else {
+			this.changeValue(symbol, Utils.clamp(value, 0, 100));
 		}
 	}
 
-	getConfigValue(_symbol: string): any {
-		// オプション設定を保存する手段がないためConfigManagerは未実装なので、一旦0だけ返す
-		// return ConfigManager[symbol];
-		return 0;
+	volumeOffset(..._args: any[]): any {
+		return 20;
 	}
 
-	setConfigValue(_symbol: string, _volume: any): void {
-		// オプション設定を保存する手段がないためConfigManagerは未実装なので、コメントアウト
-		// ConfigManager[symbol] = volume;
+	changeValue(symbol?: any, value?: any, ..._args: any[]): any {
+		const lastValue: any = this.getConfigValue(symbol);
+		if (lastValue !== value) {
+			this.setConfigValue(symbol, value);
+			this.redrawItem(this.findSymbol(symbol));
+			this.playCursorSound();
+		}
+	}
+
+	getConfigValue(symbol?: any, ..._args: any[]): any {
+		return (ConfigManager as any)[symbol];
+	}
+
+	setConfigValue(symbol?: any, volume?: any, ..._args: any[]): any {
+		(ConfigManager as any)[symbol] = volume;
 	}
 }

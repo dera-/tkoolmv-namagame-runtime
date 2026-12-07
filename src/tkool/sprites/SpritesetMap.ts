@@ -1,3 +1,4 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Graphics } from "../core/Graphics";
 import { Sprite } from "../core/Sprite";
 import { Tilemap } from "../core/Tilemap";
@@ -5,31 +6,55 @@ import { TilingSprite } from "../core/TilingSprite";
 import { Utils } from "../core/Utils";
 import { Weather } from "../core/Weather";
 import { $gameMap, $gamePlayer, $gameScreen } from "../managers/globals";
+import { $gameTemp } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
+import { Sprite_Balloon } from "./SpriteBalloon";
 import { Sprite_Character } from "./SpriteCharacter";
 import { Sprite_Destination } from "./SpriteDestination";
 import { Spriteset_Base } from "./SpritesetBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Spriteset_Map extends Spriteset_Base {
-	private _characterSprites: Sprite_Character[];
-	private _tilemap: Tilemap;
-	private _tileset: any; // TODO: 型定義する
-	private _shadowSprite: Sprite;
-	private _destinationSprite: Sprite_Destination;
-	private _weather: Weather;
-	private _parallax: TilingSprite;
-	private _parallaxName: string;
+	[key: string]: any;
+
+	_characterSprites: Sprite_Character[];
+
+	_tilemap: Tilemap;
+
+	_tileset: any;
+
+	_shadowSprite: Sprite;
+
+	_destinationSprite: Sprite_Destination;
+
+	_weather: Weather;
+
+	_parallax: TilingSprite;
+
+	_parallaxName: string;
 
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize() {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Spriteset_Base.prototype.initialize.call(this);
+		this._balloonSprites = [];
 	}
 
-	createLowerLayer() {
-		super.createLowerLayer();
+	destroy(options?: any, ..._args: any[]): any {
+		this.removeAllBalloons();
+		Spriteset_Base.prototype.destroy.call(this, options);
+	}
+
+	loadSystemImages(..._args: any[]): any {
+		Spriteset_Base.prototype.loadSystemImages.call(this);
+		ImageManager.loadSystem("Balloon");
+		ImageManager.loadSystem("Shadow1");
+	}
+
+	createLowerLayer(..._args: any[]): any {
+		Spriteset_Base.prototype.createLowerLayer.call(this);
 		this.createParallax();
 		this.createTilemap();
 		this.createCharacters();
@@ -38,81 +63,75 @@ export class Spriteset_Map extends Spriteset_Base {
 		this.createWeather();
 	}
 
-	update() {
-		super.update();
+	update(..._args: any[]): any {
+		Spriteset_Base.prototype.update.call(this);
 		this.updateTileset();
 		this.updateParallax();
 		this.updateTilemap();
 		this.updateShadow();
 		this.updateWeather();
+		this.updateAnimations();
+		this.updateBalloons();
 	}
 
-	hideCharacters() {
-		for (let i = 0; i < this._characterSprites.length; i++) {
-			const sprite = this._characterSprites[i];
-			if (!sprite.isTile()) {
+	hideCharacters(..._args: any[]): any {
+		for (const sprite of this._characterSprites) {
+			if (!sprite.isTile() && !sprite.isObjectCharacter()) {
 				sprite.hide();
 			}
 		}
 	}
 
-	createParallax() {
+	createParallax(..._args: any[]): any {
 		this._parallax = new TilingSprite();
 		this._parallax.move(0, 0, Graphics.width, Graphics.height);
 		this._baseSprite.addChild(this._parallax);
 	}
 
-	createTilemap() {
-		// if (Graphics.isWebGL()) {
-		// 	this._tilemap = new ShaderTilemap();
-		// } else {
-		// 	this._tilemap = new Tilemap();
-		// }
-		this._tilemap = new Tilemap();
-
-		this._tilemap.tileWidth = $gameMap.tileWidth();
-		this._tilemap.tileHeight = $gameMap.tileHeight();
-		this._tilemap.setData($gameMap.width(), $gameMap.height(), $gameMap.data());
-		this._tilemap.horizontalWrap = $gameMap.isLoopHorizontal();
-		this._tilemap.verticalWrap = $gameMap.isLoopVertical();
+	createTilemap(..._args: any[]): any {
+		const tilemap: any = new Tilemap();
+		tilemap.tileWidth = $gameMap.tileWidth();
+		tilemap.tileHeight = $gameMap.tileHeight();
+		tilemap.setData($gameMap.width(), $gameMap.height(), $gameMap.data());
+		tilemap.horizontalWrap = $gameMap.isLoopHorizontal();
+		tilemap.verticalWrap = $gameMap.isLoopVertical();
+		this._baseSprite.addChild(tilemap);
+		this._effectsContainer = tilemap;
+		this._tilemap = tilemap;
 		this.loadTileset();
-		this._baseSprite.addChild(this._tilemap);
 	}
 
-	loadTileset() {
+	loadTileset(..._args: any[]): any {
 		this._tileset = $gameMap.tileset();
 		if (this._tileset) {
-			const tilesetNames = this._tileset.tilesetNames;
-			for (let i = 0; i < tilesetNames.length; i++) {
-				this._tilemap.bitmaps[i] = ImageManager.loadTileset(tilesetNames[i]);
+			const bitmaps: any = [];
+			const tilesetNames: any = this._tileset.tilesetNames;
+			for (const name of tilesetNames) {
+				bitmaps.push(ImageManager.loadTileset(name));
 			}
-			const newTilesetFlags = $gameMap.tilesetFlags();
-			this._tilemap.refreshTileset();
-			if (/* !this._tilemap.flags.equals(newTilesetFlags)*/ !Utils.equals(this._tilemap.flags, newTilesetFlags)) {
-				this._tilemap.refresh();
-			}
-			this._tilemap.flags = newTilesetFlags;
+			this._tilemap.setBitmaps(bitmaps);
+			this._tilemap.flags = $gameMap.tilesetFlags();
 		}
 	}
 
-	createCharacters() {
+	createCharacters(..._args: any[]): any {
 		this._characterSprites = [];
-		$gameMap.events().forEach(event => {
+		for (const event of $gameMap.events()) {
 			this._characterSprites.push(new Sprite_Character(event));
-		});
-		$gameMap.vehicles().forEach(vehicle => {
+		}
+		for (const vehicle of $gameMap.vehicles()) {
 			this._characterSprites.push(new Sprite_Character(vehicle));
-		});
-		$gamePlayer.followers().reverseEach(follower => {
+		}
+		for (const follower of $gamePlayer.followers().reverseData()) {
 			this._characterSprites.push(new Sprite_Character(follower));
-		});
+		}
 		this._characterSprites.push(new Sprite_Character($gamePlayer));
-		for (let i = 0; i < this._characterSprites.length; i++) {
-			this._tilemap.addChild(this._characterSprites[i]);
+		for (const sprite of this._characterSprites) {
+			this._tilemap.addChild(sprite);
 		}
 	}
 
-	createShadow() {
+	createShadow(..._args: any[]): any {
 		this._shadowSprite = new Sprite();
 		this._shadowSprite.bitmap = ImageManager.loadSystem("Shadow1");
 		this._shadowSprite.anchor.x = 0.5;
@@ -121,67 +140,105 @@ export class Spriteset_Map extends Spriteset_Base {
 		this._tilemap.addChild(this._shadowSprite);
 	}
 
-	createDestination() {
+	createDestination(..._args: any[]): any {
 		this._destinationSprite = new Sprite_Destination();
 		this._destinationSprite.z = 9;
 		this._tilemap.addChild(this._destinationSprite);
 	}
 
-	createWeather() {
+	createWeather(..._args: any[]): any {
 		this._weather = new Weather();
 		this.addChild(this._weather);
 	}
 
-	updateTileset() {
+	updateTileset(..._args: any[]): any {
 		if (this._tileset !== $gameMap.tileset()) {
 			this.loadTileset();
 		}
 	}
 
-	/*
-	 * Simple fix for canvas parallax issue, destroy old parallax and readd to  the tree.
-	 */
-	_canvasReAddParallax() {
-		const index = this._baseSprite.children.indexOf(this._parallax);
-		this._baseSprite.removeChild(this._parallax);
-		this._parallax = new TilingSprite();
-		this._parallax.move(0, 0, Graphics.width, Graphics.height);
-		this._parallax.bitmap = ImageManager.loadParallax(this._parallaxName);
-		this._baseSprite.addChildAt(this._parallax, index);
-	}
-
-	updateParallax() {
+	updateParallax(..._args: any[]): any {
 		if (this._parallaxName !== $gameMap.parallaxName()) {
 			this._parallaxName = $gameMap.parallaxName();
-
-			if (this._parallax.bitmap && /* Graphics.isWebGL() != true*/ !Graphics.isWebGL()) {
-				this._canvasReAddParallax();
-			} else {
-				this._parallax.bitmap = ImageManager.loadParallax(this._parallaxName);
-			}
+			this._parallax.bitmap = ImageManager.loadParallax(this._parallaxName);
 		}
 		if (this._parallax.bitmap) {
-			this._parallax.origin.x = $gameMap.parallaxOx();
-			this._parallax.origin.y = $gameMap.parallaxOy();
+			const bitmap: any = this._parallax.bitmap;
+			this._parallax.origin.x = $gameMap.parallaxOx() % bitmap.width;
+			this._parallax.origin.y = $gameMap.parallaxOy() % bitmap.height;
 		}
 	}
 
-	updateTilemap() {
+	updateTilemap(..._args: any[]): any {
 		this._tilemap.origin.x = $gameMap.displayX() * $gameMap.tileWidth();
 		this._tilemap.origin.y = $gameMap.displayY() * $gameMap.tileHeight();
 	}
 
-	updateShadow() {
-		const airship = $gameMap.airship();
+	updateShadow(..._args: any[]): any {
+		const airship: any = $gameMap.airship();
 		this._shadowSprite.x = airship.shadowX();
 		this._shadowSprite.y = airship.shadowY();
 		this._shadowSprite.opacity = airship.shadowOpacity();
 	}
 
-	updateWeather() {
+	updateWeather(..._args: any[]): any {
 		this._weather.type = $gameScreen.weatherType();
 		this._weather.power = $gameScreen.weatherPower();
 		this._weather.origin.x = $gameMap.displayX() * $gameMap.tileWidth();
 		this._weather.origin.y = $gameMap.displayY() * $gameMap.tileHeight();
+	}
+
+	updateBalloons(..._args: any[]): any {
+		for (const sprite of this._balloonSprites) {
+			if (!sprite.isPlaying()) {
+				this.removeBalloon(sprite);
+			}
+		}
+		this.processBalloonRequests();
+	}
+
+	processBalloonRequests(..._args: any[]): any {
+		for (;;) {
+			const request: any = $gameTemp.retrieveBalloon();
+			if (request) {
+				this.createBalloon(request);
+			} else {
+				break;
+			}
+		}
+	}
+
+	createBalloon(request?: any, ..._args: any[]): any {
+		const targetSprite: any = this.findTargetSprite(request.target);
+		if (targetSprite) {
+			const sprite: any = new Sprite_Balloon();
+			sprite.targetObject = request.target;
+			sprite.setup(targetSprite, request.balloonId);
+			this._effectsContainer.addChild(sprite);
+			this._balloonSprites.push(sprite);
+		}
+	}
+
+	removeBalloon(sprite?: any, ..._args: any[]): any {
+		Utils.remove(this._balloonSprites, sprite);
+		this._effectsContainer.removeChild(sprite);
+		if (sprite.targetObject.endBalloon) {
+			sprite.targetObject.endBalloon();
+		}
+		sprite.destroy();
+	}
+
+	removeAllBalloons(..._args: any[]): any {
+		for (const sprite of Utils.cloneArray(this._balloonSprites)) {
+			this.removeBalloon(sprite);
+		}
+	}
+
+	findTargetSprite(target?: any, ..._args: any[]): any {
+		return this._characterSprites.find((sprite: any) => sprite.checkCharacter(target));
+	}
+
+	animationBaseDelay(..._args: any[]): any {
+		return 0;
 	}
 }

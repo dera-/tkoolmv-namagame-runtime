@@ -34,25 +34,38 @@ export class PixiEntity extends g.E {
  * PIXI.Container 相当品
  */
 export class Container {
+	[key: string]: any;
+
 	pixiEntity: PixiEntity;
 
 	// TODO: getter/setterにして g.E の適当ななにかに読み書きする？
-	blendMode: any; // とりあえずここに置く。 PIXI.Sprite.prototype.blendMode.
+	blendMode: any;
+	// とりあえずここに置く。 PIXI.Sprite.prototype.blendMode.
 
 	z: number;
 
 	parent: Container;
+
 	children: Container[];
 
 	// NOTE: 本家だと DisplayObject からの継承
 	filterArea: Rectangle;
+
 	filters: Filter[];
 
 	protected _width: number;
+
 	protected _height: number;
+
 	protected _zIndex: number;
+
 	protected _scale: ObservablePoint;
+
 	protected _pivot: ObservablePoint;
+
+	constructor(...args: any[]) {
+		this.initialize(...args);
+	}
 
 	get scene() {
 		return this.pixiEntity.scene;
@@ -133,6 +146,13 @@ export class Container {
 		this.modified();
 	}
 
+	get worldVisible(): boolean {
+		for (let node: Container = this; node; node = node.parent) {
+			if (!node.visible) return false;
+		}
+		return true;
+	}
+
 	get visible() {
 		return this.pixiEntity.visible();
 	}
@@ -184,14 +204,10 @@ export class Container {
 		this.modified();
 	}
 
-	constructor(...args: any[]) {
-		this.initialize(...args);
-	}
-
 	initialize(..._args: any[]) {
 		this.pixiEntity = new PixiEntity({
 			scene: g.game.scene(),
-			container: this
+			container: this,
 		});
 		this.parent = null;
 		this.children = [];
@@ -200,23 +216,23 @@ export class Container {
 		this._zIndex = 0;
 		this.z = 0;
 		this._pivot = new ObservablePoint(
-			subject => {
+			(subject) => {
 				this.pixiEntity.x = -1 * subject.x;
 				this.pixiEntity.y = -1 * subject.y;
 				this.modified();
 			},
 			0,
-			0
+			0,
 		);
 
 		this._scale = new ObservablePoint(
-			subject => {
+			(subject) => {
 				this.pixiEntity.scaleX = subject.x;
 				this.pixiEntity.scaleY = subject.y;
 				this.modified();
 			},
 			1,
-			1
+			1,
 		);
 	}
 
@@ -270,7 +286,7 @@ export class Container {
 			return;
 		}
 
-		this.children.forEach(c => {
+		this.children.forEach((c) => {
 			const child = c as any;
 			if (child.updateTransform) {
 				child.updateTransform();
@@ -283,7 +299,7 @@ export class Container {
 			return;
 		}
 
-		this.children.forEach(c => {
+		this.children.forEach((c) => {
 			const child = c as any;
 			if (child.update) {
 				child.update();
@@ -297,6 +313,50 @@ export class Container {
 
 	renderSelf(_renderer: g.Renderer, _camera?: g.Camera): boolean {
 		return true;
+	}
+
+	destroy(options?: any): void {
+		if (options === true || options?.children) for (const child of this.children.slice()) child.destroy(options);
+		if (this.parent) this.parent.removeChild(this);
+		if (this.pixiEntity && !this.pixiEntity.destroyed()) this.pixiEntity.destroy();
+		this.children = [];
+	}
+
+	removeChildren(beginIndex: number = 0, endIndex: number = this.children.length): Container[] {
+		const removed = this.children.slice(beginIndex, endIndex);
+		for (const child of removed) this.removeChild(child);
+		return removed;
+	}
+
+	get worldTransform(): any {
+		const self = this;
+		return {
+			apply(point: Point): Point {
+				let x = point.x,
+					y = point.y;
+				for (let node: Container = self; node; node = node.parent) {
+					const sx = x * node.scale.x,
+						sy = y * node.scale.y;
+					x = sx * Math.cos(node.rotation) - sy * Math.sin(node.rotation) + node.x;
+					y = sx * Math.sin(node.rotation) + sy * Math.cos(node.rotation) + node.y;
+				}
+				return { x, y } as Point;
+			},
+			applyInverse(point: Point): Point {
+				let x = point.x,
+					y = point.y;
+				const chain: Container[] = [];
+				for (let node: Container = self; node; node = node.parent) chain.push(node);
+				for (const node of chain.reverse()) {
+					const angle = -node.rotation;
+					const dx = x - node.x,
+						dy = y - node.y;
+					x = (dx * Math.cos(angle) - dy * Math.sin(angle)) / (node.scale.x || 1);
+					y = (dx * Math.sin(angle) + dy * Math.cos(angle)) / (node.scale.y || 1);
+				}
+				return { x, y } as Point;
+			},
+		};
 	}
 
 	private _addChildAt(self: g.E, child: g.E, index: number): g.E {

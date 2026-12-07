@@ -1,0 +1,121 @@
+import * as effekseer from "@akashic-extension/effekseer-for-akashic-engine";
+import { Graphics } from "../core/Graphics";
+
+/** Akashic assets and renderer adapter for MZ's Effekseer animations. */
+export class EffectManager {
+	static _ready = false;
+	static _error: Error = null;
+	static _contexts = new Map<effekseer.EffekseerContext, Set<any>>();
+	static _destroyHandlers = new Map<effekseer.EffekseerContext, { scene: g.Scene; callback: (state: string) => void }>();
+	static _preloads = new Map<string, { context: effekseer.EffekseerContext; effect: any }>();
+	static _preloadContext: effekseer.EffekseerContext = null;
+
+	static initialize(done: () => void): void {
+		const wasm = g.game.assets.effekseer_wasm as g.BinaryAsset;
+		if (!wasm) {
+			done();
+			return;
+		}
+		effekseer.initRuntimeWithWasmBinary(
+			wasm.data,
+			() => {
+				this._ready = true;
+				this.getPreloadContext();
+				done();
+			},
+			() => {
+				throw new Error("Effekseer WASM initialization failed");
+			},
+		);
+	}
+
+	static createContext(): effekseer.EffekseerContext {
+		if (!this._ready) throw new Error("Effekseer WASM is not initialized; include effekseer_wasm in game.json");
+		const renderer = g.game.renderers[0] || ({} as g.Renderer);
+		// The library supplies a NullContext for the authoritative headless runner.
+		const context = effekseer.utils.createEffekseerContext(renderer);
+		this._contexts.set(context, new Set());
+		const scene = g.game.scene();
+		const callback = (state: string): void => {
+			if (state === "before-destroyed") this.release(context, this._contexts.get(context));
+		};
+		this._destroyHandlers.set(context, { scene, callback });
+		scene.onStateChange.add(callback);
+		return context;
+	}
+	private static getPreloadContext(): effekseer.EffekseerContext {
+		if (!this._preloadContext) this._preloadContext = this.createContext();
+		// MZ plugins also use Graphics.effekseer as a capability check. Expose a
+		// real context, rather than leaving the API null after WASM initialization.
+		Graphics.effekseer = this._preloadContext;
+		return this._preloadContext;
+	}
+
+	static load(filename: string, context?: effekseer.EffekseerContext): any {
+		if (!filename) return null;
+		if (!context) {
+			if (!this._ready) return null;
+			// MZ plugins call load(name) to preload. Native effects belong to a
+			// context, so keep a private one rather than requiring a plugin change.
+			const cached = this._preloads.get(filename);
+			if (cached) return cached.effect;
+			const preloadContext = this.getPreloadContext();
+			const effect = this.load(filename, preloadContext);
+			this._preloads.set(filename, { context: preloadContext, effect });
+			return effect;
+		}
+		const asset = g.game.scene().asset.getBinary("/assets/effects/" + filename + ".efkefc");
+		const effect = context.loadEffectBinaryAsset(asset, 1, undefined, (reason, resource) => {
+			this._error = new Error("Effekseer resource load failed: " + resource + " (" + reason + ")");
+		});
+		if (!rendererHasWebGL()) (effect as any).isLoaded = true;
+		if (effect) this._contexts.get(context).add(effect);
+		return effect;
+	}
+
+	static render(renderer: g.Renderer, context: effekseer.EffekseerContext): void {
+		effekseer.utils.renderEffekseer(renderer, context);
+	}
+
+	static release(context: effekseer.EffekseerContext, effect: any): void {
+		if (!this._contexts.has(context)) return;
+		const effects = this._contexts.get(context);
+		this._contexts.delete(context);
+		for (const [name, cached] of Array.from(this._preloads)) {
+			if (cached.context === context) this._preloads.delete(name);
+		}
+		const handler = this._destroyHandlers.get(context);
+		if (handler) handler.scene.onStateChange.remove(handler.callback);
+		this._destroyHandlers.delete(context);
+		context.stopAll();
+		for (const ownedEffect of Array.from(effects)) context.releaseEffect(ownedEffect);
+		effekseer.releaseContext(context);
+		if (context === this._preloadContext) {
+			this._preloadContext = null;
+			Graphics.effekseer = null;
+		}
+	}
+
+	static isReady(): boolean {
+		this.checkErrors();
+		return Array.from(this._contexts.values()).every(effects => Array.from(effects).every(effect => effect.isLoaded));
+	}
+	static checkErrors(): void {
+		if (this._error) throw this._error;
+	}
+	static clear(): void {
+		this._contexts.forEach((effects, context) => {
+			if (context === this._preloadContext) {
+				context.stopAll();
+				for (const effect of Array.from(effects)) context.releaseEffect(effect);
+				effects.clear();
+			} else this.release(context, null);
+		});
+		this._preloads.clear();
+		this._error = null;
+	}
+}
+
+function rendererHasWebGL(): boolean {
+	return !!(g.game.renderers[0] as any)?._shared;
+}

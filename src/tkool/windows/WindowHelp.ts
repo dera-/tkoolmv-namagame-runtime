@@ -1,37 +1,38 @@
-import { Graphics } from "../core/Graphics";
 import { Window_Base } from "./WindowBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_Help extends Window_Base {
-	private _text: string;
+	[key: string]: any;
 
-	constructor(numLines?: number) {
-		super(numLines);
+	_text: string;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(numLines: number) {
-		const width = Graphics.boxWidth;
-		const height = this.fittingHeight(numLines || 2);
-		super.initialize(0, 0, width, height);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Base.prototype.initialize.call(this, rect);
 		this._text = "";
 	}
 
-	setText(text: string) {
+	setText(text?: any, ..._args: any[]): any {
 		if (this._text !== text) {
 			this._text = text;
 			this.refresh();
 		}
 	}
 
-	clear() {
+	clear(..._args: any[]): any {
 		this.setText("");
 	}
 
-	setItem(item: any) {
+	setItem(item?: any, ..._args: any[]): any {
 		this.setText(item ? item.description : "");
 	}
 
-	refresh() {
+	refresh(..._args: any[]): any {
+		const rect: any = this.baseTextRect();
 		this.contents.clear();
-		this.drawTextEx(this._text, this.textPadding(), 0);
+		this.drawTextEx(this._text, rect.x, rect.y, rect.width);
 	}
 }

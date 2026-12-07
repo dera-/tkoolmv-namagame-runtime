@@ -1,337 +1,223 @@
-import type { Bitmap } from "../core/Bitmap";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Graphics } from "../core/Graphics";
-import { ScreenSprite } from "../core/ScreenSprite";
 import { Sprite } from "../core/Sprite";
-import type { Stage } from "../core/Stage";
 import { Utils } from "../core/Utils";
 import { AudioManager } from "../managers/AudioManager";
-import { ImageManager } from "../managers/ImageManager";
-import type { Container } from "../PIXI";
+import { EffectManager } from "../managers/EffectManager";
+import { Point } from "../PIXI/Point";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Sprite_Animation extends Sprite {
-	static _checker1: any = {};
-	static _checker2: any = {};
+	static _checker1: any;
 
-	_reduceArtifacts: boolean;
-	private _target: any;
-	private _animation: any;
-	private _mirror: boolean;
-	private _delay: number;
-	private _rate: number;
-	private _duration: number;
-	private _flashColor: number[];
-	private _flashDuration: number;
-	private _screenFlashDuration: number;
-	private _hidingDuration: number;
-	private _bitmap1: Bitmap;
-	private _bitmap2: Bitmap;
-	private _cellSprites: Sprite[];
-	private _screenFlashSprite: ScreenSprite;
-	private _duplicated: boolean;
+	static _checker2: any;
+
+	[key: string]: any;
 
 	constructor(...args: any[]) {
 		super(...args);
-		// if (Object.getPrototypeOf(this) === Sprite_Animation.prototype) {
-		// 	this.initialize();
-		// }
 	}
 
-	initialize() {
-		super.initialize();
-		this._reduceArtifacts = true;
+	initialize(..._args: any[]): any {
+		Sprite.prototype.initialize.call(this);
 		this.initMembers();
 	}
 
-	initMembers() {
-		this._target = null;
+	initMembers(..._args: any[]): any {
+		this._targets = [];
 		this._animation = null;
 		this._mirror = false;
 		this._delay = 0;
-		this._rate = 4;
-		this._duration = 0;
+		this._previous = null;
+		this._effect = null;
+		this._handle = null;
+		this._playing = false;
+		this._started = false;
+		this._frameIndex = 0;
+		this._maxTimingFrames = 0;
 		this._flashColor = [0, 0, 0, 0];
 		this._flashDuration = 0;
-		this._screenFlashDuration = 0;
-		this._hidingDuration = 0;
-		this._bitmap1 = null;
-		this._bitmap2 = null;
-		this._cellSprites = [];
-		this._screenFlashSprite = null;
-		this._duplicated = false;
+		this._viewportSize = 4096;
 		this.z = 8;
 	}
 
-	setup(target: any, animation: any, mirror: boolean, delay: number) {
-		this._target = target;
+	destroy(options?: any, ..._args: any[]): any {
+		Sprite.prototype.destroy.call(this, options);
+		if (this._handle) {
+			this._handle.stop();
+		}
+		if (this._effectContext) EffectManager.release(this._effectContext, this._effect);
+		this._effectContext = null;
+		this._effect = null;
+		this._handle = null;
+		this._playing = false;
+		this._started = false;
+	}
+
+	setup(targets?: any, animation?: any, mirror?: any, delay?: any, previous?: any, ..._args: any[]): any {
+		this._targets = targets;
 		this._animation = animation;
 		this._mirror = mirror;
 		this._delay = delay;
-		if (this._animation) {
-			this.remove();
-			this.setupRate();
-			this.setupDuration();
-			this.loadBitmaps();
-			this.createSprites();
+		this._previous = previous;
+		this._effectContext = animation.effectName ? EffectManager.createContext() : null;
+		this._effect = EffectManager.load(animation.effectName, this._effectContext);
+		this._playing = true;
+		const timings: any = animation.soundTimings.concat(animation.flashTimings);
+		for (const timing of timings) {
+			if (timing.frame > this._maxTimingFrames) {
+				this._maxTimingFrames = timing.frame;
+			}
+		}
+		// Keep gameplay timing identical in WebGL and the authoritative headless runner.
+		this._effectDuration =
+			Number.isFinite(animation.durationFrames) && animation.durationFrames > 0
+				? Math.max(animation.durationFrames, this._maxTimingFrames + 1)
+				: this._maxTimingFrames + 60;
+	}
+
+	update(..._args: any[]): any {
+		Sprite.prototype.update.call(this);
+		if (this._delay > 0) {
+			this._delay--;
+		} else if (this._playing) {
+			if (!this._started && this.canStart()) {
+				if (this._effect) {
+					if (this._effect.isLoaded) {
+						this._handle = this._effectContext.play(this._effect, 0, 0, 0);
+						if (this._handle) this._handle.setRandomSeed(Math.floor(g.game.random.generate() * 0x100000000));
+						this._started = true;
+					} else {
+						EffectManager.checkErrors();
+					}
+				} else {
+					this._started = true;
+				}
+			}
+			if (this._started) {
+				if (this._effectContext) this._effectContext.update(60 / g.game.fps);
+				this.updateEffectGeometry();
+				this.updateMain();
+				this.updateFlash();
+			}
 		}
 	}
 
-	remove() {
-		if (this.parent && (this.parent as Container | Stage).removeChild(this)) {
-			this._target.setBlendColor([0, 0, 0, 0]);
-			this._target.show();
+	canStart(..._args: any[]): any {
+		if (this._previous && this.shouldWaitForPrevious()) {
+			return !this._previous.isPlaying();
+		} else {
+			return true;
 		}
 	}
 
-	setupRate() {
-		this._rate = 4;
+	shouldWaitForPrevious(..._args: any[]): any {
+		// [Note] Older versions of Effekseer were very heavy on some mobile
+		//   devices. We don't need this anymore.
+		return false;
 	}
 
-	setupDuration() {
-		this._duration = this._animation.frames.length * this._rate + 1;
+	updateEffectGeometry(..._args: any[]): any {
+		const scale: any = this._animation.scale / 100;
+		const r: any = Math.PI / 180;
+		const rx: any = this._animation.rotation.x * r;
+		const ry: any = this._animation.rotation.y * r;
+		const rz: any = this._animation.rotation.z * r;
+		if (this._handle) {
+			this._handle.setLocation(0, 0, 0);
+			this._handle.setRotation(rx, ry, rz);
+			this._handle.setScale(scale, scale, scale);
+			this._handle.setSpeed(this._animation.speed / 100);
+		}
 	}
 
-	update() {
-		super.update();
-		this.updateMain();
-		this.updateFlash();
-		this.updateScreenFlash();
-		this.updateHiding();
-		Sprite_Animation._checker1 = {};
-		Sprite_Animation._checker2 = {};
+	updateMain(..._args: any[]): any {
+		this.processSoundTimings();
+		this.processFlashTimings();
+		this._frameIndex++;
+		this.checkEnd();
 	}
 
-	updateFlash() {
+	processSoundTimings(..._args: any[]): any {
+		for (const timing of this._animation.soundTimings) {
+			if (timing.frame === this._frameIndex) {
+				AudioManager.playSe(timing.se);
+			}
+		}
+	}
+
+	processFlashTimings(..._args: any[]): any {
+		for (const timing of this._animation.flashTimings) {
+			if (timing.frame === this._frameIndex) {
+				this._flashColor = Utils.cloneArray(timing.color);
+				this._flashDuration = timing.duration;
+			}
+		}
+	}
+
+	checkEnd(..._args: any[]): any {
+		if (
+			this._frameIndex > this._maxTimingFrames &&
+			this._flashDuration === 0 &&
+			(!this._effectContext || this._frameIndex >= this._effectDuration)
+		) {
+			this._playing = false;
+		}
+	}
+
+	updateFlash(..._args: any[]): any {
 		if (this._flashDuration > 0) {
-			const d = this._flashDuration--;
+			const d: any = this._flashDuration--;
 			this._flashColor[3] *= (d - 1) / d;
-			this._target.setBlendColor(this._flashColor);
-		}
-	}
-
-	updateScreenFlash() {
-		if (this._screenFlashDuration > 0) {
-			const d = this._screenFlashDuration--;
-			if (this._screenFlashSprite) {
-				this._screenFlashSprite.x = -this.absoluteX();
-				this._screenFlashSprite.y = -this.absoluteY();
-				this._screenFlashSprite.opacity *= (d - 1) / d;
-				this._screenFlashSprite.visible = this._screenFlashDuration > 0;
+			for (const target of this._targets) {
+				target.setBlendColor(this._flashColor);
 			}
 		}
 	}
 
-	absoluteX() {
-		let x = 0;
-		let object: any = this;
-		while (object) {
-			x += object.x;
-			object = object.parent;
-		}
-		return x;
+	isPlaying(..._args: any[]): any {
+		return this._playing;
 	}
 
-	absoluteY() {
-		let y = 0;
-		let object: any = this;
-		while (object) {
-			y += object.y;
-			object = object.parent;
-		}
-		return y;
-	}
-
-	updateHiding() {
-		if (this._hidingDuration > 0) {
-			this._hidingDuration--;
-			if (this._hidingDuration === 0) {
-				this._target.show();
-			}
+	setRotation(x?: any, y?: any, z?: any, ..._args: any[]): any {
+		if (this._handle) {
+			this._handle.setRotation(x, y, z);
 		}
 	}
 
-	isPlaying() {
-		return this._duration > 0;
-	}
-
-	loadBitmaps() {
-		const name1 = this._animation.animation1Name;
-		const name2 = this._animation.animation2Name;
-		const hue1 = this._animation.animation1Hue;
-		const hue2 = this._animation.animation2Hue;
-		this._bitmap1 = ImageManager.loadAnimation(name1, hue1);
-		this._bitmap2 = ImageManager.loadAnimation(name2, hue2);
-	}
-
-	isReady() {
-		return this._bitmap1 && this._bitmap1.isReady() && this._bitmap2 && this._bitmap2.isReady();
-	}
-
-	createSprites() {
-		if (!Sprite_Animation._checker2[this._animation]) {
-			this.createCellSprites();
-			if (this._animation.position === 3) {
-				Sprite_Animation._checker2[this._animation] = true;
-			}
-			this.createScreenFlashSprite();
+	renderSelf(renderer: g.Renderer): boolean {
+		if (this._targets.length && this._handle?.exists && this._effectContext) {
+			const pos = this.targetPosition();
+			// Match MZ's 4096px viewport and perspective projection at camera z=10.
+			const units = this._viewportSize / (2 * (1 + (10 * this._viewportSize) / Graphics.height));
+			const context = this._effectContext;
+			context.setProjectionOrthographic(Graphics.width / units, Graphics.height / units, 1, 1000);
+			context.setCameraLookAt(0, 0, 10, 0, 0, 0, 0, 1, 0);
+			const scale = this._animation.scale / 100;
+			this._handle.setScale(this._mirror ? -scale : scale, scale, scale);
+			this._handle.setLocation(
+				(pos.x + this._animation.offsetX - Graphics.width / 2) / units,
+				-(pos.y + this._animation.offsetY - Graphics.height / 2) / units,
+				0,
+			);
+			EffectManager.render(renderer, context);
 		}
-		if (Sprite_Animation._checker1[this._animation]) {
-			this._duplicated = true;
-		} else {
-			this._duplicated = false;
-			if (this._animation.position === 3) {
-				Sprite_Animation._checker1[this._animation] = true;
-			}
+		return true;
+	}
+
+	targetPosition(): Point {
+		if (this._animation.displayType === 2) return new Point(Graphics.width / 2, Graphics.height / 2);
+		const pos = new Point();
+		for (const target of this._targets) {
+			const local = new Point(0, this._animation.alignBottom ? 0 : -target.height / 2);
+			const point = target.worldTransform.apply(local);
+			pos.x += point.x;
+			pos.y += point.y;
 		}
-	}
-
-	createCellSprites() {
-		this._cellSprites = [];
-		for (let i = 0; i < 16; i++) {
-			const sprite = new Sprite();
-			sprite.anchor.x = 0.5;
-			sprite.anchor.y = 0.5;
-			this._cellSprites.push(sprite);
-			this.addChild(sprite);
-		}
-	}
-
-	createScreenFlashSprite() {
-		this._screenFlashSprite = new ScreenSprite();
-		this.addChild(this._screenFlashSprite);
-	}
-
-	updateMain() {
-		if (this.isPlaying() && this.isReady()) {
-			if (this._delay > 0) {
-				this._delay--;
-			} else {
-				this._duration--;
-				this.updatePosition();
-				if (this._duration % this._rate === 0) {
-					this.updateFrame();
-				}
-			}
-		}
-	}
-
-	updatePosition() {
-		if (this._animation.position === 3) {
-			// tsc@v2.6.2 だと通らないみたい
-			this.x = "width" in this.parent ? this.parent.width / 2 : Graphics.width;
-			this.y = "height" in this.parent ? this.parent.height / 2 : Graphics.height;
-		} else {
-			const parent = this._target.parent;
-			const grandparent = parent ? parent.parent : null;
-			this.x = this._target.x;
-			this.y = this._target.y;
-			if (this.parent === grandparent) {
-				this.x += parent.x;
-				this.y += parent.y;
-			}
-			if (this._animation.position === 0) {
-				this.y -= this._target.height;
-			} else if (this._animation.position === 1) {
-				this.y -= this._target.height / 2;
-			}
-		}
-	}
-
-	updateFrame() {
-		if (this._duration > 0) {
-			const frameIndex = this.currentFrameIndex();
-			this.updateAllCellSprites(this._animation.frames[frameIndex]);
-			this._animation.timings.forEach((timing: any) => {
-				if (timing.frame === frameIndex) {
-					this.processTimingData(timing);
-				}
-			});
-		}
-	}
-
-	currentFrameIndex() {
-		return this._animation.frames.length - Math.floor((this._duration + this._rate - 1) / this._rate);
-	}
-
-	updateAllCellSprites(frame: any[]) {
-		for (let i = 0; i < this._cellSprites.length; i++) {
-			const sprite = this._cellSprites[i];
-			if (i < frame.length) {
-				this.updateCellSprite(sprite, frame[i]);
-			} else {
-				sprite.visible = false;
-			}
-		}
-	}
-
-	updateCellSprite(sprite: Sprite, cell: any[]) {
-		const pattern = cell[0];
-		if (pattern >= 0) {
-			const sx = (pattern % 5) * 192;
-			const sy = Math.floor((pattern % 100) / 5) * 192;
-			const mirror = this._mirror;
-			sprite.bitmap = pattern < 100 ? this._bitmap1 : this._bitmap2;
-			sprite.setFrame(sx, sy, 192, 192);
-			sprite.x = cell[1];
-			sprite.y = cell[2];
-			sprite.rotation = (cell[4] * Math.PI) / 180;
-			// sprite.scale.x = cell[3] / 100;
-			sprite.scale.x = cell[3] / 100;
-
-			if (cell[5]) {
-				// sprite.scale.x *= -1;
-				sprite.scale.x *= -1;
-			}
-			if (mirror) {
-				sprite.x *= -1;
-				sprite.rotation *= -1;
-				// sprite.scale.x *= -1;
-				sprite.scale.x *= -1;
-			}
-
-			// sprite.scale.y = cell[3] / 100;
-			sprite.scale.y = cell[3] / 100;
-			sprite.opacity = cell[6];
-			// sprite.blendMode = cell[7]; // TODO: impl
-			sprite.visible = true;
-		} else {
-			sprite.visible = false;
-		}
-	}
-
-	processTimingData(timing: any) {
-		const duration = timing.flashDuration * this._rate;
-		switch (timing.flashScope) {
-			case 1:
-				this.startFlash(timing.flashColor, duration);
-				break;
-			case 2:
-				this.startScreenFlash(timing.flashColor, duration);
-				break;
-			case 3:
-				this.startHiding(duration);
-				break;
-		}
-		if (!this._duplicated && timing.se) {
-			AudioManager.playSe(timing.se);
-		}
-	}
-
-	startFlash(color: number[], duration: number) {
-		// this._flashColor = color.clone();
-		this._flashColor = Utils.cloneArray(color);
-		this._flashDuration = duration;
-	}
-
-	startScreenFlash(color: number[], duration: number) {
-		this._screenFlashDuration = duration;
-		if (this._screenFlashSprite) {
-			this._screenFlashSprite.setColor(color[0], color[1], color[2]);
-			this._screenFlashSprite.opacity = color[3];
-		}
-	}
-
-	startHiding(duration: number) {
-		this._hidingDuration = duration;
-		this._target.hide();
+		pos.x /= this._targets.length;
+		pos.y /= this._targets.length;
+		return pos;
 	}
 }
+Sprite_Animation._checker1 = null;
+Sprite_Animation._checker2 = null;

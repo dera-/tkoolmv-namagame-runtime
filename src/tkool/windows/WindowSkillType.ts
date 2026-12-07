@@ -1,26 +1,27 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { $dataSystem } from "../managers/globals";
 import type { Game_Actor } from "../objects/GameActor";
 import { Window_Command } from "./WindowCommand";
 import type { Window_SkillList } from "./WindowSkillList";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_SkillType extends Window_Command {
+	[key: string]: any;
+
 	_actor: Game_Actor;
+
 	_skillWindow: Window_SkillList;
 
-	constructor(x: number, y: number) {
-		super(x, y);
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(x: number, y: number): void {
-		super.initialize(x, y);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Command.prototype.initialize.call(this, rect);
 		this._actor = null;
 	}
 
-	windowWidth(): number {
-		return 240;
-	}
-
-	setActor(actor: Game_Actor): void {
+	setActor(actor?: any, ..._args: any[]): any {
 		if (this._actor !== actor) {
 			this._actor = actor;
 			this.refresh();
@@ -28,40 +29,33 @@ export class Window_SkillType extends Window_Command {
 		}
 	}
 
-	numVisibleRows(): number {
-		return 4;
-	}
-
-	makeCommandList(): void {
+	makeCommandList(..._args: any[]): any {
 		if (this._actor) {
-			const skillTypes = this._actor.addedSkillTypes();
-			skillTypes.sort(function (a: number, b: number) {
-				return a - b;
-			});
-			skillTypes.forEach(function (stypeId: number) {
-				const name = $dataSystem.skillTypes[stypeId];
+			const skillTypes: any = this._actor.skillTypes();
+			for (const stypeId of skillTypes) {
+				const name: any = $dataSystem.skillTypes[stypeId];
 				this.addCommand(name, "skill", true, stypeId);
-			}, this);
+			}
 		}
 	}
 
-	update(): void {
+	update(..._args: any[]): any {
 		Window_Command.prototype.update.call(this);
 		if (this._skillWindow) {
 			this._skillWindow.setStypeId(this.currentExt());
 		}
 	}
 
-	setSkillWindow(skillWindow: Window_SkillList): void {
+	setSkillWindow(skillWindow?: any, ..._args: any[]): any {
 		this._skillWindow = skillWindow;
 	}
 
-	selectLast(): void {
-		const skill = this._actor.lastMenuSkill();
+	selectLast(..._args: any[]): any {
+		const skill: any = this._actor.lastMenuSkill();
 		if (skill) {
 			this.selectExt(skill.stypeId);
 		} else {
-			this.select(0);
+			this.forceSelect(0);
 		}
 	}
 }

@@ -65,6 +65,51 @@
 //=============================================================================
 
 /*:
+ * @target MZ
+ * @command D_TEXT
+ * @text 文字列の設定
+ * @arg text
+ * @type multiline_string
+ * @default
+ * @arg fontSize
+ * @type number
+ * @default 28
+ * @command D_TEXT_SETTING
+ * @text 表示設定
+ * @arg setting
+ * @type string
+ * @default ALIGN
+ * @arg value
+ * @type string
+ * @default 0
+ * @command D_TEXT_WINDOW_CURSOR
+ * @text カーソル設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg enabled
+ * @type boolean
+ * @default true
+ * @arg x
+ * @type number
+ * @default 0
+ * @arg y
+ * @type number
+ * @default 0
+ * @arg width
+ * @type number
+ * @default 0
+ * @arg height
+ * @type number
+ * @default 0
+ * @command D_TEXT_WINDOW_CURSOR_ACTIVE
+ * @text カーソルのアクティブ状態
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg enabled
+ * @type boolean
+ * @default true
  * @plugindesc 動的文字列ピクチャ生成プラグイン
  * @author トリアコンタン
  *
@@ -222,7 +267,7 @@
         return (command || '').toUpperCase();
     };
 
-    
+
     var getArgNumber = function(arg, min, max) {
         if (arguments.length < 2) min = -Infinity;
         if (arguments.length < 3) max = Infinity;
@@ -317,7 +362,7 @@
         };
     }
 
-    var _Game_Interpreter_pluginCommand      = Game_Interpreter.prototype.pluginCommand;
+    var _Game_Interpreter_pluginCommand      = Game_Interpreter.prototype.pluginCommand || function() {};
     Game_Interpreter.prototype.pluginCommand = function(command, args) {
         _Game_Interpreter_pluginCommand.apply(this, arguments);
         if (this._argClone) {
@@ -755,7 +800,7 @@
     };
 
     Sprite_Picture.prototype.makeFrameWindow = function(width, height) {
-        var padding       = this.hiddenWindow.standardPadding();
+        var padding = param.frameWindowPadding || 18;
         this._frameWindow = new Window_BackFrame(0, 0, width + padding * 2, height + padding * 2);
         if (param.frameWindowSkin) {
             this._frameWindow.windowskin = ImageManager.loadSystem(param.frameWindowSkin);
@@ -774,10 +819,11 @@
 
     Sprite_Picture.prototype._processCharacter = function(textState, bitmap) {
         if (textState.text[textState.index] === '\x1b') {
-            var code = this.hiddenWindow.obtainEscapeCode(textState);
+            textState.index++;
+ var code = this.hiddenWindow.obtainEscapeCode(textState);
             switch (code) {
                 case 'C':
-                    bitmap.textColor = this.hiddenWindow.textColor(this.hiddenWindow.obtainEscapeParam(textState));
+                    bitmap.textColor = ColorManager.textColor(this.hiddenWindow.obtainEscapeParam(textState));
                     break;
                 case 'I':
                     this._processDrawIcon(this.hiddenWindow.obtainEscapeParam(textState), textState, bitmap);
@@ -807,7 +853,7 @@
                     var colorCode  = this.hiddenWindow.obtainEscapeParamString(textState);
                     var colorIndex = Number(colorCode);
                     if (!isNaN(colorIndex)) {
-                        bitmap.outlineColor = this.hiddenWindow.textColor(colorIndex);
+                        bitmap.outlineColor = ColorManager.textColor(colorIndex);
                     } else {
                         bitmap.outlineColor = colorCode;
                     }
@@ -831,7 +877,10 @@
     Sprite_Picture.prototype._processNewLine = function(textState, bitmap) {
         if (bitmap instanceof Bitmap_Virtual)
             this.textWidths[textState.line] = textState.x;
-        this.hiddenWindow.processNewLine(textState);
+        textState.x = textState.left || 0;
+ textState.y = (textState.y || 0) + (textState.height || 0);
+ textState.height = this.hiddenWindow.calcTextHeight(textState, false);
+ textState.index++;
         textState.line++;
         if (bitmap instanceof Bitmap)
             textState.x = (bitmap.width - this.textWidths[textState.line]) / 2 * this.dTextInfo.align;
@@ -839,12 +888,12 @@
 
     Sprite_Picture.prototype._processDrawIcon = function(iconIndex, textState, bitmap) {
         var iconBitmap = ImageManager.loadSystem('IconSet');
-        var pw         = Window_Base._iconWidth;
-        var ph         = Window_Base._iconHeight;
+        var pw         = ImageManager.iconWidth;
+        var ph         = ImageManager.iconHeight;
         var sx         = iconIndex % 16 * pw;
         var sy         = Math.floor(iconIndex / 16) * ph;
         bitmap.blt(iconBitmap, sx, sy, pw, ph, textState.x + 2, textState.y + (textState.height - ph) / 2);
-        textState.x += Window_Base._iconWidth + 4;
+        textState.x += ImageManager.iconWidth + 4;
     };
 
     //=============================================================================
@@ -891,7 +940,11 @@
 
     Window_BackFrame.prototype             = Object.create(Window_Base.prototype);
     Window_BackFrame.prototype.constructor = Window_BackFrame;
+ Window_BackFrame.prototype.initialize = function(x,y,width,height) { Window_Base.prototype.initialize.call(this, new Rectangle(x,y,width,height)); };
 
+
+
+    Window_BackFrame.prototype.updatePadding = function() { this.padding = param.frameWindowPadding || 18; };
     Window_BackFrame.prototype.standardPadding = function() {
         return param.frameWindowPadding;
     };
@@ -909,13 +962,11 @@
 
     Window_Hidden.prototype             = Object.create(Window_Base.prototype);
     Window_Hidden.prototype.constructor = Window_Hidden;
+ Window_Hidden.prototype.initialize = function(x,y,width,height) { Window_Base.prototype.initialize.call(this, new Rectangle(x,y,width,height)); };
 
-    Window_Hidden.prototype._createAllParts = function() {
-        this._windowBackSprite      = {};
-        this._windowSpriteContainer = {};
-        this._windowContentsSprite  = new Sprite();
-        this.addChild(this._windowContentsSprite);
-    };
+
+
+    Window_Hidden.prototype._createAllParts = function() { Window_Base.prototype._createAllParts.call(this); };
 
     Window_Hidden.prototype._refreshAllParts = function() {};
 
@@ -934,8 +985,8 @@
     Window_Hidden.prototype.resetFontSettings = function(dTextInfo) {
         if (dTextInfo) {
             var customFont         = dTextInfo.font ? dTextInfo.font + ',' : '';
-            this.contents.fontFace = customFont + this.standardFontFace();
-            this.contents.fontSize = dTextInfo.size || this.standardFontSize();
+            this.contents.fontFace = customFont + $gameSystem.mainFontFace();
+            this.contents.fontSize = dTextInfo.size || $gameSystem.mainFontSize();
         } else {
             Window_Base.prototype.resetFontSettings.apply(this, arguments);
         }
@@ -969,3 +1020,11 @@
         return (this.fontBoldFotDtext ? 'bold ' : '') + _Bitmap__makeFontNameText.apply(this, arguments);
     };
 })();
+
+// MZ structured plugin commands. Legacy commands remain available for migrated events.
+PluginManager.registerCommand("DTextPicture", "D_TEXT", function (args) { this.pluginCommand("D_TEXT", [args.text || "", args.fontSize || "28"]); });
+PluginManager.registerCommand("DTextPicture", "D_TEXT_SETTING", function (args) { this.pluginCommand("D_TEXT_SETTING", [args.setting || "ALIGN", args.value || "0"]); });
+PluginManager.registerCommand("DTextPicture", "D_TEXT_WINDOW_CURSOR", function (args) { this.pluginCommand("D_TEXT_WINDOW_CURSOR", [args.pictureId, args.enabled === "false" ? "OFF" : "ON", args.x, args.y, args.width, args.height]); });
+PluginManager.registerCommand("DTextPicture", "D_TEXT_WINDOW_CURSOR_ACTIVE", function (args) { this.pluginCommand("D_TEXT_WINDOW_CURSOR_ACTIVE", [args.pictureId, args.enabled === "false" ? "OFF" : "ON"]); });
+
+// Adapt the legacy helper-window constructors to MZ's Rectangle API.

@@ -1,98 +1,115 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { $gameParty, $dataItems, $dataWeapons, $dataArmors } from "../managers/globals";
 import { Window_Selectable } from "./WindowSelectable";
 import type { Window_ShopStatus } from "./WindowShopStatus";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_ShopBuy extends Window_Selectable {
-	private _shopGoods: any[];
-	private _money: number;
-	private _data: any[];
-	private _price: number[];
-	private _statusWindow: Window_ShopStatus;
+	[key: string]: any;
 
-	initialize(x: number, y: number, height: number, shopGoods: any[]) {
-		const width = this.windowWidth();
-		super.initialize(x, y, width, height);
-		this._shopGoods = shopGoods;
+	_shopGoods: any[];
+
+	_money: number;
+
+	_data: any[];
+
+	_price: number[];
+
+	_statusWindow: Window_ShopStatus;
+
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Selectable.prototype.initialize.call(this, rect);
 		this._money = 0;
+	}
+
+	setupGoods(shopGoods?: any, ..._args: any[]): any {
+		this._shopGoods = shopGoods;
 		this.refresh();
 		this.select(0);
 	}
 
-	windowWidth() {
-		return 456;
-	}
-
-	maxItems() {
+	maxItems(..._args: any[]): any {
 		return this._data ? this._data.length : 1;
 	}
 
-	item() {
-		return this._data[this.index()];
+	item(..._args: any[]): any {
+		return this.itemAt(this.index());
 	}
 
-	setMoney(money: number) {
+	itemAt(index?: any, ..._args: any[]): any {
+		return this._data && index >= 0 ? this._data[index] : null;
+	}
+
+	setMoney(money?: any, ..._args: any[]): any {
 		this._money = money;
 		this.refresh();
 	}
 
-	isCurrentItemEnabled() {
+	isCurrentItemEnabled(..._args: any[]): any {
 		return this.isEnabled(this._data[this.index()]);
 	}
 
-	price(item: any) {
+	price(item?: any, ..._args: any[]): any {
 		return this._price[this._data.indexOf(item)] || 0;
 	}
 
-	isEnabled(item: any) {
+	isEnabled(item?: any, ..._args: any[]): any {
 		return item && this.price(item) <= this._money && !$gameParty.hasMaxItems(item);
 	}
 
-	refresh() {
+	refresh(..._args: any[]): any {
 		this.makeItemList();
-		this.createContents();
-		this.drawAllItems();
+		Window_Selectable.prototype.refresh.call(this);
 	}
 
-	makeItemList() {
+	makeItemList(..._args: any[]): any {
 		this._data = [];
 		this._price = [];
-		this._shopGoods.forEach(function (goods: any) {
-			let item = null;
-			switch (goods[0]) {
-				case 0:
-					item = $dataItems[goods[1]];
-					break;
-				case 1:
-					item = $dataWeapons[goods[1]];
-					break;
-				case 2:
-					item = $dataArmors[goods[1]];
-					break;
-			}
+		for (const goods of this._shopGoods) {
+			const item: any = this.goodsToItem(goods);
 			if (item) {
 				this._data.push(item);
 				this._price.push(goods[2] === 0 ? item.price : goods[3]);
 			}
-		}, this);
+		}
 	}
 
-	drawItem(index: number) {
-		const item = this._data[index];
-		const rect = this.itemRect(index);
-		const priceWidth = 96;
-		rect.width -= this.textPadding();
+	goodsToItem(goods?: any, ..._args: any[]): any {
+		switch (goods[0]) {
+			case 0:
+				return $dataItems[goods[1]];
+			case 1:
+				return $dataWeapons[goods[1]];
+			case 2:
+				return $dataArmors[goods[1]];
+			default:
+				return null;
+		}
+	}
+
+	drawItem(index?: any, ..._args: any[]): any {
+		const item: any = this.itemAt(index);
+		const price: any = this.price(item);
+		const rect: any = this.itemLineRect(index);
+		const priceWidth: any = this.priceWidth();
+		const priceX: any = rect.x + rect.width - priceWidth;
+		const nameWidth: any = rect.width - priceWidth;
 		this.changePaintOpacity(this.isEnabled(item));
-		this.drawItemName(item, rect.x, rect.y, rect.width - priceWidth);
-		this.drawText(this.price(item), rect.x + rect.width - priceWidth, rect.y, priceWidth, "right");
+		this.drawItemName(item, rect.x, rect.y, nameWidth);
+		this.drawText(price, priceX, rect.y, priceWidth, "right");
 		this.changePaintOpacity(true);
 	}
 
-	setStatusWindow(statusWindow: Window_ShopStatus) {
+	priceWidth(..._args: any[]): any {
+		return 96;
+	}
+
+	setStatusWindow(statusWindow?: any, ..._args: any[]): any {
 		this._statusWindow = statusWindow;
 		this.callUpdateHelp();
 	}
 
-	updateHelp() {
+	updateHelp(..._args: any[]): any {
 		this.setHelpWindowItem(this.item());
 		if (this._statusWindow) {
 			this._statusWindow.setItem(this.item());

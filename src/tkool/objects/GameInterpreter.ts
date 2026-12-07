@@ -1,9 +1,10 @@
-import type { Bitmap } from "../core/Bitmap";
 import { Graphics as Graphics_ } from "../core/Graphics";
+import { Input } from "../core/Input";
 import { JsonEx as JsonEx_ } from "../core/JsonEx";
 import { Tilemap as Tilemap_ } from "../core/Tilemap";
 import { TouchInput as TouchInput_ } from "../core/TouchInput";
 import { Utils as Utils_ } from "../core/Utils";
+import { Video } from "../core/Video";
 import { AudioManager as AudioManager_ } from "../managers/AudioManager";
 import { BattleManager as BattleManager_ } from "../managers/BattleManager";
 import { DataManager as DataManager_ } from "../managers/DataManager";
@@ -37,17 +38,24 @@ import {
 	$dataMapInfos as $dataMapInfos_,
 	$dataMap as $dataMap_
 } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { ImageManager as ImageManager_ } from "../managers/ImageManager";
+import { PluginManager } from "../managers/PluginManager";
 import { SceneManager as SceneManager_ } from "../managers/SceneManager";
 import { SoundManager as SoundManager_ } from "../managers/SoundManager";
 import { TextManager as TextManager_ } from "../managers/TextManager";
+import { Point } from "../PIXI/Point";
 import { Scene_Battle } from "../scenes/SceneBattle";
 import { Scene_Gameover } from "../scenes/SceneGameOver";
 import { Scene_Menu } from "../scenes/SceneMenu";
+import { Scene_Name } from "../scenes/SceneName";
+import { Scene_Save } from "../scenes/SceneSave";
 import { Scene_Shop } from "../scenes/SceneShop";
 import { Scene_Title } from "../scenes/SceneTitle";
 import { Window_MenuCommand } from "../windows/WindowMenuCommand";
 import { Game_Character } from "./GameCharacter";
+
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 // これらの変数(GameObject)はツクールのスクリプトで利用される可能性があるため、exportせずクラスの外で変数定義
 /* eslint-disable @typescript-eslint/no-unused-vars */
@@ -146,28 +154,45 @@ if (!DataManager_._onReset.contains(setGameObjects)) {
 }
 
 export class Game_Interpreter {
-	private _depth: number;
-	private _branch: any;
-	private _params: any[];
-	private _indent: number;
-	private _frameCount: number;
-	private _freezeChecker: number;
-	private _mapId: number;
-	private _eventId: number;
-	private _list: any[];
-	private _index: number;
-	private _waitCount: number;
-	private _waitMode: string;
-	private _comments: string | any[];
-	private _character: any;
-	private _childInterpreter: Game_Interpreter;
-	private _imageReservationId: number;
+	[key: string]: any;
 
-	static requestImages(list: any[], commonList?: any[]) {
+	_depth: number;
+
+	_branch: any;
+
+	_params: any[];
+
+	_indent: number;
+
+	_frameCount: number;
+
+	_freezeChecker: number;
+
+	_mapId: number;
+
+	_eventId: number;
+
+	_list: any[];
+
+	_index: number;
+
+	_waitCount: number;
+
+	_waitMode: string;
+
+	_comments: string | any[];
+
+	_character: any;
+
+	_childInterpreter: Game_Interpreter;
+
+	_imageReservationId: number;
+
+	static requestImages(list: any[], commonList?: any[], ..._args: any[]) {
 		if (!list) return;
 
-		list.forEach(command => {
-			const params = command.parameters;
+		list.forEach((command: any) => {
+			const params: any = command.parameters;
 			switch (command.code) {
 				// Show Text
 				case 101:
@@ -176,7 +201,7 @@ export class Game_Interpreter {
 
 				// Common Event
 				case 117:
-					const commonEvent = $dataCommonEvents_[params[0]];
+					const commonEvent: any = $dataCommonEvents_[params[0]];
 					if (commonEvent) {
 						if (!commonList) {
 							commonList = [];
@@ -190,9 +215,9 @@ export class Game_Interpreter {
 
 				// Change Party Member
 				case 129:
-					const actor = $gameActors_.actor(params[0]);
+					const actor: any = $gameActors_.actor(params[0]);
 					if (actor && params[1] === 0) {
-						const name = actor.characterName();
+						const name: any = actor.characterName();
 						ImageManager_.requestCharacter(name);
 					}
 					break;
@@ -201,7 +226,7 @@ export class Game_Interpreter {
 				case 205:
 					if (params[1]) {
 						params[1].list.forEach((command: any) => {
-							const params = command.parameters;
+							const params: any = command.parameters;
 							if (command.code === Game_Character.ROUTE_CHANGE_IMAGE) {
 								ImageManager_.requestCharacter(params[0]);
 							}
@@ -213,11 +238,11 @@ export class Game_Interpreter {
 				case 212:
 				case 337:
 					if (params[1]) {
-						const animation = $dataAnimations_[params[1]];
-						const name1 = animation.animation1Name;
-						const name2 = animation.animation2Name;
-						const hue1 = animation.animation1Hue;
-						const hue2 = animation.animation2Hue;
+						const animation: any = $dataAnimations_[params[1]];
+						const name1: any = animation.animation1Name;
+						const name2: any = animation.animation2Name;
+						const hue1: any = animation.animation1Hue;
+						const hue2: any = animation.animation2Hue;
 						ImageManager_.requestAnimation(name1, hue1);
 						ImageManager_.requestAnimation(name2, hue2);
 					}
@@ -226,8 +251,8 @@ export class Game_Interpreter {
 				// Change Player Followers
 				case 216:
 					if (params[0] === 0) {
-						$gamePlayer_.followers().forEach(follower => {
-							const name = follower.characterName();
+						$gamePlayer_.followers().forEach((follower: any) => {
+							const name: any = follower.characterName();
 							ImageManager_.requestCharacter(name);
 						});
 					}
@@ -240,7 +265,7 @@ export class Game_Interpreter {
 
 				// Change Tileset
 				case 282:
-					const tileset = $dataTilesets_[params[0]];
+					const tileset: any = $dataTilesets_[params[0]];
 					tileset.tilesetNames.forEach((tilesetName: string) => {
 						ImageManager_.requestTileset(tilesetName);
 					});
@@ -270,7 +295,7 @@ export class Game_Interpreter {
 
 				// Change Vehicle Image
 				case 323:
-					const vehicle = $gameMap_.vehicle(params[0]);
+					const vehicle: any = $gameMap_.vehicle(params[0]);
 					if (vehicle) {
 						ImageManager_.requestCharacter(params[1]);
 					}
@@ -278,9 +303,9 @@ export class Game_Interpreter {
 
 				// Enemy Transform
 				case 336:
-					const enemy = $dataEnemies_[params[1]];
-					const name = enemy.battlerName;
-					const hue = enemy.battlerHue;
+					const enemy: any = $dataEnemies_[params[1]];
+					const name: any = enemy.battlerName;
+					const hue: any = enemy.battlerHue;
 					if ($gameSystem_.isSideView()) {
 						ImageManager_.requestSvEnemy(name, hue);
 					} else {
@@ -291,28 +316,27 @@ export class Game_Interpreter {
 		});
 	}
 
-	constructor(depth?: number) {
+	constructor(depth?: number, ..._args: any[]) {
 		this.initialize(depth);
 	}
 
-	initialize(depth: number) {
+	initialize(depth?: any, ..._args: any[]): any {
 		this._depth = depth || 0;
 		this.checkOverflow();
 		this.clear();
 		this._branch = {};
-		this._params = [];
 		this._indent = 0;
 		this._frameCount = 0;
 		this._freezeChecker = 0;
 	}
 
-	checkOverflow() {
+	checkOverflow(..._args: any[]): any {
 		if (this._depth >= 100) {
 			throw new Error("Common event calls exceeded the limit");
 		}
 	}
 
-	clear() {
+	clear(..._args: any[]): any {
 		this._mapId = 0;
 		this._eventId = 0;
 		this._list = null;
@@ -320,46 +344,63 @@ export class Game_Interpreter {
 		this._waitCount = 0;
 		this._waitMode = "";
 		this._comments = "";
-		this._character = null;
+		this._characterId = 0;
 		this._childInterpreter = null;
 	}
 
-	setup(list: any[], eventId?: number) {
+	setup(list?: any, eventId?: any, ..._args: any[]): any {
 		this.clear();
-		this._mapId = $gameMap_.mapId();
+		this._mapId = $gameMap.mapId();
 		this._eventId = eventId || 0;
 		this._list = list;
-		Game_Interpreter.requestImages(list);
+		this.loadImages();
 	}
 
-	eventId() {
-		return this._eventId;
-	}
-
-	isOnCurrentMap() {
-		return this._mapId === $gameMap_.mapId();
-	}
-
-	setupReservedCommonEvent() {
-		if ($gameTemp_.isCommonEventReserved()) {
-			this.setup($gameTemp_.reservedCommonEvent().list);
-			$gameTemp_.clearCommonEvent();
-			return true;
-		} else {
-			return false;
+	loadImages(..._args: any[]): any {
+		// [Note] The certain versions of MV had a more complicated preload scheme.
+		//   However it is usually sufficient to preload face and picture images.
+		const list: any = this._list.slice(0, 200);
+		for (const command of list) {
+			switch (command.code) {
+				case 101: // Show Text
+					ImageManager.loadFace(command.parameters[0]);
+					break;
+				case 231: // Show Picture
+					ImageManager.loadPicture(command.parameters[1]);
+					break;
+			}
 		}
 	}
 
-	isRunning() {
+	eventId(..._args: any[]): any {
+		return this._eventId;
+	}
+
+	isOnCurrentMap(..._args: any[]): any {
+		return this._mapId === $gameMap.mapId();
+	}
+
+	setupReservedCommonEvent(..._args: any[]): any {
+		if ($gameTemp.isCommonEventReserved()) {
+			const commonEvent: any = $gameTemp.retrieveCommonEvent();
+			if (commonEvent) {
+				this.setup(commonEvent.list);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	isRunning(..._args: any[]): any {
 		return !!this._list;
 	}
 
-	update() {
+	update(..._args: any[]): any {
 		while (this.isRunning()) {
 			if (this.updateChild() || this.updateWait()) {
 				break;
 			}
-			if (SceneManager_.isSceneChanging()) {
+			if (SceneManager.isSceneChanging()) {
 				break;
 			}
 			if (!this.executeCommand()) {
@@ -371,7 +412,7 @@ export class Game_Interpreter {
 		}
 	}
 
-	updateChild() {
+	updateChild(..._args: any[]): any {
 		if (this._childInterpreter) {
 			this._childInterpreter.update();
 			if (this._childInterpreter.isRunning()) {
@@ -383,11 +424,11 @@ export class Game_Interpreter {
 		return false;
 	}
 
-	updateWait() {
+	updateWait(..._args: any[]): any {
 		return this.updateWaitCount() || this.updateWaitMode();
 	}
 
-	updateWaitCount() {
+	updateWaitCount(..._args: any[]): any {
 		if (this._waitCount > 0) {
 			this._waitCount--;
 			return true;
@@ -395,38 +436,42 @@ export class Game_Interpreter {
 		return false;
 	}
 
-	updateWaitMode() {
-		let waiting = false;
+	updateWaitMode(..._args: any[]): any {
+		let character: any = null;
+		let waiting: any = false;
 		switch (this._waitMode) {
 			case "message":
-				waiting = $gameMessage_.isBusy();
+				waiting = $gameMessage.isBusy();
 				break;
 			case "transfer":
-				waiting = $gamePlayer_.isTransferring();
+				waiting = $gamePlayer.isTransferring();
 				break;
 			case "scroll":
-				waiting = $gameMap_.isScrolling();
+				waiting = $gameMap.isScrolling();
 				break;
 			case "route":
-				waiting = this._character.isMoveRouteForcing();
+				character = this.character(this._characterId);
+				waiting = character && character.isMoveRouteForcing();
 				break;
 			case "animation":
-				waiting = this._character.isAnimationPlaying();
+				character = this.character(this._characterId);
+				waiting = character && character.isAnimationPlaying();
 				break;
 			case "balloon":
-				waiting = this._character.isBalloonPlaying();
+				character = this.character(this._characterId);
+				waiting = character && character.isBalloonPlaying();
 				break;
 			case "gather":
-				waiting = $gamePlayer_.areFollowersGathering();
+				waiting = $gamePlayer.areFollowersGathering();
 				break;
 			case "action":
-				waiting = BattleManager_.isActionForced();
+				waiting = BattleManager.isActionForced();
 				break;
 			case "video":
-				waiting = Graphics_.isVideoPlaying();
+				waiting = Video.isPlaying();
 				break;
 			case "image":
-				waiting = !ImageManager_.isReady();
+				waiting = !ImageManager.isReady();
 				break;
 		}
 		if (!waiting) {
@@ -435,29 +480,25 @@ export class Game_Interpreter {
 		return waiting;
 	}
 
-	setWaitMode(waitMode: string) {
+	setWaitMode(waitMode?: any, ..._args: any[]): any {
 		this._waitMode = waitMode;
 	}
 
-	wait(duration: number) {
+	wait(duration?: any, ..._args: any[]): any {
 		this._waitCount = duration;
 	}
 
-	fadeSpeed() {
+	fadeSpeed(..._args: any[]): any {
 		return 24;
 	}
 
-	executeCommand() {
-		const command = this.currentCommand();
+	executeCommand(..._args: any[]): any {
+		const command: any = this.currentCommand();
 		if (command) {
 			this._params = command.parameters;
 			this._indent = command.indent;
-			const methodName = "command" + command.code;
-			if (typeof (this as any)[methodName] === "function") {
-				if (!(this as any)[methodName]()) {
-					return false;
-				}
-			}
+			const method: any = this["command" + command.code];
+			if (typeof method === "function" && !method.call(this, command.parameters)) return false;
 			this._index++;
 		} else {
 			this.terminate();
@@ -465,9 +506,9 @@ export class Game_Interpreter {
 		return true;
 	}
 
-	checkFreeze() {
-		if (this._frameCount !== Graphics_.frameCount) {
-			this._frameCount = Graphics_.frameCount;
+	checkFreeze(..._args: any[]): any {
+		if (this._frameCount !== Graphics.frameCount) {
+			this._frameCount = Graphics.frameCount;
 			this._freezeChecker = 0;
 		}
 		if (this._freezeChecker++ >= 100000) {
@@ -477,23 +518,23 @@ export class Game_Interpreter {
 		}
 	}
 
-	terminate() {
+	terminate(..._args: any[]): any {
 		this._list = null;
 		this._comments = "";
 	}
 
-	skipBranch() {
+	skipBranch(..._args: any[]): any {
 		while (this._list[this._index + 1].indent > this._indent) {
 			this._index++;
 		}
 	}
 
-	currentCommand() {
+	currentCommand(..._args: any[]): any {
 		return this._list[this._index];
 	}
 
-	nextEventCode() {
-		const command = this._list[this._index + 1];
+	nextEventCode(..._args: any[]): any {
+		const command: any = this._list[this._index + 1];
 		if (command) {
 			return command.code;
 		} else {
@@ -501,49 +542,49 @@ export class Game_Interpreter {
 		}
 	}
 
-	iterateActorId(param: any, callback: (actor: any) => void) {
+	iterateActorId(param?: any, callback?: any, ..._args: any[]): any {
 		if (param === 0) {
-			$gameParty_.members().forEach(callback);
+			$gameParty.members().forEach(callback);
 		} else {
-			const actor = $gameActors_.actor(param);
+			const actor: any = $gameActors.actor(param);
 			if (actor) {
 				callback(actor);
 			}
 		}
 	}
 
-	iterateActorEx(param1: number, param2: number, callback: (actor: any) => void) {
+	iterateActorEx(param1?: any, param2?: any, callback?: any, ..._args: any[]): any {
 		if (param1 === 0) {
 			this.iterateActorId(param2, callback);
 		} else {
-			this.iterateActorId($gameVariables_.value(param2), callback);
+			this.iterateActorId($gameVariables.value(param2), callback);
 		}
 	}
 
-	iterateActorIndex(param: number, callback: (actor: any) => void) {
+	iterateActorIndex(param?: any, callback?: any, ..._args: any[]): any {
 		if (param < 0) {
-			$gameParty_.members().forEach(callback);
+			$gameParty.members().forEach(callback);
 		} else {
-			const actor = $gameParty_.members()[param];
+			const actor: any = $gameParty.members()[param];
 			if (actor) {
 				callback(actor);
 			}
 		}
 	}
 
-	iterateEnemyIndex(param: number, callback: (actor: any) => void) {
+	iterateEnemyIndex(param?: any, callback?: any, ..._args: any[]): any {
 		if (param < 0) {
-			$gameTroop_.members().forEach(callback);
+			$gameTroop.members().forEach(callback);
 		} else {
-			const enemy = $gameTroop_.members()[param];
+			const enemy: any = $gameTroop.members()[param];
 			if (enemy) {
 				callback(enemy);
 			}
 		}
 	}
 
-	iterateBattler(param1: number, param2: number, callback: (actor: any) => void) {
-		if ($gameParty_.inBattle()) {
+	iterateBattler(param1?: any, param2?: any, callback?: any, ..._args: any[]): any {
+		if ($gameParty.inBattle()) {
 			if (param1 === 0) {
 				this.iterateEnemyIndex(param2, callback);
 			} else {
@@ -552,24 +593,24 @@ export class Game_Interpreter {
 		}
 	}
 
-	character(param: number) {
-		if ($gameParty_.inBattle()) {
+	character(param?: any, ..._args: any[]): any {
+		if ($gameParty.inBattle()) {
 			return null;
 		} else if (param < 0) {
-			return $gamePlayer_;
+			return $gamePlayer;
 		} else if (this.isOnCurrentMap()) {
-			return $gameMap_.event(param > 0 ? param : this._eventId);
+			return $gameMap.event(param > 0 ? param : this._eventId);
 		} else {
 			return null;
 		}
 	}
 
-	operateValue(operation: number, operandType: number, operand: number) {
-		const value = operandType === 0 ? operand : $gameVariables_.value(operand);
+	operateValue(operation?: any, operandType?: any, operand?: any, ..._args: any[]): any {
+		const value: any = operandType === 0 ? operand : $gameVariables.value(operand);
 		return operation === 0 ? value : -value;
 	}
 
-	changeHp(target: any, value: number, allowDeath: boolean) {
+	changeHp(target?: any, value?: any, allowDeath?: any, ..._args: any[]): any {
 		if (target.isAlive()) {
 			if (!allowDeath && target.hp <= -value) {
 				value = 1 - target.hp;
@@ -581,125 +622,115 @@ export class Game_Interpreter {
 		}
 	}
 
-	// Show Text
-	command101() {
-		if (!$gameMessage_.isBusy()) {
-			$gameMessage_.setFaceImage(this._params[0], this._params[1]);
-			$gameMessage_.setBackground(this._params[2]);
-			$gameMessage_.setPositionType(this._params[3]);
-			while (this.nextEventCode() === 401) {
-				// Text data
+	command101(params?: any, ..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			return false;
+		}
+		$gameMessage.setFaceImage(params[0], params[1]);
+		$gameMessage.setBackground(params[2]);
+		$gameMessage.setPositionType(params[3]);
+		$gameMessage.setSpeakerName(params[4]);
+		while (this.nextEventCode() === 401) {
+			// Text data
+			this._index++;
+			$gameMessage.add(this.currentCommand().parameters[0]);
+		}
+		switch (this.nextEventCode()) {
+			case 102: // Show Choices
 				this._index++;
-				$gameMessage_.add(this.currentCommand().parameters[0]);
-			}
-			switch (this.nextEventCode()) {
-				case 102: // Show Choices
-					this._index++;
-					this.setupChoices(this.currentCommand().parameters);
-					break;
-				case 103: // Input Number
-					this._index++;
-					this.setupNumInput(this.currentCommand().parameters);
-					break;
-				case 104: // Select Item
-					this._index++;
-					this.setupItemChoice(this.currentCommand().parameters);
-					break;
-			}
-			this._index++;
-			this.setWaitMode("message");
+				this.setupChoices(this.currentCommand().parameters);
+				break;
+			case 103: // Input Number
+				this._index++;
+				this.setupNumInput(this.currentCommand().parameters);
+				break;
+			case 104: // Select Item
+				this._index++;
+				this.setupItemChoice(this.currentCommand().parameters);
+				break;
 		}
-		return false;
+		this.setWaitMode("message");
+		return true;
 	}
 
-	// Show Choices
-	command102() {
-		if (!$gameMessage_.isBusy()) {
-			this.setupChoices(this._params);
-			this._index++;
-			this.setWaitMode("message");
+	command102(params?: any, ..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			return false;
 		}
-		return false;
+		this.setupChoices(params);
+		this.setWaitMode("message");
+		return true;
 	}
 
-	setupChoices(params: any[]) {
-		const choices = [...params[0]];
-		let cancelType = params[1];
-		const defaultType = params.length > 2 ? params[2] : 0;
-		const positionType = params.length > 3 ? params[3] : 2;
-		const background = params.length > 4 ? params[4] : 0;
-		if (cancelType >= choices.length) {
-			cancelType = -2;
-		}
-		$gameMessage_.setChoices(choices, defaultType, cancelType);
-		$gameMessage_.setChoiceBackground(background);
-		$gameMessage_.setChoicePositionType(positionType);
-		$gameMessage_.setChoiceCallback((n: any) => {
+	setupChoices(params?: any, ..._args: any[]): any {
+		const choices: any = Utils.cloneArray(params[0]);
+		const cancelType: any = params[1] < choices.length ? params[1] : -2;
+		const defaultType: any = params.length > 2 ? params[2] : 0;
+		const positionType: any = params.length > 3 ? params[3] : 2;
+		const background: any = params.length > 4 ? params[4] : 0;
+		$gameMessage.setChoices(choices, defaultType, cancelType);
+		$gameMessage.setChoiceBackground(background);
+		$gameMessage.setChoicePositionType(positionType);
+		$gameMessage.setChoiceCallback((n: any) => {
 			this._branch[this._indent] = n;
 		});
 	}
 
-	// When [**]
-	command402() {
-		if (this._branch[this._indent] !== this._params[0]) {
+	command402(params?: any, ..._args: any[]): any {
+		if (this._branch[this._indent] !== params[0]) {
 			this.skipBranch();
 		}
 		return true;
 	}
 
-	// When Cancel
-	command403() {
+	command403(..._args: any[]): any {
 		if (this._branch[this._indent] >= 0) {
 			this.skipBranch();
 		}
 		return true;
 	}
 
-	// Input Number
-	command103() {
-		if (!$gameMessage_.isBusy()) {
-			this.setupNumInput(this._params);
-			this._index++;
-			this.setWaitMode("message");
+	command103(params?: any, ..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			return false;
 		}
-		return false;
+		this.setupNumInput(params);
+		this.setWaitMode("message");
+		return true;
 	}
 
-	setupNumInput(params: any[]) {
-		$gameMessage_.setNumberInput(params[0], params[1]);
+	setupNumInput(params?: any, ..._args: any[]): any {
+		$gameMessage.setNumberInput(params[0], params[1]);
 	}
 
-	// Select Item
-	command104() {
-		if (!$gameMessage_.isBusy()) {
-			this.setupItemChoice(this._params);
-			this._index++;
-			this.setWaitMode("message");
+	command104(params?: any, ..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			return false;
 		}
-		return false;
+		this.setupItemChoice(params);
+		this.setWaitMode("message");
+		return true;
 	}
 
-	setupItemChoice(params: any[]) {
-		$gameMessage_.setItemChoice(params[0], params[1] || 2);
+	setupItemChoice(params?: any, ..._args: any[]): any {
+		$gameMessage.setItemChoice(params[0], params[1] || 2);
 	}
 
-	// Show Scrolling Text
-	command105() {
-		if (!$gameMessage_.isBusy()) {
-			$gameMessage_.setScroll(this._params[0], this._params[1]);
-			while (this.nextEventCode() === 405) {
-				this._index++;
-				$gameMessage_.add(this.currentCommand().parameters[0]);
-			}
-			this._index++;
-			this.setWaitMode("message");
+	command105(params?: any, ..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			return false;
 		}
-		return false;
+		$gameMessage.setScroll(params[0], params[1]);
+		while (this.nextEventCode() === 405) {
+			this._index++;
+			$gameMessage.add(this.currentCommand().parameters[0]);
+		}
+		this.setWaitMode("message");
+		return true;
 	}
 
-	// Comment
-	command108() {
-		this._comments = [this._params[0]];
+	command108(params?: any, ..._args: any[]): any {
+		this._comments = [params[0]];
 		while (this.nextEventCode() === 408) {
 			this._index++;
 			this._comments.push(this.currentCommand().parameters[0]);
@@ -707,22 +738,27 @@ export class Game_Interpreter {
 		return true;
 	}
 
-	// Conditional Branch
-	command111() {
-		let result = false;
-		switch (this._params[0]) {
+	command109(..._args: any[]): any {
+		this.skipBranch();
+		return true;
+	}
+
+	command111(params?: any, ..._args: any[]): any {
+		let result: any = false;
+		let value1: any, value2: any;
+		let actor: any, enemy: any, character: any;
+		switch (params[0]) {
 			case 0: // Switch
-				result = $gameSwitches_.value(this._params[1]) === (this._params[2] === 0);
+				result = $gameSwitches.value(params[1]) === (params[2] === 0);
 				break;
 			case 1: // Variable
-				const value1 = $gameVariables_.value(this._params[1]);
-				let value2;
-				if (this._params[2] === 0) {
-					value2 = this._params[3];
+				value1 = $gameVariables.value(params[1]);
+				if (params[2] === 0) {
+					value2 = params[3];
 				} else {
-					value2 = $gameVariables_.value(this._params[3]);
+					value2 = $gameVariables.value(params[3]);
 				}
-				switch (this._params[4]) {
+				switch (params[4]) {
 					case 0: // Equal to
 						result = value1 === value2;
 						break;
@@ -745,41 +781,42 @@ export class Game_Interpreter {
 				break;
 			case 2: // Self Switch
 				if (this._eventId > 0) {
-					const key = [this._mapId, this._eventId, this._params[1]];
-					result = $gameSelfSwitches_.value(key) === (this._params[2] === 0);
+					const key: any = [this._mapId, this._eventId, params[1]];
+					result = $gameSelfSwitches.value(key) === (params[2] === 0);
 				}
 				break;
 			case 3: // Timer
-				if ($gameTimer_.isWorking()) {
-					if (this._params[2] === 0) {
-						result = $gameTimer_.seconds() >= this._params[1];
+				if ($gameTimer.isWorking()) {
+					const sec: any = $gameTimer.frames() / 60;
+					if (params[2] === 0) {
+						result = sec >= params[1];
 					} else {
-						result = $gameTimer_.seconds() <= this._params[1];
+						result = sec <= params[1];
 					}
 				}
 				break;
 			case 4: // Actor
-				const actor = $gameActors_.actor(this._params[1]);
+				actor = $gameActors.actor(params[1]);
 				if (actor) {
-					const n = this._params[3];
-					switch (this._params[2]) {
+					const n: any = params[3];
+					switch (params[2]) {
 						case 0: // In the Party
-							result = Utils_.contains($gameParty_.members(), actor);
+							result = $gameParty.members().includes(actor);
 							break;
 						case 1: // Name
 							result = actor.name() === n;
 							break;
 						case 2: // Class
-							result = actor.isClass($dataClasses_[n]);
+							result = actor.isClass($dataClasses[n]);
 							break;
 						case 3: // Skill
 							result = actor.hasSkill(n);
 							break;
 						case 4: // Weapon
-							result = actor.hasWeapon($dataWeapons_[n]);
+							result = actor.hasWeapon($dataWeapons[n]);
 							break;
 						case 5: // Armor
-							result = actor.hasArmor($dataArmors_[n]);
+							result = actor.hasArmor($dataArmors[n]);
 							break;
 						case 6: // State
 							result = actor.isStateAffected(n);
@@ -788,56 +825,65 @@ export class Game_Interpreter {
 				}
 				break;
 			case 5: // Enemy
-				const enemy = $gameTroop_.members()[this._params[1]];
+				enemy = $gameTroop.members()[params[1]];
 				if (enemy) {
-					switch (this._params[2]) {
+					switch (params[2]) {
 						case 0: // Appeared
 							result = enemy.isAlive();
 							break;
 						case 1: // State
-							result = enemy.isStateAffected(this._params[3]);
+							result = enemy.isStateAffected(params[3]);
 							break;
 					}
 				}
 				break;
 			case 6: // Character
-				const character = this.character(this._params[1]);
+				character = this.character(params[1]);
 				if (character) {
-					result = character.direction() === this._params[2];
+					result = character.direction() === params[2];
 				}
 				break;
 			case 7: // Gold
-				switch (this._params[2]) {
+				switch (params[2]) {
 					case 0: // Greater than or equal to
-						result = $gameParty_.gold() >= this._params[1];
+						result = $gameParty.gold() >= params[1];
 						break;
 					case 1: // Less than or equal to
-						result = $gameParty_.gold() <= this._params[1];
+						result = $gameParty.gold() <= params[1];
 						break;
 					case 2: // Less than
-						result = $gameParty_.gold() < this._params[1];
+						result = $gameParty.gold() < params[1];
 						break;
 				}
 				break;
 			case 8: // Item
-				result = $gameParty_.hasItem($dataItems_[this._params[1]]);
+				result = $gameParty.hasItem($dataItems[params[1]]);
 				break;
 			case 9: // Weapon
-				result = $gameParty_.hasItem($dataWeapons_[this._params[1]], this._params[2]);
+				result = $gameParty.hasItem($dataWeapons[params[1]], params[2]);
 				break;
 			case 10: // Armor
-				result = $gameParty_.hasItem($dataArmors_[this._params[1]], this._params[2]);
+				result = $gameParty.hasItem($dataArmors[params[1]], params[2]);
 				break;
 			case 11: // Button
-				// result = Input.isPressed(this._params[1]);
-				result = false; // TODO: impl
+				switch (params[2] || 0) {
+					case 0:
+						result = Input.isPressed(params[1]);
+						break;
+					case 1:
+						result = Input.isTriggered(params[1]);
+						break;
+					case 2:
+						result = Input.isRepeated(params[1]);
+						break;
+				}
 				break;
 			case 12: // Script
 				// eslint-disable-next-line no-eval
-				result = !!eval(this._params[1]);
+				result = !!eval(params[1]);
 				break;
 			case 13: // Vehicle
-				result = $gamePlayer_.vehicle() === $gameMap_.vehicle(this._params[1]);
+				result = $gamePlayer.vehicle() === $gameMap.vehicle(params[1]);
 				break;
 		}
 		this._branch[this._indent] = result;
@@ -847,90 +893,85 @@ export class Game_Interpreter {
 		return true;
 	}
 
-	// Else
-	command411() {
+	command411(..._args: any[]): any {
 		if (this._branch[this._indent] !== false) {
 			this.skipBranch();
 		}
 		return true;
 	}
 
-	// Loop
-	command112() {
+	command112(..._args: any[]): any {
 		return true;
 	}
 
-	// Repeat Above
-	command413() {
+	command413(..._args: any[]): any {
 		do {
 			this._index--;
 		} while (this.currentCommand().indent !== this._indent);
 		return true;
 	}
 
-	// Break Loop
-	command113() {
-		let depth = 0;
+	command113(..._args: any[]): any {
+		let depth: any = 0;
 		while (this._index < this._list.length - 1) {
 			this._index++;
-			const command = this.currentCommand();
-
-			if (command.code === 112) depth++;
-
+			const command: any = this.currentCommand();
+			if (command.code === 112) {
+				depth++;
+			}
 			if (command.code === 413) {
-				if (depth > 0) depth--;
-				else break;
+				if (depth > 0) {
+					depth--;
+				} else {
+					break;
+				}
 			}
 		}
 		return true;
 	}
 
-	// Exit Event Processing
-	command115() {
+	command115(..._args: any[]): any {
 		this._index = this._list.length;
 		return true;
 	}
 
-	// Common Event
-	command117() {
-		const commonEvent = $dataCommonEvents_[this._params[0]];
+	command117(params?: any, ..._args: any[]): any {
+		const commonEvent: any = $dataCommonEvents[params[0]];
 		if (commonEvent) {
-			const eventId = this.isOnCurrentMap() ? this._eventId : 0;
+			const eventId: any = this.isOnCurrentMap() ? this._eventId : 0;
 			this.setupChild(commonEvent.list, eventId);
 		}
 		return true;
 	}
 
-	setupChild(list: any[], eventId?: number) {
+	setupChild(list?: any, eventId?: any, ..._args: any[]): any {
 		this._childInterpreter = new Game_Interpreter(this._depth + 1);
 		this._childInterpreter.setup(list, eventId);
 	}
 
-	// Label
-	command118() {
+	command118(..._args: any[]): any {
 		return true;
 	}
 
-	// Jump to Label
-	command119() {
-		const labelName = this._params[0];
-		for (let i = 0; i < this._list.length; i++) {
-			const command = this._list[i];
+	command119(params?: any, ..._args: any[]): any {
+		const labelName: any = params[0];
+		for (let i: any = 0; i < this._list.length; i++) {
+			const command: any = this._list[i];
 			if (command.code === 118 && command.parameters[0] === labelName) {
 				this.jumpTo(i);
-				return;
+				break;
 			}
 		}
 		return true;
 	}
 
-	jumpTo(index: number) {
-		const lastIndex = this._index;
-		const startIndex = Math.min(index, lastIndex);
-		const endIndex = Math.max(index, lastIndex);
-		let indent = this._indent;
-		for (let i = startIndex; i <= endIndex; i++) {
-			const newIndent = this._list[i].indent;
+	jumpTo(index?: any, ..._args: any[]): any {
+		const lastIndex: any = this._index;
+		const startIndex: any = Math.min(index, lastIndex);
+		const endIndex: any = Math.max(index, lastIndex);
+		let indent: any = this._indent;
+		for (let i: any = startIndex; i <= endIndex; i++) {
+			const newIndent: any = this._list[i].indent;
 			if (newIndent !== indent) {
 				this._branch[indent] = null;
 				indent = newIndent;
@@ -939,57 +980,62 @@ export class Game_Interpreter {
 		this._index = index;
 	}
 
-	// Control Switches
-	command121() {
-		for (let i = this._params[0]; i <= this._params[1]; i++) {
-			$gameSwitches_.setValue(i, this._params[2] === 0);
+	command121(params?: any, ..._args: any[]): any {
+		for (let i: any = params[0]; i <= params[1]; i++) {
+			$gameSwitches.setValue(i, params[2] === 0);
 		}
 		return true;
 	}
 
-	// Control Variables
-	command122() {
-		let value = 0;
-		switch (
-			this._params[3] // Operand
-		) {
+	command122(params?: any, ..._args: any[]): any {
+		const startId: any = params[0];
+		const endId: any = params[1];
+		const operationType: any = params[2];
+		const operand: any = params[3];
+		let value: any = 0;
+		let randomMax: any = 1;
+		switch (operand) {
 			case 0: // Constant
-				value = this._params[4];
+				value = params[4];
 				break;
 			case 1: // Variable
-				value = $gameVariables_.value(this._params[4]);
+				value = $gameVariables.value(params[4]);
 				break;
 			case 2: // Random
-				value = this._params[5] - this._params[4] + 1;
-				for (let i = this._params[0]; i <= this._params[1]; i++) {
-					this.operateVariable(i, this._params[2], this._params[4] + Utils_.randomInt(value));
-				}
-				return true;
-			// break; // Unreachable code detected.
+				value = params[4];
+				randomMax = params[5] - params[4] + 1;
+				randomMax = Math.max(randomMax, 1);
+				break;
 			case 3: // Game Data
-				value = this.gameDataOperand(this._params[4], this._params[5], this._params[6]);
+				value = this.gameDataOperand(params[4], params[5], params[6]);
 				break;
 			case 4: // Script
 				// eslint-disable-next-line no-eval
-				value = eval(this._params[4]);
+				value = eval(params[4]);
 				break;
 		}
-		for (let i = this._params[0]; i <= this._params[1]; i++) {
-			this.operateVariable(i, this._params[2], value);
+		for (let i: any = startId; i <= endId; i++) {
+			if (typeof value === "number") {
+				const realValue: any = value + Utils.randomInt(randomMax);
+				this.operateVariable(i, operationType, realValue);
+			} else {
+				this.operateVariable(i, operationType, value);
+			}
 		}
 		return true;
 	}
 
-	gameDataOperand(type: number, param1: number, param2: number) {
+	gameDataOperand(type?: any, param1?: any, param2?: any, ..._args: any[]): any {
+		let actor: any, enemy: any, character: any;
 		switch (type) {
 			case 0: // Item
-				return $gameParty_.numItems($dataItems_[param1]);
+				return $gameParty.numItems($dataItems[param1]);
 			case 1: // Weapon
-				return $gameParty_.numItems($dataWeapons_[param1]);
+				return $gameParty.numItems($dataWeapons[param1]);
 			case 2: // Armor
-				return $gameParty_.numItems($dataArmors_[param1]);
+				return $gameParty.numItems($dataArmors[param1]);
 			case 3: // Actor
-				let actor = $gameActors_.actor(param1);
+				actor = $gameActors.actor(param1);
 				if (actor) {
 					switch (param2) {
 						case 0: // Level
@@ -1000,7 +1046,10 @@ export class Game_Interpreter {
 							return actor.hp;
 						case 3: // MP
 							return actor.mp;
-						default: // Parameter
+						case 12: // TP
+							return actor.tp;
+						default:
+							// Parameter
 							if (param2 >= 4 && param2 <= 11) {
 								return actor.param(param2 - 4);
 							}
@@ -1008,14 +1057,17 @@ export class Game_Interpreter {
 				}
 				break;
 			case 4: // Enemy
-				const enemy = $gameTroop_.members()[param1];
+				enemy = $gameTroop.members()[param1];
 				if (enemy) {
 					switch (param2) {
 						case 0: // HP
 							return enemy.hp;
 						case 1: // MP
 							return enemy.mp;
-						default: // Parameter
+						case 10: // TP
+							return enemy.tp;
+						default:
+							// Parameter
 							if (param2 >= 2 && param2 <= 9) {
 								return enemy.param(param2 - 2);
 							}
@@ -1023,7 +1075,7 @@ export class Game_Interpreter {
 				}
 				break;
 			case 5: // Character
-				const character = this.character(param1);
+				character = this.character(param1);
 				if (character) {
 					switch (param2) {
 						case 0: // Map X
@@ -1040,778 +1092,687 @@ export class Game_Interpreter {
 				}
 				break;
 			case 6: // Party
-				actor = $gameParty_.members()[param1];
+				actor = $gameParty.members()[param1];
 				return actor ? actor.actorId() : 0;
+			case 8: // Last
+				return $gameTemp.lastActionData(param1);
 			case 7: // Other
 				switch (param1) {
 					case 0: // Map ID
-						return $gameMap_.mapId();
+						return $gameMap.mapId();
 					case 1: // Party Members
-						return $gameParty_.size();
+						return $gameParty.size();
 					case 2: // Gold
-						return $gameParty_.gold();
+						return $gameParty.gold();
 					case 3: // Steps
-						return $gameParty_.steps();
+						return $gameParty.steps();
 					case 4: // Play Time
-						return $gameSystem_.playtime();
+						return $gameSystem.playtime();
 					case 5: // Timer
-						return $gameTimer_.seconds();
+						return $gameTimer.seconds();
 					case 6: // Save Count
-						return $gameSystem_.saveCount();
+						return $gameSystem.saveCount();
 					case 7: // Battle Count
-						return $gameSystem_.battleCount();
+						return $gameSystem.battleCount();
 					case 8: // Win Count
-						return $gameSystem_.winCount();
+						return $gameSystem.winCount();
 					case 9: // Escape Count
-						return $gameSystem_.escapeCount();
+						return $gameSystem.escapeCount();
 				}
 				break;
 		}
 		return 0;
 	}
 
-	operateVariable(variableId: number, operationType: number, value: number) {
+	operateVariable(variableId?: any, operationType?: any, value?: any, ..._args: any[]): any {
 		try {
-			let oldValue = $gameVariables_.value(variableId);
+			const oldValue: any = $gameVariables.value(variableId);
 			switch (operationType) {
 				case 0: // Set
-					$gameVariables_.setValue(variableId, (oldValue = value));
+					$gameVariables.setValue(variableId, value);
 					break;
 				case 1: // Add
-					$gameVariables_.setValue(variableId, oldValue + value);
+					$gameVariables.setValue(variableId, oldValue + value);
 					break;
 				case 2: // Sub
-					$gameVariables_.setValue(variableId, oldValue - value);
+					$gameVariables.setValue(variableId, oldValue - value);
 					break;
 				case 3: // Mul
-					$gameVariables_.setValue(variableId, oldValue * value);
+					$gameVariables.setValue(variableId, oldValue * value);
 					break;
 				case 4: // Div
-					$gameVariables_.setValue(variableId, oldValue / value);
+					$gameVariables.setValue(variableId, oldValue / value);
 					break;
 				case 5: // Mod
-					$gameVariables_.setValue(variableId, oldValue % value);
+					$gameVariables.setValue(variableId, oldValue % value);
 					break;
 			}
-		} catch (e) {
-			$gameVariables_.setValue(variableId, 0);
+		} catch (e: any) {
+			$gameVariables.setValue(variableId, 0);
 		}
 	}
 
-	// Control Self Switch
-	command123() {
+	command123(params?: any, ..._args: any[]): any {
 		if (this._eventId > 0) {
-			const key = [this._mapId, this._eventId, this._params[0]];
-			$gameSelfSwitches_.setValue(key, this._params[1] === 0);
+			const key: any = [this._mapId, this._eventId, params[0]];
+			$gameSelfSwitches.setValue(key, params[1] === 0);
 		}
 		return true;
 	}
 
-	// Control Timer
-	command124() {
-		if (this._params[0] === 0) {
+	command124(params?: any, ..._args: any[]): any {
+		if (params[0] === 0) {
 			// Start
-			$gameTimer_.start(this._params[1] * 60);
+			$gameTimer.start(params[1] * 60);
 		} else {
 			// Stop
-			$gameTimer_.stop();
+			$gameTimer.stop();
 		}
 		return true;
 	}
 
-	// Change Gold
-	command125() {
-		const value = this.operateValue(this._params[0], this._params[1], this._params[2]);
-		$gameParty_.gainGold(value);
+	command125(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[0], params[1], params[2]);
+		$gameParty.gainGold(value);
 		return true;
 	}
 
-	// Change Items
-	command126() {
-		const value = this.operateValue(this._params[1], this._params[2], this._params[3]);
-		$gameParty_.gainItem($dataItems_[this._params[0]], value);
+	command126(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[1], params[2], params[3]);
+		$gameParty.gainItem($dataItems[params[0]], value);
 		return true;
 	}
 
-	// Change Weapons
-	command127() {
-		const value = this.operateValue(this._params[1], this._params[2], this._params[3]);
-		$gameParty_.gainItem($dataWeapons_[this._params[0]], value, this._params[4]);
+	command127(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[1], params[2], params[3]);
+		$gameParty.gainItem($dataWeapons[params[0]], value, params[4]);
 		return true;
 	}
 
-	// Change Armors
-	command128() {
-		const value = this.operateValue(this._params[1], this._params[2], this._params[3]);
-		$gameParty_.gainItem($dataArmors_[this._params[0]], value, this._params[4]);
+	command128(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[1], params[2], params[3]);
+		$gameParty.gainItem($dataArmors[params[0]], value, params[4]);
 		return true;
 	}
 
-	// Change Party Member
-	command129() {
-		const actor = $gameActors_.actor(this._params[0]);
+	command129(params?: any, ..._args: any[]): any {
+		const actor: any = $gameActors.actor(params[0]);
 		if (actor) {
-			if (this._params[1] === 0) {
+			if (params[1] === 0) {
 				// Add
-				if (this._params[2]) {
+				if (params[2]) {
 					// Initialize
-					$gameActors_.actor(this._params[0]).setup(this._params[0]);
+					$gameActors.actor(params[0]).setup(params[0]);
 				}
-				$gameParty_.addActor(this._params[0]);
+				$gameParty.addActor(params[0]);
 			} else {
 				// Remove
-				$gameParty_.removeActor(this._params[0]);
+				$gameParty.removeActor(params[0]);
 			}
 		}
 		return true;
 	}
 
-	// Change Battle BGM
-	command132() {
-		$gameSystem_.setBattleBgm(this._params[0]);
+	command132(params?: any, ..._args: any[]): any {
+		$gameSystem.setBattleBgm(params[0]);
 		return true;
 	}
 
-	// Change Victory ME
-	command133() {
-		$gameSystem_.setVictoryMe(this._params[0]);
+	command133(params?: any, ..._args: any[]): any {
+		$gameSystem.setVictoryMe(params[0]);
 		return true;
 	}
 
-	// Change Save Access
-	command134() {
-		if (this._params[0] === 0) {
-			$gameSystem_.disableSave();
+	command134(params?: any, ..._args: any[]): any {
+		if (params[0] === 0) {
+			$gameSystem.disableSave();
 		} else {
-			$gameSystem_.enableSave();
+			$gameSystem.enableSave();
 		}
 		return true;
 	}
 
-	// Change Menu Access
-	command135() {
-		if (this._params[0] === 0) {
-			$gameSystem_.disableMenu();
+	command135(params?: any, ..._args: any[]): any {
+		if (params[0] === 0) {
+			$gameSystem.disableMenu();
 		} else {
-			$gameSystem_.enableMenu();
+			$gameSystem.enableMenu();
 		}
 		return true;
 	}
 
-	// Change Encounter Disable
-	command136() {
-		if (this._params[0] === 0) {
-			$gameSystem_.disableEncounter();
+	command136(params?: any, ..._args: any[]): any {
+		if (params[0] === 0) {
+			$gameSystem.disableEncounter();
 		} else {
-			$gameSystem_.enableEncounter();
+			$gameSystem.enableEncounter();
 		}
-		$gamePlayer_.makeEncounterCount();
+		$gamePlayer.makeEncounterCount();
 		return true;
 	}
 
-	// Change Formation Access
-	command137() {
-		if (this._params[0] === 0) {
-			$gameSystem_.disableFormation();
+	command137(params?: any, ..._args: any[]): any {
+		if (params[0] === 0) {
+			$gameSystem.disableFormation();
 		} else {
-			$gameSystem_.enableFormation();
+			$gameSystem.enableFormation();
 		}
 		return true;
 	}
 
-	// Change Window Color
-	command138() {
-		$gameSystem_.setWindowTone(this._params[0]);
+	command138(params?: any, ..._args: any[]): any {
+		$gameSystem.setWindowTone(params[0]);
 		return true;
 	}
 
-	// Change Defeat ME
-	command139() {
-		$gameSystem_.setDefeatMe(this._params[0]);
+	command139(params?: any, ..._args: any[]): any {
+		$gameSystem.setDefeatMe(params[0]);
 		return true;
 	}
 
-	// Change Vehicle BGM
-	command140() {
-		const vehicle = $gameMap_.vehicle(this._params[0]);
+	command140(params?: any, ..._args: any[]): any {
+		const vehicle: any = $gameMap.vehicle(params[0]);
 		if (vehicle) {
-			vehicle.setBgm(this._params[1]);
+			vehicle.setBgm(params[1]);
 		}
 		return true;
 	}
 
-	// Transfer Player
-	command201() {
-		if (!$gameParty_.inBattle() && !$gameMessage_.isBusy()) {
-			let mapId;
-			let x;
-			let y;
-			if (this._params[0] === 0) {
-				// Direct designation
-				mapId = this._params[1];
-				x = this._params[2];
-				y = this._params[3];
-			} else {
-				// Designation with variables
-				mapId = $gameVariables_.value(this._params[1]);
-				x = $gameVariables_.value(this._params[2]);
-				y = $gameVariables_.value(this._params[3]);
-			}
-			$gamePlayer_.reserveTransfer(mapId, x, y, this._params[4], this._params[5]);
-			this.setWaitMode("transfer");
-			this._index++;
+	command201(params?: any, ..._args: any[]): any {
+		if ($gameParty.inBattle() || $gameMessage.isBusy()) {
+			return false;
 		}
-		return false;
-	}
-
-	// Set Vehicle Location
-	command202() {
-		let mapId;
-		let x;
-		let y;
-		if (this._params[1] === 0) {
+		let mapId: any, x: any, y: any;
+		if (params[0] === 0) {
 			// Direct designation
-			mapId = this._params[2];
-			x = this._params[3];
-			y = this._params[4];
+			mapId = params[1];
+			x = params[2];
+			y = params[3];
 		} else {
 			// Designation with variables
-			mapId = $gameVariables_.value(this._params[2]);
-			x = $gameVariables_.value(this._params[3]);
-			y = $gameVariables_.value(this._params[4]);
+			mapId = $gameVariables.value(params[1]);
+			x = $gameVariables.value(params[2]);
+			y = $gameVariables.value(params[3]);
 		}
-		const vehicle = $gameMap_.vehicle(this._params[0]);
+		$gamePlayer.reserveTransfer(mapId, x, y, params[4], params[5]);
+		this.setWaitMode("transfer");
+		return true;
+	}
+
+	command202(params?: any, ..._args: any[]): any {
+		let mapId: any, x: any, y: any;
+		if (params[1] === 0) {
+			// Direct designation
+			mapId = params[2];
+			x = params[3];
+			y = params[4];
+		} else {
+			// Designation with variables
+			mapId = $gameVariables.value(params[2]);
+			x = $gameVariables.value(params[3]);
+			y = $gameVariables.value(params[4]);
+		}
+		const vehicle: any = $gameMap.vehicle(params[0]);
 		if (vehicle) {
 			vehicle.setLocation(mapId, x, y);
 		}
 		return true;
 	}
 
-	// Set Event Location
-	command203() {
-		const character = this.character(this._params[0]);
+	command203(params?: any, ..._args: any[]): any {
+		const character: any = this.character(params[0]);
 		if (character) {
-			if (this._params[1] === 0) {
+			if (params[1] === 0) {
 				// Direct designation
-				character.locate(this._params[2], this._params[3]);
-			} else if (this._params[1] === 1) {
+				character.locate(params[2], params[3]);
+			} else if (params[1] === 1) {
 				// Designation with variables
-				const x = $gameVariables_.value(this._params[2]);
-				const y = $gameVariables_.value(this._params[3]);
+				const x: any = $gameVariables.value(params[2]);
+				const y: any = $gameVariables.value(params[3]);
 				character.locate(x, y);
 			} else {
 				// Exchange with another event
-				const character2 = this.character(this._params[2]);
+				const character2: any = this.character(params[2]);
 				if (character2) {
 					character.swap(character2);
 				}
 			}
-			if (this._params[4] > 0) {
-				character.setDirection(this._params[4]);
+			if (params[4] > 0) {
+				character.setDirection(params[4]);
 			}
 		}
 		return true;
 	}
 
-	// Scroll Map
-	command204() {
-		if (!$gameParty_.inBattle()) {
-			if ($gameMap_.isScrolling()) {
+	command204(params?: any, ..._args: any[]): any {
+		if (!$gameParty.inBattle()) {
+			if ($gameMap.isScrolling()) {
 				this.setWaitMode("scroll");
 				return false;
 			}
-			$gameMap_.startScroll(this._params[0], this._params[1], this._params[2]);
+			$gameMap.startScroll(params[0], params[1], params[2]);
+			if (params[3]) {
+				this.setWaitMode("scroll");
+			}
 		}
 		return true;
 	}
 
-	// Set Movement Route
-	command205() {
-		$gameMap_.refreshIfNeeded();
-		this._character = this.character(this._params[0]);
-		if (this._character) {
-			this._character.forceMoveRoute(this._params[1]);
-			if (this._params[1].wait) {
+	command205(params?: any, ..._args: any[]): any {
+		$gameMap.refreshIfNeeded();
+		this._characterId = params[0];
+		const character: any = this.character(this._characterId);
+		if (character) {
+			character.forceMoveRoute(params[1]);
+			if (params[1].wait) {
 				this.setWaitMode("route");
 			}
 		}
 		return true;
 	}
 
-	// Getting On and Off Vehicles
-	command206() {
-		$gamePlayer_.getOnOffVehicle();
+	command206(..._args: any[]): any {
+		$gamePlayer.getOnOffVehicle();
 		return true;
 	}
 
-	// Change Transparency
-	command211() {
-		$gamePlayer_.setTransparent(this._params[0] === 0);
+	command211(params?: any, ..._args: any[]): any {
+		$gamePlayer.setTransparent(params[0] === 0);
 		return true;
 	}
 
-	// Show Animation
-	command212() {
-		this._character = this.character(this._params[0]);
-		if (this._character) {
-			this._character.requestAnimation(this._params[1]);
-			if (this._params[2]) {
+	command212(params?: any, ..._args: any[]): any {
+		this._characterId = params[0];
+		const character: any = this.character(this._characterId);
+		if (character) {
+			$gameTemp.requestAnimation([character], params[1]);
+			if (params[2]) {
 				this.setWaitMode("animation");
 			}
 		}
 		return true;
 	}
 
-	// Show Balloon Icon
-	command213() {
-		this._character = this.character(this._params[0]);
-		if (this._character) {
-			this._character.requestBalloon(this._params[1]);
-			if (this._params[2]) {
+	command213(params?: any, ..._args: any[]): any {
+		this._characterId = params[0];
+		const character: any = this.character(this._characterId);
+		if (character) {
+			$gameTemp.requestBalloon(character, params[1]);
+			if (params[2]) {
 				this.setWaitMode("balloon");
 			}
 		}
 		return true;
 	}
 
-	// Erase Event
-	command214() {
+	command214(..._args: any[]): any {
 		if (this.isOnCurrentMap() && this._eventId > 0) {
-			$gameMap_.eraseEvent(this._eventId);
+			$gameMap.eraseEvent(this._eventId);
 		}
 		return true;
 	}
 
-	// Change Player Followers
-	command216() {
-		if (this._params[0] === 0) {
-			$gamePlayer_.showFollowers();
+	command216(params?: any, ..._args: any[]): any {
+		if (params[0] === 0) {
+			$gamePlayer.showFollowers();
 		} else {
-			$gamePlayer_.hideFollowers();
+			$gamePlayer.hideFollowers();
 		}
-		$gamePlayer_.refresh();
+		$gamePlayer.refresh();
 		return true;
 	}
 
-	// Gather Followers
-	command217() {
-		if (!$gameParty_.inBattle()) {
-			$gamePlayer_.gatherFollowers();
+	command217(..._args: any[]): any {
+		if (!$gameParty.inBattle()) {
+			$gamePlayer.gatherFollowers();
 			this.setWaitMode("gather");
 		}
 		return true;
 	}
 
-	// Fadeout Screen
-	command221() {
-		if (!$gameMessage_.isBusy()) {
-			$gameScreen_.startFadeOut(this.fadeSpeed());
-			this.wait(this.fadeSpeed());
-			this._index++;
+	command221(..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			return false;
 		}
-		return false;
+		$gameScreen.startFadeOut(this.fadeSpeed());
+		this.wait(this.fadeSpeed());
+		return true;
 	}
 
-	// Fadein Screen
-	command222() {
-		if (!$gameMessage_.isBusy()) {
-			$gameScreen_.startFadeIn(this.fadeSpeed());
-			this.wait(this.fadeSpeed());
-			this._index++;
+	command222(..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			return false;
 		}
-		return false;
+		$gameScreen.startFadeIn(this.fadeSpeed());
+		this.wait(this.fadeSpeed());
+		return true;
 	}
 
-	// Tint Screen
-	command223() {
-		$gameScreen_.startTint(this._params[0], this._params[1]);
-		if (this._params[2]) {
-			this.wait(this._params[1]);
+	command223(params?: any, ..._args: any[]): any {
+		$gameScreen.startTint(params[0], params[1]);
+		if (params[2]) {
+			this.wait(params[1]);
 		}
 		return true;
 	}
 
-	// Flash Screen
-	command224() {
-		$gameScreen_.startFlash(this._params[0], this._params[1]);
-		if (this._params[2]) {
-			this.wait(this._params[1]);
+	command224(params?: any, ..._args: any[]): any {
+		$gameScreen.startFlash(params[0], params[1]);
+		if (params[2]) {
+			this.wait(params[1]);
 		}
 		return true;
 	}
 
-	// Shake Screen
-	command225() {
-		$gameScreen_.startShake(this._params[0], this._params[1], this._params[2]);
-		if (this._params[3]) {
-			this.wait(this._params[2]);
+	command225(params?: any, ..._args: any[]): any {
+		$gameScreen.startShake(params[0], params[1], params[2]);
+		if (params[3]) {
+			this.wait(params[2]);
 		}
 		return true;
 	}
 
-	// Wait
-	command230() {
-		this.wait(this._params[0]);
+	command230(params?: any, ..._args: any[]): any {
+		this.wait(params[0]);
 		return true;
 	}
 
-	// Show Picture
-	command231() {
-		let x;
-		let y;
-		if (this._params[3] === 0) {
+	command231(params?: any, ..._args: any[]): any {
+		const point: any = this.picturePoint(params);
+		// prettier-ignore
+		$gameScreen.showPicture(params[0], params[1], params[2], point.x, point.y, params[6], params[7], params[8], params[9]);
+		return true;
+	}
+
+	command232(params?: any, ..._args: any[]): any {
+		const point: any = this.picturePoint(params);
+		// prettier-ignore
+		$gameScreen.movePicture(params[0], params[2], point.x, point.y, params[6], params[7], params[8], params[9], params[10], params[12] || 0);
+		if (params[11]) {
+			this.wait(params[10]);
+		}
+		return true;
+	}
+
+	picturePoint(params?: any, ..._args: any[]): any {
+		const point: any = new Point();
+		if (params[3] === 0) {
 			// Direct designation
-			x = this._params[4];
-			y = this._params[5];
+			point.x = params[4];
+			point.y = params[5];
 		} else {
 			// Designation with variables
-			x = $gameVariables_.value(this._params[4]);
-			y = $gameVariables_.value(this._params[5]);
+			point.x = $gameVariables.value(params[4]);
+			point.y = $gameVariables.value(params[5]);
 		}
-		$gameScreen_.showPicture(
-			this._params[0],
-			this._params[1],
-			this._params[2],
-			x,
-			y,
-			this._params[6],
-			this._params[7],
-			this._params[8],
-			this._params[9]
-		);
+		return point;
+	}
+
+	command233(params?: any, ..._args: any[]): any {
+		$gameScreen.rotatePicture(params[0], params[1]);
 		return true;
 	}
 
-	// Move Picture
-	command232() {
-		let x;
-		let y;
-		if (this._params[3] === 0) {
-			// Direct designation
-			x = this._params[4];
-			y = this._params[5];
-		} else {
-			// Designation with variables
-			x = $gameVariables_.value(this._params[4]);
-			y = $gameVariables_.value(this._params[5]);
-		}
-		$gameScreen_.movePicture(
-			this._params[0],
-			this._params[2],
-			x,
-			y,
-			this._params[6],
-			this._params[7],
-			this._params[8],
-			this._params[9],
-			this._params[10]
-		);
-		if (this._params[11]) {
-			this.wait(this._params[10]);
+	command234(params?: any, ..._args: any[]): any {
+		$gameScreen.tintPicture(params[0], params[1], params[2]);
+		if (params[3]) {
+			this.wait(params[2]);
 		}
 		return true;
 	}
 
-	// Rotate Picture
-	command233() {
-		$gameScreen_.rotatePicture(this._params[0], this._params[1]);
+	command235(params?: any, ..._args: any[]): any {
+		$gameScreen.erasePicture(params[0]);
 		return true;
 	}
 
-	// Tint Picture
-	command234() {
-		$gameScreen_.tintPicture(this._params[0], this._params[1], this._params[2]);
-		if (this._params[3]) {
-			this.wait(this._params[2]);
-		}
-		return true;
-	}
-
-	// Erase Picture
-	command235() {
-		$gameScreen_.erasePicture(this._params[0]);
-		return true;
-	}
-
-	// Set Weather Effect
-	command236() {
-		if (!$gameParty_.inBattle()) {
-			$gameScreen_.changeWeather(this._params[0], this._params[1], this._params[2]);
-			if (this._params[3]) {
-				this.wait(this._params[2]);
+	command236(params?: any, ..._args: any[]): any {
+		if (!$gameParty.inBattle()) {
+			$gameScreen.changeWeather(params[0], params[1], params[2]);
+			if (params[3]) {
+				this.wait(params[2]);
 			}
 		}
 		return true;
 	}
 
-	// Play BGM
-	command241() {
-		AudioManager_.playBgm(this._params[0]);
+	command241(params?: any, ..._args: any[]): any {
+		AudioManager.playBgm(params[0]);
 		return true;
 	}
 
-	// Fadeout BGM
-	command242() {
-		AudioManager_.fadeOutBgm(this._params[0]);
+	command242(params?: any, ..._args: any[]): any {
+		AudioManager.fadeOutBgm(params[0]);
 		return true;
 	}
 
-	// Save BGM
-	command243() {
-		$gameSystem_.saveBgm();
+	command243(..._args: any[]): any {
+		$gameSystem.saveBgm();
 		return true;
 	}
 
-	// Resume BGM
-	command244() {
-		$gameSystem_.replayBgm();
+	command244(..._args: any[]): any {
+		$gameSystem.replayBgm();
 		return true;
 	}
 
-	// Play BGS
-	command245() {
-		AudioManager_.playBgs(this._params[0]);
+	command245(params?: any, ..._args: any[]): any {
+		AudioManager.playBgs(params[0]);
 		return true;
 	}
 
-	// Fadeout BGS
-	command246() {
-		AudioManager_.fadeOutBgs(this._params[0]);
+	command246(params?: any, ..._args: any[]): any {
+		AudioManager.fadeOutBgs(params[0]);
 		return true;
 	}
 
-	// Play ME
-	command249() {
-		AudioManager_.playMe(this._params[0]);
+	command249(params?: any, ..._args: any[]): any {
+		AudioManager.playMe(params[0]);
 		return true;
 	}
 
-	// Play SE
-	command250() {
-		AudioManager_.playSe(this._params[0]);
+	command250(params?: any, ..._args: any[]): any {
+		AudioManager.playSe(params[0]);
 		return true;
 	}
 
-	// Stop SE
-	command251() {
-		AudioManager_.stopSe();
+	command251(..._args: any[]): any {
+		AudioManager.stopSe();
 		return true;
 	}
 
-	// Play Movie
-	command261() {
-		if (!$gameMessage_.isBusy()) {
-			const name = this._params[0];
-			if (name.length > 0) {
-				const ext = this.videoFileExt();
-				Graphics_.playVideo("movies/" + name + ext);
-				this.setWaitMode("video");
-			}
-			this._index++;
+	command261(params?: any, ..._args: any[]): any {
+		if ($gameMessage.isBusy()) {
+			return false;
 		}
-		return false;
+		const name: any = params[0];
+		if (name.length > 0) {
+			const ext: any = this.videoFileExt();
+			Video.play("movies/" + name + ext);
+			this.setWaitMode("video");
+		}
+		return true;
 	}
 
-	videoFileExt() {
-		if (Graphics_.canPlayVideoType("video/webm") && !Utils_.isMobileDevice()) {
+	videoFileExt(..._args: any[]): any {
+		if (Utils.canPlayWebm()) {
 			return ".webm";
 		} else {
 			return ".mp4";
 		}
 	}
 
-	// Change Map Name Display
-	command281() {
-		if (this._params[0] === 0) {
-			$gameMap_.enableNameDisplay();
+	command281(params?: any, ..._args: any[]): any {
+		if (params[0] === 0) {
+			$gameMap.enableNameDisplay();
 		} else {
-			$gameMap_.disableNameDisplay();
+			$gameMap.disableNameDisplay();
 		}
 		return true;
 	}
 
-	// Change Tileset
-	command282() {
-		const tileset = $dataTilesets_[this._params[0]];
-		if (!this._imageReservationId) {
-			this._imageReservationId = Utils_.generateRuntimeId();
-		}
-
-		const allReady = tileset.tilesetNames
-			.map((tilesetName: string) => {
-				return ImageManager_.reserveTileset(tilesetName, 0, this._imageReservationId);
-			})
-			.every((bitmap: Bitmap) => bitmap.isReady());
-
+	command282(params?: any, ..._args: any[]): any {
+		const tileset: any = $dataTilesets[params[0]];
+		const allReady: any = tileset.tilesetNames
+			.map((tilesetName: any) => ImageManager.loadTileset(tilesetName))
+			.every((bitmap: any) => bitmap.isReady());
 		if (allReady) {
-			$gameMap_.changeTileset(this._params[0]);
-			ImageManager_.releaseReservation(this._imageReservationId);
-			this._imageReservationId = null;
-
+			$gameMap.changeTileset(params[0]);
 			return true;
 		} else {
 			return false;
 		}
 	}
 
-	// Change Battle Back
-	command283() {
-		$gameMap_.changeBattleback(this._params[0], this._params[1]);
+	command283(params?: any, ..._args: any[]): any {
+		$gameMap.changeBattleback(params[0], params[1]);
 		return true;
 	}
 
-	// Change Parallax
-	command284() {
-		$gameMap_.changeParallax(this._params[0], this._params[1], this._params[2], this._params[3], this._params[4]);
+	command284(params?: any, ..._args: any[]): any {
+		// prettier-ignore
+		$gameMap.changeParallax(params[0], params[1], params[2], params[3], params[4]);
 		return true;
 	}
 
-	// Get Location Info
-	command285() {
-		let x;
-		let y;
-		let value;
-		if (this._params[2] === 0) {
+	command285(params?: any, ..._args: any[]): any {
+		let x: any, y: any, value: any;
+		if (params[2] === 0) {
 			// Direct designation
-			x = this._params[3];
-			y = this._params[4];
-		} else {
+			x = params[3];
+			y = params[4];
+		} else if (params[2] === 1) {
 			// Designation with variables
-			x = $gameVariables_.value(this._params[3]);
-			y = $gameVariables_.value(this._params[4]);
+			x = $gameVariables.value(params[3]);
+			y = $gameVariables.value(params[4]);
+		} else {
+			// Designation by a character
+			const character: any = this.character(params[3]);
+			x = character.x;
+			y = character.y;
 		}
-		switch (this._params[1]) {
+		switch (params[1]) {
 			case 0: // Terrain Tag
-				value = $gameMap_.terrainTag(x, y);
+				value = $gameMap.terrainTag(x, y);
 				break;
 			case 1: // Event ID
-				value = $gameMap_.eventIdXy(x, y);
+				value = $gameMap.eventIdXy(x, y);
 				break;
 			case 2: // Tile ID (Layer 1)
 			case 3: // Tile ID (Layer 2)
 			case 4: // Tile ID (Layer 3)
 			case 5: // Tile ID (Layer 4)
-				value = $gameMap_.tileId(x, y, this._params[1] - 2);
+				value = $gameMap.tileId(x, y, params[1] - 2);
 				break;
-			default: // Region ID
-				value = $gameMap_.regionId(x, y);
+			default:
+				// Region ID
+				value = $gameMap.regionId(x, y);
 				break;
 		}
-		$gameVariables_.setValue(this._params[0], value);
+		$gameVariables.setValue(params[0], value);
 		return true;
 	}
 
-	// Battle Processing
-	command301() {
-		if (!$gameParty_.inBattle()) {
-			let troopId;
-			if (this._params[0] === 0) {
+	command301(params?: any, ..._args: any[]): any {
+		if (!$gameParty.inBattle()) {
+			let troopId: any;
+			if (params[0] === 0) {
 				// Direct designation
-				troopId = this._params[1];
-			} else if (this._params[0] === 1) {
+				troopId = params[1];
+			} else if (params[0] === 1) {
 				// Designation with a variable
-				troopId = $gameVariables_.value(this._params[1]);
+				troopId = $gameVariables.value(params[1]);
 			} else {
-				// Same as Random Encounter
-				troopId = $gamePlayer_.makeEncounterTroopId();
+				// Same as Random Encounters
+				troopId = $gamePlayer.makeEncounterTroopId();
 			}
-			if ($dataTroops_[troopId]) {
-				BattleManager_.setup(troopId, this._params[2], this._params[3]);
-				BattleManager_.setEventCallback((n: any) => {
+			if ($dataTroops[troopId]) {
+				BattleManager.setup(troopId, params[2], params[3]);
+				BattleManager.setEventCallback((n: any) => {
 					this._branch[this._indent] = n;
 				});
-				$gamePlayer_.makeEncounterCount();
-				SceneManager_.push(Scene_Battle);
+				$gamePlayer.makeEncounterCount();
+				SceneManager.push(Scene_Battle);
 			}
 		}
 		return true;
 	}
 
-	// If Win
-	command601() {
+	command601(..._args: any[]): any {
 		if (this._branch[this._indent] !== 0) {
 			this.skipBranch();
 		}
 		return true;
 	}
 
-	// If Escape
-	command602() {
+	command602(..._args: any[]): any {
 		if (this._branch[this._indent] !== 1) {
 			this.skipBranch();
 		}
 		return true;
 	}
 
-	// If Lose
-	command603() {
+	command603(..._args: any[]): any {
 		if (this._branch[this._indent] !== 2) {
 			this.skipBranch();
 		}
 		return true;
 	}
 
-	// Shop Processing
-	command302() {
-		if (!$gameParty_.inBattle()) {
-			const goods = [this._params];
+	command302(params?: any, ..._args: any[]): any {
+		if (!$gameParty.inBattle()) {
+			const goods: any = [params];
 			while (this.nextEventCode() === 605) {
 				this._index++;
 				goods.push(this.currentCommand().parameters);
 			}
-			SceneManager_.push(Scene_Shop);
-			SceneManager_.prepareNextScene(goods, this._params[4]);
+			SceneManager.push(Scene_Shop);
+			SceneManager.prepareNextScene(goods, params[4]);
 		}
 		return true;
 	}
 
-	// Name Input Processing
-	command303() {
-		// 名前入力も今の所サポートしていないのでコメントアウト
-		// if (!$gameParty.inBattle()) {
-		// 	if ($dataActors[this._params[0]]) {
-		// 		SceneManager_.push(Scene_Name);
-		// 		SceneManager_.prepareNextScene(this._params[0], this._params[1]);
-		// 	}
-		// }
+	command303(params?: any, ..._args: any[]): any {
+		if (!$gameParty.inBattle()) {
+			if ($dataActors[params[0]]) {
+				SceneManager.push(Scene_Name);
+				SceneManager.prepareNextScene(params[0], params[1]);
+			}
+		}
 		return true;
 	}
 
-	// Change HP
-	command311() {
-		const value = this.operateValue(this._params[2], this._params[3], this._params[4]);
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
-			this.changeHp(actor, value, this._params[5]);
+	command311(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[2], params[3], params[4]);
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
+			this.changeHp(actor, value, params[5]);
 		});
 		return true;
 	}
 
-	// Change MP
-	command312() {
-		const value = this.operateValue(this._params[2], this._params[3], this._params[4]);
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
+	command312(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[2], params[3], params[4]);
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
 			actor.gainMp(value);
 		});
 		return true;
 	}
 
-	// Change TP
-	command326() {
-		const value = this.operateValue(this._params[2], this._params[3], this._params[4]);
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
+	command326(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[2], params[3], params[4]);
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
 			actor.gainTp(value);
 		});
 		return true;
 	}
 
-	// Change State
-	command313() {
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
-			const alreadyDead = actor.isDead();
-			if (this._params[2] === 0) {
-				actor.addState(this._params[3]);
+	command313(params?: any, ..._args: any[]): any {
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
+			const alreadyDead: any = actor.isDead();
+			if (params[2] === 0) {
+				actor.addState(params[3]);
 			} else {
-				actor.removeState(this._params[3]);
+				actor.removeState(params[3]);
 			}
 			if (actor.isDead() && !alreadyDead) {
 				actor.performCollapse();
@@ -1821,154 +1782,138 @@ export class Game_Interpreter {
 		return true;
 	}
 
-	// Recover All
-	command314() {
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
+	command314(params?: any, ..._args: any[]): any {
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
 			actor.recoverAll();
 		});
 		return true;
 	}
 
-	// Change EXP
-	command315() {
-		const value = this.operateValue(this._params[2], this._params[3], this._params[4]);
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
-			actor.changeExp(actor.currentExp() + value, this._params[5]);
+	command315(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[2], params[3], params[4]);
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
+			actor.changeExp(actor.currentExp() + value, params[5]);
 		});
 		return true;
 	}
 
-	// Change Level
-	command316() {
-		const value = this.operateValue(this._params[2], this._params[3], this._params[4]);
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
-			actor.changeLevel(actor.level + value, this._params[5]);
+	command316(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[2], params[3], params[4]);
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
+			actor.changeLevel(actor.level + value, params[5]);
 		});
 		return true;
 	}
 
-	// Change Parameter
-	command317() {
-		const value = this.operateValue(this._params[3], this._params[4], this._params[5]);
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
-			actor.addParam(this._params[2], value);
+	command317(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[3], params[4], params[5]);
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
+			actor.addParam(params[2], value);
 		});
 		return true;
 	}
 
-	// Change Skill
-	command318() {
-		this.iterateActorEx(this._params[0], this._params[1], (actor: any) => {
-			if (this._params[2] === 0) {
-				actor.learnSkill(this._params[3]);
+	command318(params?: any, ..._args: any[]): any {
+		this.iterateActorEx(params[0], params[1], (actor: any) => {
+			if (params[2] === 0) {
+				actor.learnSkill(params[3]);
 			} else {
-				actor.forgetSkill(this._params[3]);
+				actor.forgetSkill(params[3]);
 			}
 		});
 		return true;
 	}
 
-	// Change Equipment
-	command319() {
-		const actor = $gameActors_.actor(this._params[0]);
+	command319(params?: any, ..._args: any[]): any {
+		const actor: any = $gameActors.actor(params[0]);
 		if (actor) {
-			actor.changeEquipById(this._params[1], this._params[2]);
+			actor.changeEquipById(params[1], params[2]);
 		}
 		return true;
 	}
 
-	// Change Name
-	command320() {
-		const actor = $gameActors_.actor(this._params[0]);
+	command320(params?: any, ..._args: any[]): any {
+		const actor: any = $gameActors.actor(params[0]);
 		if (actor) {
-			actor.setName(this._params[1]);
+			actor.setName(params[1]);
 		}
 		return true;
 	}
 
-	// Change Class
-	command321() {
-		const actor = $gameActors_.actor(this._params[0]);
-		if (actor && $dataClasses_[this._params[1]]) {
-			actor.changeClass(this._params[1], this._params[2]);
+	command321(params?: any, ..._args: any[]): any {
+		const actor: any = $gameActors.actor(params[0]);
+		if (actor && $dataClasses[params[1]]) {
+			actor.changeClass(params[1], params[2]);
 		}
 		return true;
 	}
 
-	// Change Actor Images
-	command322() {
-		const actor = $gameActors_.actor(this._params[0]);
+	command322(params?: any, ..._args: any[]): any {
+		const actor: any = $gameActors.actor(params[0]);
 		if (actor) {
-			actor.setCharacterImage(this._params[1], this._params[2]);
-			actor.setFaceImage(this._params[3], this._params[4]);
-			actor.setBattlerImage(this._params[5]);
+			actor.setCharacterImage(params[1], params[2]);
+			actor.setFaceImage(params[3], params[4]);
+			actor.setBattlerImage(params[5]);
 		}
-		$gamePlayer_.refresh();
+		$gamePlayer.refresh();
 		return true;
 	}
 
-	// Change Vehicle Image
-	command323() {
-		const vehicle = $gameMap_.vehicle(this._params[0]);
+	command323(params?: any, ..._args: any[]): any {
+		const vehicle: any = $gameMap.vehicle(params[0]);
 		if (vehicle) {
-			vehicle.setImage(this._params[1], this._params[2]);
+			vehicle.setImage(params[1], params[2]);
 		}
 		return true;
 	}
 
-	// Change Nickname
-	command324() {
-		const actor = $gameActors_.actor(this._params[0]);
+	command324(params?: any, ..._args: any[]): any {
+		const actor: any = $gameActors.actor(params[0]);
 		if (actor) {
-			actor.setNickname(this._params[1]);
+			actor.setNickname(params[1]);
 		}
 		return true;
 	}
 
-	// Change Profile
-	command325() {
-		const actor = $gameActors_.actor(this._params[0]);
+	command325(params?: any, ..._args: any[]): any {
+		const actor: any = $gameActors.actor(params[0]);
 		if (actor) {
-			actor.setProfile(this._params[1]);
+			actor.setProfile(params[1]);
 		}
 		return true;
 	}
 
-	// Change Enemy HP
-	command331() {
-		const value = this.operateValue(this._params[1], this._params[2], this._params[3]);
-		this.iterateEnemyIndex(this._params[0], enemy => {
-			this.changeHp(enemy, value, this._params[4]);
+	command331(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[1], params[2], params[3]);
+		this.iterateEnemyIndex(params[0], (enemy: any) => {
+			this.changeHp(enemy, value, params[4]);
 		});
 		return true;
 	}
 
-	// Change Enemy MP
-	command332() {
-		const value = this.operateValue(this._params[1], this._params[2], this._params[3]);
-		this.iterateEnemyIndex(this._params[0], (enemy: any) => {
+	command332(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[1], params[2], params[3]);
+		this.iterateEnemyIndex(params[0], (enemy: any) => {
 			enemy.gainMp(value);
 		});
 		return true;
 	}
 
-	// Change Enemy TP
-	command342() {
-		const value = this.operateValue(this._params[1], this._params[2], this._params[3]);
-		this.iterateEnemyIndex(this._params[0], (enemy: any) => {
+	command342(params?: any, ..._args: any[]): any {
+		const value: any = this.operateValue(params[1], params[2], params[3]);
+		this.iterateEnemyIndex(params[0], (enemy: any) => {
 			enemy.gainTp(value);
 		});
 		return true;
 	}
 
-	// Change Enemy State
-	command333() {
-		this.iterateEnemyIndex(this._params[0], enemy => {
-			const alreadyDead = enemy.isDead();
-			if (this._params[1] === 0) {
-				enemy.addState(this._params[2]);
+	command333(params?: any, ..._args: any[]): any {
+		this.iterateEnemyIndex(params[0], (enemy: any) => {
+			const alreadyDead: any = enemy.isDead();
+			if (params[1] === 0) {
+				enemy.addState(params[2]);
 			} else {
-				enemy.removeState(this._params[2]);
+				enemy.removeState(params[2]);
 			}
 			if (enemy.isDead() && !alreadyDead) {
 				enemy.performCollapse();
@@ -1978,120 +1923,110 @@ export class Game_Interpreter {
 		return true;
 	}
 
-	// Enemy Recover All
-	command334() {
-		this.iterateEnemyIndex(this._params[0], enemy => {
+	command334(params?: any, ..._args: any[]): any {
+		this.iterateEnemyIndex(params[0], (enemy: any) => {
 			enemy.recoverAll();
 		});
 		return true;
 	}
 
-	// Enemy Appear
-	command335() {
-		this.iterateEnemyIndex(this._params[0], enemy => {
+	command335(params?: any, ..._args: any[]): any {
+		this.iterateEnemyIndex(params[0], (enemy: any) => {
 			enemy.appear();
-			$gameTroop_.makeUniqueNames();
+			$gameTroop.makeUniqueNames();
 		});
 		return true;
 	}
 
-	// Enemy Transform
-	command336() {
-		this.iterateEnemyIndex(this._params[0], enemy => {
-			enemy.transform(this._params[1]);
-			$gameTroop_.makeUniqueNames();
+	command336(params?: any, ..._args: any[]): any {
+		this.iterateEnemyIndex(params[0], (enemy: any) => {
+			enemy.transform(params[1]);
+			$gameTroop.makeUniqueNames();
 		});
 		return true;
 	}
 
-	// Show Battle Animation
-	command337() {
-		if (this._params[2] === true) {
-			this.iterateEnemyIndex(-1, enemy => {
-				if (enemy.isAlive()) {
-					enemy.startAnimation(this._params[1], false, 0);
-				}
-			});
-		} else {
-			this.iterateEnemyIndex(this._params[0], enemy => {
-				if (enemy.isAlive()) {
-					enemy.startAnimation(this._params[1], false, 0);
-				}
-			});
+	command337(params?: any, ..._args: any[]): any {
+		let param: any = params[0];
+		if (params[2]) {
+			param = -1;
 		}
+		const targets: any = [];
+		this.iterateEnemyIndex(param, (enemy: any) => {
+			if (enemy.isAlive()) {
+				targets.push(enemy);
+			}
+		});
+		$gameTemp.requestAnimation(targets, params[1]);
 		return true;
 	}
 
-	// Force Action
-	command339() {
-		this.iterateBattler(this._params[0], this._params[1], battler => {
+	command339(params?: any, ..._args: any[]): any {
+		this.iterateBattler(params[0], params[1], (battler: any) => {
 			if (!battler.isDeathStateAffected()) {
-				battler.forceAction(this._params[2], this._params[3]);
-				BattleManager_.forceAction(battler);
+				battler.forceAction(params[2], params[3]);
+				BattleManager.forceAction(battler);
 				this.setWaitMode("action");
 			}
 		});
 		return true;
 	}
 
-	// Abort Battle
-	command340() {
-		BattleManager_.abort();
+	command340(..._args: any[]): any {
+		BattleManager.abort();
 		return true;
 	}
 
-	// Open Menu Screen
-	command351() {
-		if (!$gameParty_.inBattle()) {
-			SceneManager_.push(Scene_Menu);
+	command351(..._args: any[]): any {
+		if (!$gameParty.inBattle()) {
+			SceneManager.push(Scene_Menu);
 			Window_MenuCommand.initCommandPosition();
 		}
 		return true;
 	}
 
-	// Open Save Screen
-	command352() {
-		// セーブ機能は今の所サポートしていないのでコメントアウト
-		// if (!$gameParty.inBattle()) {
-		// 	SceneManager_.push(Scene_Save);
-		// }
+	command352(..._args: any[]): any {
+		if (!$gameParty.inBattle()) {
+			SceneManager.push(Scene_Save);
+		}
 		return true;
 	}
 
-	// Game Over
-	command353() {
-		SceneManager_.goto(Scene_Gameover);
+	command353(..._args: any[]): any {
+		SceneManager.goto(Scene_Gameover);
 		return true;
 	}
 
-	// Return to Title Screen
-	command354() {
-		SceneManager_.goto(Scene_Title);
+	command354(..._args: any[]): any {
+		SceneManager.goto(Scene_Title);
 		return true;
 	}
 
-	// Script
-	command355() {
-		let script = this.currentCommand().parameters[0] + "\n";
+	command355(..._args: any[]): any {
+		let script: any = this.currentCommand().parameters[0] + "\n";
 		while (this.nextEventCode() === 655) {
 			this._index++;
 			script += this.currentCommand().parameters[0] + "\n";
 		}
-
 		// eslint-disable-next-line no-eval
 		eval(script);
 		return true;
 	}
 
-	// Plugin Command
-	command356() {
-		const args = this._params[0].split(" ");
-		const command = args.shift();
+	command356(params?: any, ..._args: any[]): any {
+		const args: any = params[0].split(" ");
+		const command: any = args.shift();
 		this.pluginCommand(command, args);
 		return true;
 	}
 
-	pluginCommand(_command: any, _args: any) {
-		// to be overridden by plugins
+	pluginCommand(_command?: string, _args?: any[], ..._extra: any[]): any {
+		// Handled by the Akashic platform adapter.
+	}
+
+	command357(params?: any, ..._args: any[]): any {
+		const pluginName: any = Utils.extractFileName(params[0]);
+		PluginManager.callCommand(this, pluginName, params[1], params[3]);
+		return true;
 	}
 }

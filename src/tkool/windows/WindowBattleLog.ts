@@ -1,109 +1,85 @@
-import { Bitmap } from "../core/Bitmap";
-import { Graphics } from "../core/Graphics";
-import { Sprite } from "../core/Sprite";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import type { Bitmap } from "../core/Bitmap";
+import { Input } from "../core/Input";
+import { Rectangle } from "../core/Rectangle";
+import type { Sprite } from "../core/Sprite";
 import { TouchInput } from "../core/TouchInput";
 import { Utils } from "../core/Utils";
 import { DataManager } from "../managers/DataManager";
 import { $dataAnimations } from "../managers/globals";
+import { $gameTemp } from "../managers/globals";
 import { SoundManager } from "../managers/SoundManager";
 import { TextManager } from "../managers/TextManager";
-import type { Game_Action } from "../objects/GameAction";
-import type { Game_Actor } from "../objects/GameActor";
-import type { Game_Battler } from "../objects/GameBattler";
-import type { Game_Item } from "../objects/GameItem";
 import type { Spriteset_Battle } from "../sprites/SpritesetBattle";
-import { Window_Selectable } from "./WindowSelectable";
+import { Window_Base } from "./WindowBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-interface MethodIndexSignature {
-	[methodName: string]: any; // TODO: anyをやめる
-}
+export class Window_BattleLog extends Window_Base {
+	[key: string]: any;
 
-export class Window_BattleLog extends Window_Selectable implements MethodIndexSignature {
-	private _lines: string[];
-	private _methods: Array<{ name: string; params: any }>;
-	private _waitCount: number;
-	private _waitMode: "effect" | "movement" | "";
-	private _baseLineStack: number[];
-	private _spriteset: Spriteset_Battle;
-	private _backBitmap: Bitmap;
-	private _backSprite: Sprite;
+	_lines: string[];
 
-	[methodName: string]: any; // MethodIndexSignature
+	_methods: Array<{ name: string; params: any }>;
 
-	constructor() {
-		super();
+	_waitCount: number;
+
+	_waitMode: "effect" | "movement" | "";
+
+	_baseLineStack: number[];
+
+	_spriteset: Spriteset_Battle;
+
+	_backBitmap: Bitmap;
+
+	_backSprite: Sprite;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(): void {
-		const width = this.windowWidth();
-		const height = this.windowHeight();
-		super.initialize(0, 0, width, height);
-
-		// このプロパティは Window 自身でなく Window._windowSpriteContainer を操作する（子要素）。
-		// ウィンドウ枠を非表示にし、黒帯をつけた文字列だけを表示する意図でそのようにしている。
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Base.prototype.initialize.call(this, rect);
 		this.opacity = 0;
-
 		this._lines = [];
 		this._methods = [];
 		this._waitCount = 0;
 		this._waitMode = "";
 		this._baseLineStack = [];
 		this._spriteset = null;
-		this.createBackBitmap();
-		this.createBackSprite();
 		this.refresh();
 	}
 
-	setSpriteset(spriteset: Spriteset_Battle) {
+	setSpriteset(spriteset?: any, ..._args: any[]): any {
 		this._spriteset = spriteset;
 	}
 
-	windowWidth() {
-		return Graphics.boxWidth;
-	}
-
-	windowHeight() {
-		return this.fittingHeight(this.maxLines());
-	}
-
-	maxLines() {
+	maxLines(..._args: any[]): any {
 		return 10;
 	}
 
-	createBackBitmap() {
-		this._backBitmap = new Bitmap(this.width, this.height);
-	}
-
-	createBackSprite() {
-		this._backSprite = new Sprite();
-		this._backSprite.bitmap = this._backBitmap;
-		this._backSprite.y = this.y;
-		this.addChildToBack(this._backSprite);
-	}
-
-	numLines() {
+	numLines(..._args: any[]): any {
 		return this._lines.length;
 	}
 
-	messageSpeed() {
+	messageSpeed(..._args: any[]): any {
 		return 16;
 	}
 
-	isBusy() {
+	isBusy(..._args: any[]): any {
 		return this._waitCount > 0 || this._waitMode || this._methods.length > 0;
 	}
 
-	update() {
+	update(..._args: any[]): any {
 		if (!this.updateWait()) {
 			this.callNextMethod();
 		}
 	}
 
-	updateWait() {
+	updateWait(..._args: any[]): any {
 		return this.updateWaitCount() || this.updateWaitMode();
 	}
 
-	updateWaitCount() {
+	updateWaitCount(..._args: any[]): any {
 		if (this._waitCount > 0) {
 			this._waitCount -= this.isFastForward() ? 3 : 1;
 			if (this._waitCount < 0) {
@@ -114,8 +90,8 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		return false;
 	}
 
-	updateWaitMode() {
-		let waiting = false;
+	updateWaitMode(..._args: any[]): any {
+		let waiting: any = false;
 		switch (this._waitMode) {
 			case "effect":
 				waiting = this._spriteset.isEffecting();
@@ -130,13 +106,13 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		return waiting;
 	}
 
-	setWaitMode(waitMode: "effect" | "movement") {
+	setWaitMode(waitMode?: any, ..._args: any[]): any {
 		this._waitMode = waitMode;
 	}
 
-	callNextMethod() {
+	callNextMethod(..._args: any[]): any {
 		if (this._methods.length > 0) {
-			const method = this._methods.shift();
+			const method: any = this._methods.shift();
 			if (method.name && this[method.name]) {
 				this[method.name].apply(this, method.params);
 			} else {
@@ -145,59 +121,52 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	isFastForward() {
-		return (
-			/* Input.isLongPressed("ok") || Input.isPressed("shift") ||*/
-			TouchInput.isLongPressed()
-		);
+	isFastForward(..._args: any[]): any {
+		return Input.isLongPressed("ok") || Input.isPressed("shift") || TouchInput.isLongPressed();
 	}
 
-	// push(methodName: string) {
-	// 	const methodArgs = Array.prototype.slice.call(arguments, 1);
-	// 	this._methods.push({ name: methodName, params: methodArgs });
-	// }
-	push(methodName: string, ...args: any[]) {
-		const methodArgs = args; // Array.prototype.slice.call(arguments, 1);
+	push(methodName?: any, ..._args: any[]): any {
+		const methodArgs: any = Array.prototype.slice.call(arguments, 1);
 		this._methods.push({ name: methodName, params: methodArgs });
 	}
 
-	clear() {
+	clear(..._args: any[]): any {
 		this._lines = [];
 		this._baseLineStack = [];
 		this.refresh();
 	}
 
-	wait() {
+	wait(..._args: any[]): any {
 		this._waitCount = this.messageSpeed();
 	}
 
-	waitForEffect() {
+	waitForEffect(..._args: any[]): any {
 		this.setWaitMode("effect");
 	}
 
-	waitForMovement() {
+	waitForMovement(..._args: any[]): any {
 		this.setWaitMode("movement");
 	}
 
-	addText(text: string) {
+	addText(text?: any, ..._args: any[]): any {
 		this._lines.push(text);
 		this.refresh();
 		this.wait();
 	}
 
-	pushBaseLine() {
+	pushBaseLine(..._args: any[]): any {
 		this._baseLineStack.push(this._lines.length);
 	}
 
-	popBaseLine() {
-		const baseLine = this._baseLineStack.pop();
+	popBaseLine(..._args: any[]): any {
+		const baseLine: any = this._baseLineStack.pop();
 		while (this._lines.length > baseLine) {
 			this._lines.pop();
 		}
 	}
 
-	waitForNewLine() {
-		let baseLine = 0;
+	waitForNewLine(..._args: any[]): any {
+		let baseLine: any = 0;
 		if (this._baseLineStack.length > 0) {
 			baseLine = this._baseLineStack[this._baseLineStack.length - 1];
 		}
@@ -206,59 +175,61 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	popupDamage(target: Game_Battler) {
-		target.startDamagePopup();
+	popupDamage(target?: any, ..._args: any[]): any {
+		if (target.shouldPopupDamage()) {
+			target.startDamagePopup();
+		}
 	}
 
-	performActionStart(subject: Game_Battler, action: Game_Action) {
+	performActionStart(subject?: any, action?: any, ..._args: any[]): any {
 		subject.performActionStart(action);
 	}
 
-	performAction(subject: Game_Battler, action: Game_Action) {
+	performAction(subject?: any, action?: any, ..._args: any[]): any {
 		subject.performAction(action);
 	}
 
-	performActionEnd(subject: Game_Battler) {
+	performActionEnd(subject?: any, ..._args: any[]): any {
 		subject.performActionEnd();
 	}
 
-	performDamage(target: Game_Battler) {
+	performDamage(target?: any, ..._args: any[]): any {
 		target.performDamage();
 	}
 
-	performMiss(target: Game_Battler) {
+	performMiss(target?: any, ..._args: any[]): any {
 		target.performMiss();
 	}
 
-	performRecovery(target: Game_Battler) {
+	performRecovery(target?: any, ..._args: any[]): any {
 		target.performRecovery();
 	}
 
-	performEvasion(target: Game_Battler) {
+	performEvasion(target?: any, ..._args: any[]): any {
 		target.performEvasion();
 	}
 
-	performMagicEvasion(target: Game_Battler) {
+	performMagicEvasion(target?: any, ..._args: any[]): any {
 		target.performMagicEvasion();
 	}
 
-	performCounter(target: Game_Battler) {
+	performCounter(target?: any, ..._args: any[]): any {
 		target.performCounter();
 	}
 
-	performReflection(target: Game_Battler) {
+	performReflection(target?: any, ..._args: any[]): any {
 		target.performReflection();
 	}
 
-	performSubstitute(substitute: Game_Battler, target: Game_Battler) {
+	performSubstitute(substitute?: any, target?: any, ..._args: any[]): any {
 		substitute.performSubstitute(target);
 	}
 
-	performCollapse(target: Game_Battler) {
+	performCollapse(target?: any, ..._args: any[]): any {
 		target.performCollapse();
 	}
 
-	showAnimation(subject: Game_Actor, targets: Game_Battler[], animationId: number) {
+	showAnimation(subject?: any, targets?: any, animationId?: any, ..._args: any[]): any {
 		if (animationId < 0) {
 			this.showAttackAnimation(subject, targets);
 		} else {
@@ -266,7 +237,7 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	showAttackAnimation(subject: Game_Actor, targets: Game_Battler[]) {
+	showAttackAnimation(subject?: any, targets?: any, ..._args: any[]): any {
 		if (subject.isActor()) {
 			this.showActorAttackAnimation(subject, targets);
 		} else {
@@ -274,81 +245,74 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	showActorAttackAnimation(subject: Game_Actor, targets: Game_Battler[]) {
+	showActorAttackAnimation(subject?: any, targets?: any, ..._args: any[]): any {
 		this.showNormalAnimation(targets, subject.attackAnimationId1(), false);
 		this.showNormalAnimation(targets, subject.attackAnimationId2(), true);
 	}
 
-	showEnemyAttackAnimation(_subject: Game_Battler, _targets: Game_Battler[]) {
+	showEnemyAttackAnimation(..._args: any[]): any {
 		SoundManager.playEnemyAttack();
 	}
 
-	showNormalAnimation(targets: Game_Battler[], animationId: number, mirror?: boolean) {
-		const animation = $dataAnimations[animationId];
+	showNormalAnimation(targets?: any, animationId?: any, mirror?: any, ..._args: any[]): any {
+		const animation: any = $dataAnimations[animationId];
 		if (animation) {
-			let delay = this.animationBaseDelay();
-			const nextDelay = this.animationNextDelay();
-			targets.forEach(target => {
-				target.startAnimation(animationId, mirror, delay);
-				delay += nextDelay;
-			});
+			$gameTemp.requestAnimation(targets, animationId, mirror);
 		}
 	}
 
-	animationBaseDelay() {
-		return 8;
-	}
-
-	animationNextDelay() {
-		return 12;
-	}
-
-	refresh() {
+	refresh(..._args: any[]): any {
 		this.drawBackground();
 		this.contents.clear();
-		for (let i = 0; i < this._lines.length; i++) {
+		for (let i: any = 0; i < this._lines.length; i++) {
 			this.drawLineText(i);
 		}
 	}
 
-	drawBackground() {
-		const rect = this.backRect();
-		const color = this.backColor();
-		this._backBitmap.clear();
-		this._backBitmap.paintOpacity = this.backPaintOpacity();
-		this._backBitmap.fillRect(rect.x, rect.y, rect.width, rect.height, color);
-		this._backBitmap.paintOpacity = 255;
+	drawBackground(..._args: any[]): any {
+		const rect: any = this.backRect();
+		const color: any = this.backColor();
+		this.contentsBack.clear();
+		this.contentsBack.paintOpacity = this.backPaintOpacity();
+		this.contentsBack.fillRect(rect.x, rect.y, rect.width, rect.height, color);
+		this.contentsBack.paintOpacity = 255;
 	}
 
-	backRect() {
-		return {
-			x: 0,
-			y: this.padding,
-			width: this.width,
-			height: this.numLines() * this.lineHeight()
-		};
+	backRect(..._args: any[]): any {
+		const height: any = this.numLines() * this.itemHeight();
+		return new Rectangle(0, 0, this.innerWidth, height);
 	}
 
-	backColor() {
+	lineRect(index?: any, ..._args: any[]): any {
+		const itemHeight: any = this.itemHeight();
+		const padding: any = this.itemPadding();
+		const x: any = padding;
+		const y: any = index * itemHeight;
+		const width: any = this.innerWidth - padding * 2;
+		const height: any = itemHeight;
+		return new Rectangle(x, y, width, height);
+	}
+
+	backColor(..._args: any[]): any {
 		return "#000000";
 	}
 
-	backPaintOpacity() {
+	backPaintOpacity(..._args: any[]): any {
 		return 64;
 	}
 
-	drawLineText(index: number) {
-		const rect = this.itemRectForText(index);
+	drawLineText(index?: any, ..._args: any[]): any {
+		const rect: any = this.lineRect(index);
 		this.contents.clearRect(rect.x, rect.y, rect.width, rect.height);
 		this.drawTextEx(this._lines[index], rect.x, rect.y, rect.width);
 	}
 
-	startTurn() {
+	startTurn(..._args: any[]): any {
 		this.push("wait");
 	}
 
-	startAction(subject: Game_Battler, action: Game_Action, targets: Game_Battler[]) {
-		const item = action.item();
+	startAction(subject?: any, action?: any, targets?: any, ..._args: any[]): any {
+		const item: any = action.item();
 		this.push("performActionStart", subject, action);
 		this.push("waitForMovement");
 		this.push("performAction", subject, action);
@@ -356,59 +320,62 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		this.displayAction(subject, item);
 	}
 
-	endAction(subject: Game_Battler) {
+	endAction(subject?: any, ..._args: any[]): any {
 		this.push("waitForNewLine");
 		this.push("clear");
 		this.push("performActionEnd", subject);
 	}
 
-	displayCurrentState(subject: Game_Battler) {
-		const stateText = subject.mostImportantStateText();
+	displayCurrentState(subject?: any, ..._args: any[]): any {
+		const stateText: any = subject.mostImportantStateText();
 		if (stateText) {
-			this.push("addText", subject.name() + stateText);
+			this.push("addText", Utils.format(stateText, subject.name()));
 			this.push("wait");
 			this.push("clear");
 		}
 	}
 
-	displayRegeneration(subject: Game_Battler) {
+	displayRegeneration(subject?: any, ..._args: any[]): any {
 		this.push("popupDamage", subject);
 	}
 
-	displayAction(subject: Game_Battler, item: Game_Item) {
-		const numMethods = this._methods.length;
+	displayAction(subject?: any, item?: any, ..._args: any[]): any {
+		const numMethods: any = this._methods.length;
 		if (DataManager.isSkill(item)) {
-			if (item.message1) {
-				this.push("addText", subject.name() + Utils.format(item.message1, item.name));
-			}
-			if (item.message2) {
-				this.push("addText", Utils.format(item.message2, item.name));
-			}
+			this.displayItemMessage(item.message1, subject, item);
+			this.displayItemMessage(item.message2, subject, item);
 		} else {
-			this.push("addText", Utils.format(TextManager.useItem, subject.name(), item.name));
+			this.displayItemMessage(TextManager.useItem, subject, item);
 		}
 		if (this._methods.length === numMethods) {
 			this.push("wait");
 		}
 	}
 
-	displayCounter(target: Game_Battler) {
+	displayItemMessage(fmt?: any, subject?: any, item?: any, ..._args: any[]): any {
+		if (fmt) {
+			this.push("addText", Utils.format(fmt, subject.name(), item.name));
+		}
+	}
+
+	displayCounter(target?: any, ..._args: any[]): any {
 		this.push("performCounter", target);
 		this.push("addText", Utils.format(TextManager.counterAttack, target.name()));
 	}
 
-	displayReflection(target: Game_Battler) {
+	displayReflection(target?: any, ..._args: any[]): any {
 		this.push("performReflection", target);
 		this.push("addText", Utils.format(TextManager.magicReflection, target.name()));
 	}
 
-	displaySubstitute(substitute: Game_Battler, target: Game_Battler) {
-		const substName = substitute.name();
+	displaySubstitute(substitute?: any, target?: any, ..._args: any[]): any {
+		const substName: any = substitute.name();
+		const text: any = Utils.format(TextManager.substitute, substName, target.name());
 		this.push("performSubstitute", substitute, target);
-		this.push("addText", Utils.format(TextManager.substitute, substName, target.name()));
+		this.push("addText", text);
 	}
 
-	displayActionResults(subject: Game_Battler, target: Game_Battler) {
+	displayActionResults(subject?: any, target?: any, ..._args: any[]): any {
 		if (target.result().used) {
 			this.push("pushBaseLine");
 			this.displayCritical(target);
@@ -422,13 +389,13 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	displayFailure(target: Game_Battler) {
+	displayFailure(target?: any, ..._args: any[]): any {
 		if (target.result().isHit() && !target.result().success) {
 			this.push("addText", Utils.format(TextManager.actionFailure, target.name()));
 		}
 	}
 
-	displayCritical(target: Game_Battler) {
+	displayCritical(target?: any, ..._args: any[]): any {
 		if (target.result().critical) {
 			if (target.isActor()) {
 				this.push("addText", TextManager.criticalToActor);
@@ -438,7 +405,7 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	displayDamage(target: Game_Battler) {
+	displayDamage(target?: any, ..._args: any[]): any {
 		if (target.result().missed) {
 			this.displayMiss(target);
 		} else if (target.result().evaded) {
@@ -450,10 +417,11 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	displayMiss(target: Game_Battler) {
-		let fmt;
+	displayMiss(target?: any, ..._args: any[]): any {
+		let fmt: any;
 		if (target.result().physical) {
-			fmt = target.isActor() ? TextManager.actorNoHit : TextManager.enemyNoHit;
+			const isActor: any = target.isActor();
+			fmt = isActor ? TextManager.actorNoHit : TextManager.enemyNoHit;
 			this.push("performMiss", target);
 		} else {
 			fmt = TextManager.actionFailure;
@@ -461,8 +429,8 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		this.push("addText", Utils.format(fmt, target.name()));
 	}
 
-	displayEvasion(target: Game_Battler) {
-		let fmt;
+	displayEvasion(target?: any, ..._args: any[]): any {
+		let fmt: any;
 		if (target.result().physical) {
 			fmt = TextManager.evasion;
 			this.push("performEvasion", target);
@@ -473,7 +441,7 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		this.push("addText", Utils.format(fmt, target.name()));
 	}
 
-	displayHpDamage(target: Game_Battler) {
+	displayHpDamage(target?: any, ..._args: any[]): any {
 		if (target.result().hpAffected) {
 			if (target.result().hpDamage > 0 && !target.result().drain) {
 				this.push("performDamage", target);
@@ -485,7 +453,7 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	displayMpDamage(target: Game_Battler) {
+	displayMpDamage(target?: any, ..._args: any[]): any {
 		if (target.isAlive() && target.result().mpDamage !== 0) {
 			if (target.result().mpDamage < 0) {
 				this.push("performRecovery", target);
@@ -494,7 +462,7 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	displayTpDamage(target: Game_Battler) {
+	displayTpDamage(target?: any, ..._args: any[]): any {
 		if (target.isAlive() && target.result().tpDamage !== 0) {
 			if (target.result().tpDamage < 0) {
 				this.push("performRecovery", target);
@@ -503,8 +471,7 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	displayAffectedStatus(target: Game_Battler, _value?: any) {
-		// なぜか displayAutoAffectedStatus が第二引数を与える
+	displayAffectedStatus(target?: any, ..._args: any[]): any {
 		if (target.result().isStatusAffected()) {
 			this.push("pushBaseLine");
 			this.displayChangedStates(target);
@@ -514,69 +481,68 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	displayAutoAffectedStatus(target: Game_Battler) {
+	displayAutoAffectedStatus(target?: any, ..._args: any[]): any {
 		if (target.result().isStatusAffected()) {
 			this.displayAffectedStatus(target, null);
 			this.push("clear");
 		}
 	}
 
-	displayChangedStates(target: Game_Battler) {
+	displayChangedStates(target?: any, ..._args: any[]): any {
 		this.displayAddedStates(target);
 		this.displayRemovedStates(target);
 	}
 
-	displayAddedStates(target: Game_Battler) {
-		target
-			.result()
-			.addedStateObjects()
-			.forEach(state => {
-				const stateMsg = target.isActor() ? state.message1 : state.message2;
-				if (state.id === target.deathStateId()) {
-					this.push("performCollapse", target);
-				}
-				if (stateMsg) {
-					this.push("popBaseLine");
-					this.push("pushBaseLine");
-					this.push("addText", target.name() + stateMsg);
-					this.push("waitForEffect");
-				}
-			});
+	displayAddedStates(target?: any, ..._args: any[]): any {
+		const result: any = target.result();
+		const states: any = result.addedStateObjects();
+		for (const state of states) {
+			const stateText: any = target.isActor() ? state.message1 : state.message2;
+			if (state.id === target.deathStateId()) {
+				this.push("performCollapse", target);
+			}
+			if (stateText) {
+				this.push("popBaseLine");
+				this.push("pushBaseLine");
+				this.push("addText", Utils.format(stateText, target.name()));
+				this.push("waitForEffect");
+			}
+		}
 	}
 
-	displayRemovedStates(target: Game_Battler) {
-		target
-			.result()
-			.removedStateObjects()
-			.forEach(state => {
-				if (state.message4) {
-					this.push("popBaseLine");
-					this.push("pushBaseLine");
-					this.push("addText", target.name() + state.message4);
-				}
-			});
+	displayRemovedStates(target?: any, ..._args: any[]): any {
+		const result: any = target.result();
+		const states: any = result.removedStateObjects();
+		for (const state of states) {
+			if (state.message4) {
+				this.push("popBaseLine");
+				this.push("pushBaseLine");
+				this.push("addText", Utils.format(state.message4, target.name()));
+			}
+		}
 	}
 
-	displayChangedBuffs(target: Game_Battler) {
-		const result = target.result();
+	displayChangedBuffs(target?: any, ..._args: any[]): any {
+		const result: any = target.result();
 		this.displayBuffs(target, result.addedBuffs, TextManager.buffAdd);
 		this.displayBuffs(target, result.addedDebuffs, TextManager.debuffAdd);
 		this.displayBuffs(target, result.removedBuffs, TextManager.buffRemove);
 	}
 
-	displayBuffs(target: Game_Battler, buffs: any[], fmt: string) {
-		buffs.forEach(paramId => {
+	displayBuffs(target?: any, buffs?: any, fmt?: any, ..._args: any[]): any {
+		for (const paramId of buffs) {
+			const text: any = Utils.format(fmt, target.name(), TextManager.param(paramId));
 			this.push("popBaseLine");
 			this.push("pushBaseLine");
-			this.push("addText", Utils.format(fmt, target.name(), TextManager.param(paramId)));
-		});
+			this.push("addText", text);
+		}
 	}
 
-	makeHpDamageText(target: Game_Battler) {
-		const result = target.result();
-		const damage = result.hpDamage;
-		const isActor = target.isActor();
-		let fmt;
+	makeHpDamageText(target?: any, ..._args: any[]): any {
+		const result: any = target.result();
+		const damage: any = result.hpDamage;
+		const isActor: any = target.isActor();
+		let fmt: any;
 		if (damage > 0 && result.drain) {
 			fmt = isActor ? TextManager.actorDrain : TextManager.enemyDrain;
 			return Utils.format(fmt, target.name(), TextManager.hp, damage);
@@ -592,11 +558,11 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	makeMpDamageText(target: Game_Battler) {
-		const result = target.result();
-		const damage = result.mpDamage;
-		const isActor = target.isActor();
-		let fmt;
+	makeMpDamageText(target?: any, ..._args: any[]): any {
+		const result: any = target.result();
+		const damage: any = result.mpDamage;
+		const isActor: any = target.isActor();
+		let fmt: any;
 		if (damage > 0 && result.drain) {
 			fmt = isActor ? TextManager.actorDrain : TextManager.enemyDrain;
 			return Utils.format(fmt, target.name(), TextManager.mp, damage);
@@ -611,11 +577,11 @@ export class Window_BattleLog extends Window_Selectable implements MethodIndexSi
 		}
 	}
 
-	makeTpDamageText(target: Game_Battler): string {
-		const result = target.result();
-		const damage = result.tpDamage;
-		const isActor = target.isActor();
-		let fmt;
+	makeTpDamageText(target?: any, ..._args: any[]): any {
+		const result: any = target.result();
+		const damage: any = result.tpDamage;
+		const isActor: any = target.isActor();
+		let fmt: any;
 		if (damage > 0) {
 			fmt = isActor ? TextManager.actorLoss : TextManager.enemyLoss;
 			return Utils.format(fmt, target.name(), TextManager.tp, damage);

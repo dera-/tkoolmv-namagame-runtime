@@ -1,8 +1,13 @@
 export class Utils {
 	static _id: number = 1;
+
 	// ホバープラグインの登録番号。他のakashicプラグインとの番号被りを発生しないようにするため、100という大きめの数値を付与している
 	// TODO: game.jsonで定義できるようにすべき
 	static _akashicHoverPluginId: number = 100;
+
+	static RPGMAKER_NAME: string = "MZ";
+
+	static RPGMAKER_VERSION: string = "1.9.0";
 
 	static generateRuntimeId(): number {
 		return Utils._id++;
@@ -113,8 +118,9 @@ export class Utils {
 		return ((self % n) + n) % n;
 	}
 
-	static contains(arr: any[], element: any): boolean {
-		return arr.indexOf(element) >= 0;
+	static contains(collection: any, element: any, y?: number): boolean {
+		if (arguments.length > 2 && typeof collection.contains === "function") return collection.contains(element, y);
+		return collection.indexOf(element) >= 0;
 	}
 
 	static isMobileDevice(): boolean {
@@ -125,5 +131,64 @@ export class Utils {
 		if (array1.length !== array2.length) return false;
 
 		return array1.every((val, index) => val === array2[index]);
+	}
+
+	static remove<T>(array: T[], element: T): T[] {
+		let index = array.indexOf(element);
+		while (index >= 0) {
+			array.splice(index, 1);
+			index = array.indexOf(element);
+		}
+		return array;
+	}
+
+	static extractFileName(filename: string): string {
+		return filename.split("/").pop();
+	}
+
+	static isNwjs(): boolean {
+		return false;
+	}
+
+	static isLocal(): boolean {
+		return false;
+	}
+
+	static canUseWebGL(): boolean {
+		return false;
+	}
+
+	static canUseWebAudioAPI(): boolean {
+		return false;
+	}
+
+	static canUseCssFontLoading(): boolean {
+		return false;
+	}
+
+	static isArabic(text: string): boolean {
+		return /[\u0600-\u06ff]/.test(text);
+	}
+
+	static canPlayWebm(): boolean {
+		return false;
+	}
+
+	static containsArabic(text: string): boolean {
+		return this.isArabic(text);
+	}
+
+	static setEncryptionInfo(_images: boolean, _audio: boolean, _key: string): void {
+		// Handled by the Akashic platform adapter.
+	}
+
+	static checkRMVersion(version: string): boolean {
+		const target = version.split(".").map(Number),
+			current = this.RPGMAKER_VERSION.split(".").map(Number);
+		for (let i = 0; i < Math.max(target.length, current.length); i++) {
+			const delta = (current[i] || 0) - (target[i] || 0);
+			if (delta) return delta > 0;
+		}
+		return true;
 	}
 }

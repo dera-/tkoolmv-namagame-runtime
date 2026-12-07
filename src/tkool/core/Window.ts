@@ -6,35 +6,63 @@ import { Utils } from "./Utils";
 
 export class Window extends PIXI.Container {
 	_isWindow: boolean;
+
 	_windowskin: Bitmap;
+
 	_width: number;
+
 	_height: number;
+
 	_cursorRect: Rectangle;
+
 	_openness: number;
+
 	_animationCount: number;
 
 	_padding: number;
+
 	_margin: number;
+
 	_colorTone: number[];
 
 	_windowSpriteContainer: PIXI.Container;
+
 	_windowBackSprite: Sprite;
+
 	_windowCursorSprite: Sprite;
+
 	_windowFrameSprite: Sprite;
+
 	_windowContentsSprite: Sprite;
+
 	_windowArrowSprites: Sprite[];
+
 	_windowPauseSignSprite: Sprite;
 
 	_downArrowSprite: Sprite;
+
 	_upArrowSprite: Sprite;
 
 	origin: { x: number; y: number };
+
 	active: boolean;
+
 	downArrowVisible: boolean;
+
 	upArrowVisible: boolean;
+
 	pause: boolean;
 
 	_inited: boolean;
+
+	_windowContentsBackSprite: Sprite;
+
+	_clientArea: PIXI.Container;
+	_clientViewport: PIXI.Container;
+
+	_innerChildren: PIXI.Container[];
+
+	_cursorVisible: boolean = true;
 
 	constructor(...args: any[]) {
 		super(...args);
@@ -233,6 +261,23 @@ export class Window extends PIXI.Container {
 		this._updateArrows();
 		this._updatePauseSign();
 		this._updateContents();
+		if (this._windowContentsBackSprite) {
+			this._windowContentsBackSprite.move(this.padding, this.padding);
+			this._windowContentsBackSprite.setFrame(this.origin.x, this.origin.y, this.innerWidth, this.innerHeight);
+			this._windowContentsBackSprite.visible = this.isOpen();
+		}
+		if (this._clientArea) {
+			this._clientViewport.x = this.padding;
+			this._clientViewport.y = this.padding;
+			const pane = this._clientViewport.pixiEntity as unknown as g.Pane;
+			pane.width = this.innerWidth;
+			pane.height = this.innerHeight;
+			pane.invalidate();
+			this._clientArea.x = -this.origin.x;
+			this._clientArea.y = -this.origin.y;
+			this._clientArea.visible = this.isOpen();
+		}
+		this._windowCursorSprite.visible = this._windowCursorSprite.visible && this._cursorVisible;
 
 		super.updateTransform();
 	}
@@ -489,5 +534,70 @@ export class Window extends PIXI.Container {
 		}
 		sprite.setFrame(sx + x * p, sy + y * p, p, p);
 		sprite.visible = this.isOpen();
+	}
+
+	get innerWidth(): number {
+		return Math.max(0, this.width - this.padding * 2);
+	}
+
+	get innerHeight(): number {
+		return Math.max(0, this.height - this.padding * 2);
+	}
+
+	get innerRect(): Rectangle {
+		return new Rectangle(0, 0, this.innerWidth, this.innerHeight);
+	}
+
+	get contentsBack(): Bitmap {
+		return this._windowContentsBackSprite?.bitmap;
+	}
+
+	set contentsBack(bitmap: Bitmap) {
+		if (!this._windowContentsBackSprite) {
+			this._windowContentsBackSprite = new Sprite();
+			this.addChildAt(this._windowContentsBackSprite, this.children.indexOf(this._windowContentsSprite));
+		}
+		this._windowContentsBackSprite.bitmap = bitmap;
+	}
+
+	get cursorVisible(): boolean {
+		return this._cursorVisible;
+	}
+
+	set cursorVisible(value: boolean) {
+		this._cursorVisible = value;
+	}
+
+	addInnerChild(child: PIXI.Container): PIXI.Container {
+		if (!this._clientArea) {
+			this._clientViewport = new PIXI.Container();
+			this._clientViewport.pixiEntity.destroy();
+			this._clientViewport.pixiEntity = new g.Pane({
+				scene: this.scene,
+				width: this.innerWidth,
+				height: this.innerHeight
+			}) as unknown as PIXI.PixiEntity;
+			this.addChild(this._clientViewport);
+			this._clientArea = new PIXI.Container();
+			this._clientViewport.addChild(this._clientArea);
+			this._innerChildren = [];
+		}
+		this._innerChildren.push(child);
+		return this._clientArea.addChild(child);
+	}
+
+	moveInnerChildrenBy(x: number, y: number): void {
+		for (const child of this._innerChildren || []) {
+			child.x += x;
+			child.y += y;
+		}
+	}
+
+	setCursorAll(_value: boolean): void {
+		// Handled by the Akashic platform adapter.
+	}
+
+	drawShape(_graphics: any): void {
+		// Handled by the Akashic platform adapter.
 	}
 }

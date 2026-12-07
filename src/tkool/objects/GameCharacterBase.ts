@@ -1,40 +1,73 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Graphics } from "../core/Graphics";
 import { $gameMap } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_CharacterBase {
-	private _x: number;
-	private _y: number;
-	private _realX: number;
-	private _realY: number;
-	private _moveSpeed: number;
-	private _moveFrequency: number;
-	private _opacity: number;
-	private _blendMode: number;
-	private _direction: number;
-	private _pattern: number;
-	private _priorityType: number;
-	private _tileId: number;
-	private _characterName: string;
-	private _characterIndex: number;
-	private _isObjectCharacter: boolean;
-	private _walkAnime: boolean;
-	private _stepAnime: boolean;
-	private _directionFix: boolean;
-	private _through: boolean;
-	private _transparent: boolean;
-	private _bushDepth: number;
-	private _animationId: number;
-	private _balloonId: number;
-	private _animationPlaying: boolean;
-	private _balloonPlaying: boolean;
-	private _animationCount: number;
-	private _stopCount: number;
-	private _jumpCount: number;
-	private _jumpPeak: number;
-	private _movementSuccess: boolean;
+	[key: string]: any;
 
-	constructor() {
+	_x: number;
+
+	_y: number;
+
+	_realX: number;
+
+	_realY: number;
+
+	_moveSpeed: number;
+
+	_moveFrequency: number;
+
+	_opacity: number;
+
+	_blendMode: number;
+
+	_direction: number;
+
+	_pattern: number;
+
+	_priorityType: number;
+
+	_tileId: number;
+
+	_characterName: string;
+
+	_characterIndex: number;
+
+	_isObjectCharacter: boolean;
+
+	_walkAnime: boolean;
+
+	_stepAnime: boolean;
+
+	_directionFix: boolean;
+
+	_through: boolean;
+
+	_transparent: boolean;
+
+	_bushDepth: number;
+
+	_animationId: number;
+
+	_balloonId: number;
+
+	_animationPlaying: boolean;
+
+	_balloonPlaying: boolean;
+
+	_animationCount: number;
+
+	_stopCount: number;
+
+	_jumpCount: number;
+
+	_jumpPeak: number;
+
+	_movementSuccess: boolean;
+
+	constructor(..._args: any[]) {
 		if (Object.getPrototypeOf(this) === Game_CharacterBase.prototype) {
 			this.initialize();
 		}
@@ -43,15 +76,16 @@ export class Game_CharacterBase {
 	get x() {
 		return this._x;
 	}
+
 	get y() {
 		return this._y;
 	}
 
-	initialize(..._args: any[]) {
+	initialize(..._args: any[]): any {
 		this.initMembers();
 	}
 
-	initMembers() {
+	initMembers(..._args: any[]): any {
 		this._x = 0;
 		this._y = 0;
 		this._realX = 0;
@@ -84,109 +118,109 @@ export class Game_CharacterBase {
 		this._movementSuccess = true;
 	}
 
-	pos(x: number, y: number): boolean {
+	pos(x?: any, y?: any, ..._args: any[]): any {
 		return this._x === x && this._y === y;
 	}
 
-	posNt(x: number, y: number): boolean {
+	posNt(x?: any, y?: any, ..._args: any[]): any {
 		// No through
 		return this.pos(x, y) && !this.isThrough();
 	}
 
-	moveSpeed(): number {
+	moveSpeed(..._args: any[]): any {
 		return this._moveSpeed;
 	}
 
-	setMoveSpeed(moveSpeed: number) {
+	setMoveSpeed(moveSpeed?: any, ..._args: any[]): any {
 		this._moveSpeed = moveSpeed;
 	}
 
-	moveFrequency(): number {
+	moveFrequency(..._args: any[]): any {
 		return this._moveFrequency;
 	}
 
-	setMoveFrequency(moveFrequency: number) {
+	setMoveFrequency(moveFrequency?: any, ..._args: any[]): any {
 		this._moveFrequency = moveFrequency;
 	}
 
-	opacity(): number {
+	opacity(..._args: any[]): any {
 		return this._opacity;
 	}
 
-	setOpacity(opacity: number) {
+	setOpacity(opacity?: any, ..._args: any[]): any {
 		this._opacity = opacity;
 	}
 
-	blendMode(): number {
+	blendMode(..._args: any[]): any {
 		return this._blendMode;
 	}
 
-	setBlendMode(blendMode: number) {
+	setBlendMode(blendMode?: any, ..._args: any[]): any {
 		this._blendMode = blendMode;
 	}
 
-	isNormalPriority(): boolean {
+	isNormalPriority(..._args: any[]): any {
 		return this._priorityType === 1;
 	}
 
-	setPriorityType(priorityType: number) {
+	setPriorityType(priorityType?: any, ..._args: any[]): any {
 		this._priorityType = priorityType;
 	}
 
-	isMoving(): boolean {
+	isMoving(..._args: any[]): any {
 		return this._realX !== this._x || this._realY !== this._y;
 	}
 
-	isJumping(): boolean {
+	isJumping(..._args: any[]): any {
 		return this._jumpCount > 0;
 	}
 
-	jumpHeight(): number {
+	jumpHeight(..._args: any[]): any {
 		return (this._jumpPeak * this._jumpPeak - Math.pow(Math.abs(this._jumpCount - this._jumpPeak), 2)) / 2;
 	}
 
-	isStopping(): boolean {
+	isStopping(..._args: any[]): any {
 		return !this.isMoving() && !this.isJumping();
 	}
 
-	checkStop(threshold: number): boolean {
+	checkStop(threshold?: any, ..._args: any[]): any {
 		return this._stopCount > threshold;
 	}
 
-	resetStopCount() {
+	resetStopCount(..._args: any[]): any {
 		this._stopCount = 0;
 	}
 
-	realMoveSpeed(): number {
+	realMoveSpeed(..._args: any[]): any {
 		return this._moveSpeed + (this.isDashing() ? 1 : 0);
 	}
 
-	distancePerFrame(): number {
+	distancePerFrame(..._args: any[]): any {
 		return Math.pow(2, this.realMoveSpeed()) / 256;
 	}
 
-	isDashing(): boolean {
+	isDashing(..._args: any[]): any {
 		return false;
 	}
 
-	isDebugThrough(): boolean {
+	isDebugThrough(..._args: any[]): any {
 		return false;
 	}
 
-	straighten() {
+	straighten(..._args: any[]): any {
 		if (this.hasWalkAnime() || this.hasStepAnime()) {
 			this._pattern = 1;
 		}
 		this._animationCount = 0;
 	}
 
-	reverseDir(d: number): number {
+	reverseDir(d?: any, ..._args: any[]): any {
 		return 10 - d;
 	}
 
-	canPass(x: number, y: number, d: number): boolean {
-		const x2 = $gameMap.roundXWithDirection(x, d);
-		const y2 = $gameMap.roundYWithDirection(y, d);
+	canPass(x?: any, y?: any, d?: any, ..._args: any[]): any {
+		const x2: any = $gameMap.roundXWithDirection(x, d);
+		const y2: any = $gameMap.roundYWithDirection(y, d);
 		if (!$gameMap.isValid(x2, y2)) {
 			return false;
 		}
@@ -202,9 +236,9 @@ export class Game_CharacterBase {
 		return true;
 	}
 
-	canPassDiagonally(x: number, y: number, horz: number, vert: number) {
-		const x2 = $gameMap.roundXWithDirection(x, horz);
-		const y2 = $gameMap.roundYWithDirection(y, vert);
+	canPassDiagonally(x?: any, y?: any, horz?: any, vert?: any, ..._args: any[]): any {
+		const x2: any = $gameMap.roundXWithDirection(x, horz);
+		const y2: any = $gameMap.roundYWithDirection(y, vert);
 		if (this.canPass(x, y, vert) && this.canPass(x, y2, horz)) {
 			return true;
 		}
@@ -214,36 +248,34 @@ export class Game_CharacterBase {
 		return false;
 	}
 
-	isMapPassable(x: number, y: number, d: number) {
-		const x2 = $gameMap.roundXWithDirection(x, d);
-		const y2 = $gameMap.roundYWithDirection(y, d);
-		const d2 = this.reverseDir(d);
+	isMapPassable(x?: any, y?: any, d?: any, ..._args: any[]): any {
+		const x2: any = $gameMap.roundXWithDirection(x, d);
+		const y2: any = $gameMap.roundYWithDirection(y, d);
+		const d2: any = this.reverseDir(d);
 		return $gameMap.isPassable(x, y, d) && $gameMap.isPassable(x2, y2, d2);
 	}
 
-	isCollidedWithCharacters(x: number, y: number): boolean {
+	isCollidedWithCharacters(x?: any, y?: any, ..._args: any[]): any {
 		return this.isCollidedWithEvents(x, y) || this.isCollidedWithVehicles(x, y);
 	}
 
-	isCollidedWithEvents(x: number, y: number): boolean {
-		const events: any[] = $gameMap.eventsXyNt(x, y);
-		return events.some(event => {
-			return event.isNormalPriority();
-		});
+	isCollidedWithEvents(x?: any, y?: any, ..._args: any[]): any {
+		const events: any = $gameMap.eventsXyNt(x, y);
+		return events.some((event: any) => event.isNormalPriority());
 	}
 
-	isCollidedWithVehicles(x: number, y: number): boolean {
+	isCollidedWithVehicles(x?: any, y?: any, ..._args: any[]): any {
 		return $gameMap.boat().posNt(x, y) || $gameMap.ship().posNt(x, y);
 	}
 
-	setPosition(x: number, y: number) {
+	setPosition(x?: any, y?: any, ..._args: any[]): any {
 		this._x = Math.round(x);
 		this._y = Math.round(y);
 		this._realX = x;
 		this._realY = y;
 	}
 
-	copyPosition(character: Game_CharacterBase) {
+	copyPosition(character?: any, ..._args: any[]): any {
 		this._x = character._x;
 		this._y = character._y;
 		this._realX = character._realX;
@@ -251,69 +283,68 @@ export class Game_CharacterBase {
 		this._direction = character._direction;
 	}
 
-	locate(x: number, y: number) {
+	locate(x?: any, y?: any, ..._args: any[]): any {
 		this.setPosition(x, y);
 		this.straighten();
 		this.refreshBushDepth();
 	}
 
-	direction() {
+	direction(..._args: any[]): any {
 		return this._direction;
 	}
 
-	setDirection(d: number) {
+	setDirection(d?: any, ..._args: any[]): any {
 		if (!this.isDirectionFixed() && d) {
 			this._direction = d;
 		}
 		this.resetStopCount();
 	}
 
-	isTile(): boolean {
+	isTile(..._args: any[]): any {
 		return this._tileId > 0 && this._priorityType === 0;
 	}
 
-	isObjectCharacter(): boolean {
+	isObjectCharacter(..._args: any[]): any {
 		return this._isObjectCharacter;
 	}
 
-	shiftY(): number {
+	shiftY(..._args: any[]): any {
 		return this.isObjectCharacter() ? 0 : 6;
 	}
 
-	scrolledX(): number {
+	scrolledX(..._args: any[]): any {
 		return $gameMap.adjustX(this._realX);
 	}
 
-	scrolledY(): number {
+	scrolledY(..._args: any[]): any {
 		return $gameMap.adjustY(this._realY);
 	}
 
-	screenX(): number {
-		const tw = $gameMap.tileWidth();
-		return Math.round(this.scrolledX() * tw + tw / 2);
+	screenX(..._args: any[]): any {
+		const tw: any = $gameMap.tileWidth();
+		return Math.floor(this.scrolledX() * tw + tw / 2);
 	}
 
-	screenY(): number {
-		const th = $gameMap.tileHeight();
-		return Math.round(this.scrolledY() * th + th - this.shiftY() - this.jumpHeight());
+	screenY(..._args: any[]): any {
+		const th: any = $gameMap.tileHeight();
+		return Math.floor(this.scrolledY() * th + th - this.shiftY() - this.jumpHeight());
 	}
 
-	screenZ(): number {
+	screenZ(..._args: any[]): any {
 		return this._priorityType * 2 + 1;
 	}
 
-	isNearTheScreen(): boolean {
-		const gw = Graphics.width;
-		const gh = Graphics.height;
-		const tw = $gameMap.tileWidth();
-		const th = $gameMap.tileHeight();
-		const px = this.scrolledX() * tw + tw / 2 - gw / 2;
-		const py = this.scrolledY() * th + th / 2 - gh / 2;
+	isNearTheScreen(..._args: any[]): any {
+		const gw: any = Graphics.width;
+		const gh: any = Graphics.height;
+		const tw: any = $gameMap.tileWidth();
+		const th: any = $gameMap.tileHeight();
+		const px: any = this.scrolledX() * tw + tw / 2 - gw / 2;
+		const py: any = this.scrolledY() * th + th / 2 - gh / 2;
 		return px >= -gw && px <= gw && py >= -gh && py <= gh;
 	}
 
-	update(_sceneActive?: boolean) {
-		// 派生クラス Game_Player でオーバーライドする update は引数があるのでこのように
+	update(..._args: any[]): any {
 		if (this.isStopping()) {
 			this.updateStop();
 		}
@@ -325,11 +356,11 @@ export class Game_CharacterBase {
 		this.updateAnimation();
 	}
 
-	updateStop() {
+	updateStop(..._args: any[]): any {
 		this._stopCount++;
 	}
 
-	updateJump() {
+	updateJump(..._args: any[]): any {
 		this._jumpCount--;
 		this._realX = (this._realX * this._jumpCount + this._x) / (this._jumpCount + 1.0);
 		this._realY = (this._realY * this._jumpCount + this._y) / (this._jumpCount + 1.0);
@@ -340,7 +371,7 @@ export class Game_CharacterBase {
 		}
 	}
 
-	updateMove() {
+	updateMove(..._args: any[]): any {
 		if (this._x < this._realX) {
 			this._realX = Math.max(this._realX - this.distancePerFrame(), this._x);
 		}
@@ -358,7 +389,7 @@ export class Game_CharacterBase {
 		}
 	}
 
-	updateAnimation() {
+	updateAnimation(..._args: any[]): any {
 		this.updateAnimationCount();
 		if (this._animationCount >= this.animationWait()) {
 			this.updatePattern();
@@ -366,11 +397,11 @@ export class Game_CharacterBase {
 		}
 	}
 
-	animationWait() {
+	animationWait(..._args: any[]): any {
 		return (9 - this.realMoveSpeed()) * 3;
 	}
 
-	updateAnimationCount() {
+	updateAnimationCount(..._args: any[]): any {
 		if (this.isMoving() && this.hasWalkAnime()) {
 			this._animationCount += 1.5;
 		} else if (this.hasStepAnime() || !this.isOriginalPattern()) {
@@ -378,7 +409,7 @@ export class Game_CharacterBase {
 		}
 	}
 
-	updatePattern() {
+	updatePattern(..._args: any[]): any {
 		if (!this.hasStepAnime() && this._stopCount > 0) {
 			this.resetPattern();
 		} else {
@@ -386,53 +417,53 @@ export class Game_CharacterBase {
 		}
 	}
 
-	maxPattern() {
+	maxPattern(..._args: any[]): any {
 		return 4;
 	}
 
-	pattern() {
+	pattern(..._args: any[]): any {
 		return this._pattern < 3 ? this._pattern : 1;
 	}
 
-	setPattern(pattern: number) {
+	setPattern(pattern?: any, ..._args: any[]): any {
 		this._pattern = pattern;
 	}
 
-	isOriginalPattern(): boolean {
+	isOriginalPattern(..._args: any[]): any {
 		return this.pattern() === 1;
 	}
 
-	resetPattern() {
+	resetPattern(..._args: any[]): any {
 		this.setPattern(1);
 	}
 
-	refreshBushDepth() {
+	refreshBushDepth(..._args: any[]): any {
 		if (this.isNormalPriority() && !this.isObjectCharacter() && this.isOnBush() && !this.isJumping()) {
 			if (!this.isMoving()) {
-				this._bushDepth = 12;
+				this._bushDepth = $gameMap.bushDepth();
 			}
 		} else {
 			this._bushDepth = 0;
 		}
 	}
 
-	isOnLadder(): boolean {
+	isOnLadder(..._args: any[]): any {
 		return $gameMap.isLadder(this._x, this._y);
 	}
 
-	isOnBush(): boolean {
+	isOnBush(..._args: any[]): any {
 		return $gameMap.isBush(this._x, this._y);
 	}
 
-	terrainTag() {
+	terrainTag(..._args: any[]): any {
 		return $gameMap.terrainTag(this._x, this._y);
 	}
 
-	regionId(): number {
+	regionId(..._args: any[]): any {
 		return $gameMap.regionId(this._x, this._y);
 	}
 
-	increaseSteps() {
+	increaseSteps(..._args: any[]): any {
 		if (this.isOnLadder()) {
 			this.setDirection(8);
 		}
@@ -440,52 +471,51 @@ export class Game_CharacterBase {
 		this.refreshBushDepth();
 	}
 
-	tileId() {
+	tileId(..._args: any[]): any {
 		return this._tileId;
 	}
 
-	characterName(): string {
+	characterName(..._args: any[]): any {
 		return this._characterName;
 	}
 
-	characterIndex(): number {
+	characterIndex(..._args: any[]): any {
 		return this._characterIndex;
 	}
 
-	setImage(characterName: string, characterIndex: number) {
+	setImage(characterName?: any, characterIndex?: any, ..._args: any[]): any {
 		this._tileId = 0;
 		this._characterName = characterName;
 		this._characterIndex = characterIndex;
 		this._isObjectCharacter = ImageManager.isObjectCharacter(characterName);
 	}
 
-	setTileImage(tileId: number) {
+	setTileImage(tileId?: any, ..._args: any[]): any {
 		this._tileId = tileId;
 		this._characterName = "";
 		this._characterIndex = 0;
 		this._isObjectCharacter = true;
 	}
 
-	checkEventTriggerTouchFront(d: number) {
-		const x2 = $gameMap.roundXWithDirection(this._x, d);
-		const y2 = $gameMap.roundYWithDirection(this._y, d);
+	checkEventTriggerTouchFront(d?: any, ..._args: any[]): any {
+		const x2: any = $gameMap.roundXWithDirection(this._x, d);
+		const y2: any = $gameMap.roundYWithDirection(this._y, d);
 		this.checkEventTriggerTouch(x2, y2);
 	}
 
-	checkEventTriggerTouch(_x: number, _y: number): void {
-		// return false;
-		// `checkEventTriggerTouch` の利用箇所を見ると、どれも返り値を見ていないし派生側の実装は何も返さない
+	checkEventTriggerTouch(..._args: any[]): any {
+		return false;
 	}
 
-	isMovementSucceeded(_x?: number, _y?: number): boolean {
+	isMovementSucceeded(..._args: any[]): any {
 		return this._movementSuccess;
 	}
 
-	setMovementSuccess(success: boolean) {
+	setMovementSuccess(success?: any, ..._args: any[]): any {
 		this._movementSuccess = success;
 	}
 
-	moveStraight(d: number) {
+	moveStraight(d?: any, ..._args: any[]): any {
 		this.setMovementSuccess(this.canPass(this._x, this._y, d));
 		if (this.isMovementSucceeded()) {
 			this.setDirection(d);
@@ -500,7 +530,7 @@ export class Game_CharacterBase {
 		}
 	}
 
-	moveDiagonally(horz: number, vert: number) {
+	moveDiagonally(horz?: any, vert?: any, ..._args: any[]): any {
 		this.setMovementSuccess(this.canPassDiagonally(this._x, this._y, horz, vert));
 		if (this.isMovementSucceeded()) {
 			this._x = $gameMap.roundXWithDirection(this._x, horz);
@@ -517,7 +547,7 @@ export class Game_CharacterBase {
 		}
 	}
 
-	jump(xPlus: number, yPlus: number) {
+	jump(xPlus?: any, yPlus?: any, ..._args: any[]): any {
 		if (Math.abs(xPlus) > Math.abs(yPlus)) {
 			if (xPlus !== 0) {
 				this.setDirection(xPlus < 0 ? 4 : 6);
@@ -529,96 +559,93 @@ export class Game_CharacterBase {
 		}
 		this._x += xPlus;
 		this._y += yPlus;
-		const distance = Math.round(Math.sqrt(xPlus * xPlus + yPlus * yPlus));
+		const distance: any = Math.round(Math.sqrt(xPlus * xPlus + yPlus * yPlus));
 		this._jumpPeak = 10 + distance - this._moveSpeed;
 		this._jumpCount = this._jumpPeak * 2;
 		this.resetStopCount();
 		this.straighten();
 	}
 
-	hasWalkAnime(): boolean {
+	hasWalkAnime(..._args: any[]): any {
 		return this._walkAnime;
 	}
 
-	setWalkAnime(walkAnime: boolean) {
+	setWalkAnime(walkAnime?: any, ..._args: any[]): any {
 		this._walkAnime = walkAnime;
 	}
 
-	hasStepAnime() {
+	hasStepAnime(..._args: any[]): any {
 		return this._stepAnime;
 	}
 
-	setStepAnime(stepAnime: boolean) {
+	setStepAnime(stepAnime?: any, ..._args: any[]): any {
 		this._stepAnime = stepAnime;
 	}
 
-	isDirectionFixed(): boolean {
+	isDirectionFixed(..._args: any[]): any {
 		return this._directionFix;
 	}
 
-	setDirectionFix(directionFix: boolean) {
+	setDirectionFix(directionFix?: any, ..._args: any[]): any {
 		this._directionFix = directionFix;
 	}
 
-	isThrough() {
+	isThrough(..._args: any[]): any {
 		return this._through;
 	}
 
-	setThrough(through: boolean) {
+	setThrough(through?: any, ..._args: any[]): any {
 		this._through = through;
 	}
 
-	isTransparent() {
+	isTransparent(..._args: any[]): any {
 		return this._transparent;
 	}
 
-	bushDepth() {
+	bushDepth(..._args: any[]): any {
 		return this._bushDepth;
 	}
 
-	setTransparent(transparent: boolean) {
+	setTransparent(transparent?: any, ..._args: any[]): any {
 		this._transparent = transparent;
 	}
 
-	requestAnimation(animationId: number) {
-		this._animationId = animationId;
-	}
-
-	requestBalloon(balloonId: number) {
-		this._balloonId = balloonId;
-	}
-
-	animationId(): number {
-		return this._animationId;
-	}
-
-	balloonId(): number {
-		return this._balloonId;
-	}
-
-	startAnimation() {
-		this._animationId = 0;
+	startAnimation(..._args: any[]): any {
 		this._animationPlaying = true;
 	}
 
-	startBalloon() {
-		this._balloonId = 0;
+	startBalloon(..._args: any[]): any {
 		this._balloonPlaying = true;
 	}
 
-	isAnimationPlaying(): boolean {
-		return this._animationId > 0 || this._animationPlaying;
+	isAnimationPlaying(..._args: any[]): any {
+		return this._animationPlaying;
 	}
 
-	isBalloonPlaying(): boolean {
-		return this._balloonId > 0 || this._balloonPlaying;
+	isBalloonPlaying(..._args: any[]): any {
+		return this._balloonPlaying;
 	}
 
-	endAnimation() {
+	endAnimation(..._args: any[]): any {
 		this._animationPlaying = false;
 	}
 
-	endBalloon() {
+	endBalloon(..._args: any[]): any {
 		this._balloonPlaying = false;
 	}
 }
+
+Object.defineProperties(Game_CharacterBase.prototype, {
+	x: {
+		get: function () {
+			return this._x;
+		},
+		configurable: true
+	},
+	y: {
+		get: function () {
+			return this._y;
+		},
+		configurable: true
+	}
+});

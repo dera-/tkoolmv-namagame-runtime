@@ -1,5 +1,5 @@
 import type { GameMainParameterObject } from "./parameterObject";
-import * as mv from "./tkool";
+import * as mz from "./tkool";
 
 export function main(param: GameMainParameterObject): void {
 	if (param.sessionParameter.totalTimeLimit) {
@@ -9,8 +9,10 @@ export function main(param: GameMainParameterObject): void {
 
 	const plugins = (g.game.assets.Plugins as g.TextAsset) || undefined;
 	if (plugins) {
-		mv.PluginManager.setup(JSON.parse(plugins.data));
+		mz.PluginManager.setup(JSON.parse(plugins.data));
 	}
-	mv.SceneManager.run(mv.Scene_Boot);
-	mv.SceneManager.update();
+	mz.EffectManager.initialize(() => {
+		mz.SceneManager.run(mz.Scene_Boot);
+		mz.SceneManager.update();
+	});
 }

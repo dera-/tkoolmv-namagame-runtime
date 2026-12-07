@@ -1,20 +1,26 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { DataManager } from "../managers/DataManager";
 import { $dataSkills, $dataItems, $dataWeapons, $dataArmors } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Item {
-	// NOTE: 以下はWindow_BattleLog#displayAction から、アイテムの種類に応じて参照されるプロパティなのだが、どこで値を設定しているのだろう？
+	[key: string]: any;
+
 	message1: string;
+
 	message2: string;
+
 	name: string;
 
-	private _dataClass: string;
-	private _itemId: number;
+	_dataClass: string;
 
-	constructor(item?: any) {
+	_itemId: number;
+
+	constructor(item?: any, ..._args: any[]) {
 		this.initialize(item);
 	}
 
-	initialize(item?: any) {
+	initialize(item?: any, ..._args: any[]): any {
 		this._dataClass = "";
 		this._itemId = 0;
 		if (item) {
@@ -22,39 +28,39 @@ export class Game_Item {
 		}
 	}
 
-	isSkill() {
+	isSkill(..._args: any[]): any {
 		return this._dataClass === "skill";
 	}
 
-	isItem() {
+	isItem(..._args: any[]): any {
 		return this._dataClass === "item";
 	}
 
-	isUsableItem() {
+	isUsableItem(..._args: any[]): any {
 		return this.isSkill() || this.isItem();
 	}
 
-	isWeapon() {
+	isWeapon(..._args: any[]): any {
 		return this._dataClass === "weapon";
 	}
 
-	isArmor() {
+	isArmor(..._args: any[]): any {
 		return this._dataClass === "armor";
 	}
 
-	isEquipItem() {
+	isEquipItem(..._args: any[]): any {
 		return this.isWeapon() || this.isArmor();
 	}
 
-	isNull() {
+	isNull(..._args: any[]): any {
 		return this._dataClass === "";
 	}
 
-	itemId() {
+	itemId(..._args: any[]): any {
 		return this._itemId;
 	}
 
-	object() {
+	object(..._args: any[]): any {
 		if (this.isSkill()) {
 			return $dataSkills[this._itemId];
 		} else if (this.isItem()) {
@@ -68,7 +74,7 @@ export class Game_Item {
 		}
 	}
 
-	setObject(item: any) {
+	setObject(item?: any, ..._args: any[]): any {
 		if (DataManager.isSkill(item)) {
 			this._dataClass = "skill";
 		} else if (DataManager.isItem(item)) {
@@ -83,7 +89,7 @@ export class Game_Item {
 		this._itemId = item ? item.id : 0;
 	}
 
-	setEquip(isWeapon: boolean, itemId: number) {
+	setEquip(isWeapon?: any, itemId?: any, ..._args: any[]): any {
 		this._dataClass = isWeapon ? "weapon" : "armor";
 		this._itemId = itemId;
 	}

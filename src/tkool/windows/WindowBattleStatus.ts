@@ -1,89 +1,136 @@
-import { Graphics } from "../core/Graphics";
-import type { Rectangle } from "../core/Rectangle";
 import { $gameParty, $dataSystem } from "../managers/globals";
-import type { Game_Actor } from "../objects/GameActor";
-import { Window_Selectable } from "./WindowSelectable";
+import { $gameTemp } from "../managers/globals";
+import { ImageManager } from "../managers/ImageManager";
+import { Window_StatusBase } from "./WindowStatusBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Window_BattleStatus extends Window_Selectable {
+export class Window_BattleStatus extends Window_StatusBase {
+	[key: string]: any;
+
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize(..._args: any[]) {
-		const width = this.windowWidth();
-		const height = this.windowHeight();
-		const x = Graphics.boxWidth - width;
-		const y = Graphics.boxHeight - height;
-		super.initialize(x, y, width, height);
-		this.refresh();
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_StatusBase.prototype.initialize.call(this, rect);
+		this.frameVisible = false;
 		this.openness = 0;
+		this._bitmapsReady = 0;
+		this.preparePartyRefresh();
 	}
 
-	windowWidth() {
-		return Graphics.boxWidth - 192;
+	extraHeight(..._args: any[]): any {
+		return 10;
 	}
 
-	windowHeight() {
-		return this.fittingHeight(this.numVisibleRows());
-	}
-
-	numVisibleRows() {
+	maxCols(..._args: any[]): any {
 		return 4;
 	}
 
-	maxItems() {
+	itemHeight(..._args: any[]): any {
+		return this.innerHeight;
+	}
+
+	maxItems(..._args: any[]): any {
 		return $gameParty.battleMembers().length;
 	}
 
-	refresh() {
-		this.contents.clear();
-		this.drawAllItems();
+	rowSpacing(..._args: any[]): any {
+		return 0;
 	}
 
-	drawItem(index: number) {
-		const actor = $gameParty.battleMembers()[index];
-		this.drawBasicArea(this.basicAreaRect(index), actor);
-		this.drawGaugeArea(this.gaugeAreaRect(index), actor);
+	updatePadding(..._args: any[]): any {
+		this.padding = 8;
 	}
 
-	basicAreaRect(index: number) {
-		const rect = this.itemRectForText(index);
-		rect.width -= this.gaugeAreaWidth() + 15;
-		return rect;
+	actor(index?: any, ..._args: any[]): any {
+		return $gameParty.battleMembers()[index];
 	}
 
-	gaugeAreaRect(index: number) {
-		const rect = this.itemRectForText(index);
-		rect.x += rect.width - this.gaugeAreaWidth();
-		rect.width = this.gaugeAreaWidth();
-		return rect;
+	selectActor(actor?: any, ..._args: any[]): any {
+		const members: any = $gameParty.battleMembers();
+		this.select(members.indexOf(actor));
 	}
 
-	gaugeAreaWidth() {
-		return 330;
-	}
-
-	drawBasicArea(rect: Rectangle, actor: Game_Actor) {
-		this.drawActorName(actor, rect.x + 0, rect.y, 150);
-		this.drawActorIcons(actor, rect.x + 156, rect.y, rect.width - 156);
-	}
-
-	drawGaugeArea(rect: Rectangle, actor: Game_Actor) {
-		if ($dataSystem.optDisplayTp) {
-			this.drawGaugeAreaWithTp(rect, actor);
-		} else {
-			this.drawGaugeAreaWithoutTp(rect, actor);
+	update(..._args: any[]): any {
+		Window_StatusBase.prototype.update.call(this);
+		if ($gameTemp.isBattleRefreshRequested()) {
+			this.preparePartyRefresh();
 		}
 	}
 
-	drawGaugeAreaWithTp(rect: Rectangle, actor: Game_Actor) {
-		this.drawActorHp(actor, rect.x + 0, rect.y, 108);
-		this.drawActorMp(actor, rect.x + 123, rect.y, 96);
-		this.drawActorTp(actor, rect.x + 234, rect.y, 96);
+	preparePartyRefresh(..._args: any[]): any {
+		$gameTemp.clearBattleRefreshRequest();
+		this._bitmapsReady = 0;
+		for (const actor of $gameParty.members()) {
+			const bitmap: any = ImageManager.loadFace(actor.faceName());
+			bitmap.addLoadListener(this.performPartyRefresh.bind(this));
+		}
 	}
 
-	drawGaugeAreaWithoutTp(rect: Rectangle, actor: Game_Actor) {
-		this.drawActorHp(actor, rect.x + 0, rect.y, 201);
-		this.drawActorMp(actor, rect.x + 216, rect.y, 114);
+	performPartyRefresh(..._args: any[]): any {
+		this._bitmapsReady++;
+		if (this._bitmapsReady >= $gameParty.members().length) {
+			this.refresh();
+		}
+	}
+
+	drawItem(index?: any, ..._args: any[]): any {
+		this.drawItemImage(index);
+		this.drawItemStatus(index);
+	}
+
+	drawItemImage(index?: any, ..._args: any[]): any {
+		const actor: any = this.actor(index);
+		const rect: any = this.faceRect(index);
+		this.drawActorFace(actor, rect.x, rect.y, rect.width, rect.height);
+	}
+
+	drawItemStatus(index?: any, ..._args: any[]): any {
+		const actor: any = this.actor(index);
+		const rect: any = this.itemRectWithPadding(index);
+		const nameX: any = this.nameX(rect);
+		const nameY: any = this.nameY(rect);
+		const stateIconX: any = this.stateIconX(rect);
+		const stateIconY: any = this.stateIconY(rect);
+		const basicGaugesX: any = this.basicGaugesX(rect);
+		const basicGaugesY: any = this.basicGaugesY(rect);
+		this.placeTimeGauge(actor, nameX, nameY);
+		this.placeActorName(actor, nameX, nameY);
+		this.placeStateIcon(actor, stateIconX, stateIconY);
+		this.placeBasicGauges(actor, basicGaugesX, basicGaugesY);
+	}
+
+	faceRect(index?: any, ..._args: any[]): any {
+		const rect: any = this.itemRect(index);
+		rect.pad(-1);
+		rect.height = this.nameY(rect) + this.gaugeLineHeight() / 2 - rect.y;
+		return rect;
+	}
+
+	nameX(rect?: any, ..._args: any[]): any {
+		return rect.x;
+	}
+
+	nameY(rect?: any, ..._args: any[]): any {
+		return this.basicGaugesY(rect) - this.gaugeLineHeight();
+	}
+
+	stateIconX(rect?: any, ..._args: any[]): any {
+		return rect.x + rect.width - ImageManager.standardIconWidth / 2 + 4;
+	}
+
+	stateIconY(rect?: any, ..._args: any[]): any {
+		return rect.y + ImageManager.standardIconHeight / 2 + 4;
+	}
+
+	basicGaugesX(rect?: any, ..._args: any[]): any {
+		return rect.x;
+	}
+
+	basicGaugesY(rect?: any, ..._args: any[]): any {
+		const bottom: any = rect.y + rect.height - this.extraHeight();
+		const numGauges: any = $dataSystem.optDisplayTp ? 3 : 2;
+		return bottom - this.gaugeLineHeight() * numGauges;
 	}
 }

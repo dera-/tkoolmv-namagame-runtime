@@ -1,92 +1,113 @@
-import type { Rectangle } from "../core/Rectangle";
 import { DataManager } from "../managers/DataManager";
 import { TextManager } from "../managers/TextManager";
 import { Window_Selectable } from "./WindowSelectable";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_SavefileList extends Window_Selectable {
-	private _mode: string;
+	[key: string]: any;
 
-	initialize(x: number, y: number, width: number, height: number) {
-		Window_Selectable.prototype.initialize.call(this, x, y, width, height);
+	_mode: string;
+
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Selectable.prototype.initialize.call(this, rect);
 		this.activate();
 		this._mode = null;
+		this._autosave = false;
 	}
 
-	setMode(mode: string) {
+	setMode(mode?: any, autosave?: any, ..._args: any[]): any {
 		this._mode = mode;
+		this._autosave = autosave;
+		this.refresh();
 	}
 
-	maxItems() {
-		return DataManager.maxSavefiles();
+	maxItems(..._args: any[]): any {
+		return DataManager.maxSavefiles() - (this._autosave ? 0 : 1);
 	}
 
-	maxVisibleItems() {
+	numVisibleRows(..._args: any[]): any {
 		return 5;
 	}
 
-	itemHeight() {
-		const innerHeight = this.height - this.padding * 2;
-		return Math.floor(innerHeight / this.maxVisibleItems());
+	itemHeight(..._args: any[]): any {
+		return Math.floor(this.innerHeight / this.numVisibleRows());
 	}
 
-	drawItem(index: number) {
-		const id = index + 1;
-		const valid = DataManager.isThisGameFile(id);
-		const info = DataManager.loadSavefileInfo(id);
-		const rect = this.itemRectForText(index);
+	drawItem(index?: any, ..._args: any[]): any {
+		const savefileId: any = this.indexToSavefileId(index);
+		const info: any = DataManager.savefileInfo(savefileId);
+		const rect: any = this.itemRectWithPadding(index);
 		this.resetTextColor();
-		if (this._mode === "load") {
-			this.changePaintOpacity(valid);
-		}
-		this.drawFileId(id, rect.x, rect.y);
+		this.changePaintOpacity(this.isEnabled(savefileId));
+		this.drawTitle(savefileId, rect.x, rect.y + 4);
 		if (info) {
-			this.changePaintOpacity(valid);
-			this.drawContents(info, rect, valid);
-			this.changePaintOpacity(true);
+			this.drawContents(info, rect);
 		}
 	}
 
-	drawFileId(id: number, x: number, y: number) {
-		this.drawText(TextManager.file + " " + id, x, y, 180);
+	indexToSavefileId(index?: any, ..._args: any[]): any {
+		return index + (this._autosave ? 0 : 1);
 	}
 
-	drawContents(info: any, rect: Rectangle, valid: boolean) {
-		const bottom = rect.y + rect.height;
+	savefileIdToIndex(savefileId?: any, ..._args: any[]): any {
+		return savefileId - (this._autosave ? 0 : 1);
+	}
+
+	isEnabled(savefileId?: any, ..._args: any[]): any {
+		if (this._mode === "save") {
+			return savefileId > 0;
+		} else {
+			return !!DataManager.savefileInfo(savefileId);
+		}
+	}
+
+	savefileId(..._args: any[]): any {
+		return this.indexToSavefileId(this.index());
+	}
+
+	selectSavefile(savefileId?: any, ..._args: any[]): any {
+		const index: any = Math.max(0, this.savefileIdToIndex(savefileId));
+		this.select(index);
+		this.setTopRow(index - 2);
+	}
+
+	drawTitle(savefileId?: any, x?: any, y?: any, ..._args: any[]): any {
+		if (savefileId === 0) {
+			this.drawText(TextManager.autosave, x, y, 180);
+		} else {
+			this.drawText(TextManager.file + " " + savefileId, x, y, 180);
+		}
+	}
+
+	drawContents(info?: any, rect?: any, ..._args: any[]): any {
+		const bottom: any = rect.y + rect.height;
 		if (rect.width >= 420) {
-			this.drawGameTitle(info, rect.x + 192, rect.y, rect.width - 192);
-			if (valid) {
-				this.drawPartyCharacters(info, rect.x + 220, bottom - 4);
-			}
+			this.drawPartyCharacters(info, rect.x + 220, bottom - 8);
 		}
-		const lineHeight = this.lineHeight();
-		const y2 = bottom - lineHeight;
+		const lineHeight: any = this.lineHeight();
+		const y2: any = bottom - lineHeight - 4;
 		if (y2 >= lineHeight) {
 			this.drawPlaytime(info, rect.x, y2, rect.width);
 		}
 	}
 
-	drawGameTitle(info: any, x: number, y: number, width: number) {
-		if (info.title) {
-			this.drawText(info.title, x, y, width);
-		}
-	}
-
-	drawPartyCharacters(info: any, x: number, y: number) {
+	drawPartyCharacters(info?: any, x?: any, y?: any, ..._args: any[]): any {
 		if (info.characters) {
-			for (let i = 0; i < info.characters.length; i++) {
-				const data = info.characters[i];
-				this.drawCharacter(data[0], data[1], x + i * 48, y);
+			let characterX: any = x;
+			for (const data of info.characters) {
+				this.drawCharacter(data[0], data[1], characterX, y);
+				characterX += 48;
 			}
 		}
 	}
 
-	drawPlaytime(info: any, x: number, y: number, width: number) {
+	drawPlaytime(info?: any, x?: any, y?: any, width?: any, ..._args: any[]): any {
 		if (info.playtime) {
 			this.drawText(info.playtime, x, y, width, "right");
 		}
 	}
 
-	playOkSound() {
+	playOkSound(..._args: any[]): any {
 		//
 	}
 }

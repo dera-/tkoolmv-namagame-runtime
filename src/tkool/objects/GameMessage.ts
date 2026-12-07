@@ -1,36 +1,59 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Utils } from "../core/Utils";
 import { set$gameMessageFactory } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Message {
-	private _texts: string[];
-	private _choices: any[];
-	private _faceName: string;
-	private _faceIndex: number;
-	private _background: number;
-	private _positionType: number;
-	private _choiceDefaultType: number;
-	private _choiceCancelType: number;
-	private _choiceBackground: number;
-	private _choicePositionType: number;
-	private _numInputVariableId: number;
-	private _numInputMaxDigits: number;
-	private _itemChoiceVariableId: number;
-	private _itemChoiceItypeId: number;
-	private _scrollMode: boolean;
-	private _scrollSpeed: number;
-	private _scrollNoFast: boolean;
-	private _choiceCallback: (n: number) => void;
+	[key: string]: any;
 
-	constructor() {
+	_texts: string[];
+
+	_choices: any[];
+
+	_faceName: string;
+
+	_faceIndex: number;
+
+	_background: number;
+
+	_positionType: number;
+
+	_choiceDefaultType: number;
+
+	_choiceCancelType: number;
+
+	_choiceBackground: number;
+
+	_choicePositionType: number;
+
+	_numInputVariableId: number;
+
+	_numInputMaxDigits: number;
+
+	_itemChoiceVariableId: number;
+
+	_itemChoiceItypeId: number;
+
+	_scrollMode: boolean;
+
+	_scrollSpeed: number;
+
+	_scrollNoFast: boolean;
+
+	_choiceCallback: (n: number) => void;
+
+	constructor(..._args: any[]) {
 		this.initialize();
 	}
 
-	initialize() {
+	initialize(..._args: any[]): any {
 		this.clear();
 	}
 
-	clear() {
+	clear(..._args: any[]): any {
 		this._texts = [];
 		this._choices = [];
+		this._speakerName = "";
 		this._faceName = "";
 		this._faceIndex = 0;
 		this._background = 0;
@@ -49,156 +72,168 @@ export class Game_Message {
 		this._choiceCallback = null;
 	}
 
-	choices() {
+	choices(..._args: any[]): any {
 		return this._choices;
 	}
 
-	faceName() {
+	speakerName(..._args: any[]): any {
+		return this._speakerName;
+	}
+
+	faceName(..._args: any[]): any {
 		return this._faceName;
 	}
 
-	faceIndex() {
+	faceIndex(..._args: any[]): any {
 		return this._faceIndex;
 	}
 
-	background() {
+	background(..._args: any[]): any {
 		return this._background;
 	}
 
-	positionType() {
+	positionType(..._args: any[]): any {
 		return this._positionType;
 	}
 
-	choiceDefaultType() {
+	choiceDefaultType(..._args: any[]): any {
 		return this._choiceDefaultType;
 	}
 
-	choiceCancelType() {
+	choiceCancelType(..._args: any[]): any {
 		return this._choiceCancelType;
 	}
 
-	choiceBackground() {
+	choiceBackground(..._args: any[]): any {
 		return this._choiceBackground;
 	}
 
-	choicePositionType() {
+	choicePositionType(..._args: any[]): any {
 		return this._choicePositionType;
 	}
 
-	numInputVariableId() {
+	numInputVariableId(..._args: any[]): any {
 		return this._numInputVariableId;
 	}
 
-	numInputMaxDigits() {
+	numInputMaxDigits(..._args: any[]): any {
 		return this._numInputMaxDigits;
 	}
 
-	itemChoiceVariableId() {
+	itemChoiceVariableId(..._args: any[]): any {
 		return this._itemChoiceVariableId;
 	}
 
-	itemChoiceItypeId() {
+	itemChoiceItypeId(..._args: any[]): any {
 		return this._itemChoiceItypeId;
 	}
 
-	scrollMode() {
+	scrollMode(..._args: any[]): any {
 		return this._scrollMode;
 	}
 
-	scrollSpeed() {
+	scrollSpeed(..._args: any[]): any {
 		return this._scrollSpeed;
 	}
 
-	scrollNoFast() {
+	scrollNoFast(..._args: any[]): any {
 		return this._scrollNoFast;
 	}
 
-	add(text: string) {
+	add(text?: any, ..._args: any[]): any {
 		this._texts.push(text);
 	}
 
-	setFaceImage(faceName: string, faceIndex: number) {
+	setSpeakerName(speakerName?: any, ..._args: any[]): any {
+		this._speakerName = speakerName ? speakerName : "";
+	}
+
+	setFaceImage(faceName?: any, faceIndex?: any, ..._args: any[]): any {
 		this._faceName = faceName;
 		this._faceIndex = faceIndex;
 	}
 
-	setBackground(background: number) {
+	setBackground(background?: any, ..._args: any[]): any {
 		this._background = background;
 	}
 
-	setPositionType(positionType: number) {
+	setPositionType(positionType?: any, ..._args: any[]): any {
 		this._positionType = positionType;
 	}
 
-	setChoices(choices: any[], defaultType: number, cancelType: number) {
+	setChoices(choices?: any, defaultType?: any, cancelType?: any, ..._args: any[]): any {
 		this._choices = choices;
 		this._choiceDefaultType = defaultType;
 		this._choiceCancelType = cancelType;
 	}
 
-	setChoiceBackground(background: number) {
+	setChoiceBackground(background?: any, ..._args: any[]): any {
 		this._choiceBackground = background;
 	}
 
-	setChoicePositionType(positionType: number) {
+	setChoicePositionType(positionType?: any, ..._args: any[]): any {
 		this._choicePositionType = positionType;
 	}
 
-	setNumberInput(variableId: number, maxDigits: number) {
+	setNumberInput(variableId?: any, maxDigits?: any, ..._args: any[]): any {
 		this._numInputVariableId = variableId;
 		this._numInputMaxDigits = maxDigits;
 	}
 
-	setItemChoice(variableId: number, itemType: number) {
+	setItemChoice(variableId?: any, itemType?: any, ..._args: any[]): any {
 		this._itemChoiceVariableId = variableId;
 		this._itemChoiceItypeId = itemType;
 	}
 
-	setScroll(speed: number, noFast: boolean) {
+	setScroll(speed?: any, noFast?: any, ..._args: any[]): any {
 		this._scrollMode = true;
 		this._scrollSpeed = speed;
 		this._scrollNoFast = noFast;
 	}
 
-	setChoiceCallback(callback: (n: number) => void) {
+	setChoiceCallback(callback?: any, ..._args: any[]): any {
 		this._choiceCallback = callback;
 	}
 
-	onChoice(n: number) {
+	onChoice(n?: any, ..._args: any[]): any {
 		if (this._choiceCallback) {
 			this._choiceCallback(n);
 			this._choiceCallback = null;
 		}
 	}
 
-	hasText() {
+	hasText(..._args: any[]): any {
 		return this._texts.length > 0;
 	}
 
-	isChoice() {
+	isChoice(..._args: any[]): any {
 		return this._choices.length > 0;
 	}
 
-	isNumberInput() {
+	isNumberInput(..._args: any[]): any {
 		return this._numInputVariableId > 0;
 	}
 
-	isItemChoice() {
+	isItemChoice(..._args: any[]): any {
 		return this._itemChoiceVariableId > 0;
 	}
 
-	isBusy() {
+	isBusy(..._args: any[]): any {
 		return this.hasText() || this.isChoice() || this.isNumberInput() || this.isItemChoice();
 	}
 
-	newPage() {
+	newPage(..._args: any[]): any {
 		if (this._texts.length > 0) {
 			this._texts[this._texts.length - 1] += "\f";
 		}
 	}
 
-	allText() {
+	allText(..._args: any[]): any {
 		return this._texts.join("\n");
+	}
+
+	isRTL(..._args: any[]): any {
+		return Utils.containsArabic(this.allText());
 	}
 }
 

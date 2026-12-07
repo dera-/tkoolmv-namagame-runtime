@@ -3,7 +3,35 @@ import { ImageCache } from "../core/ImageCache";
 import { RequestQueue } from "../core/RequestQueue";
 
 export class ImageManager {
-	static cache: any; // = new CacheMap(ImageManager);
+	static cache: any;
+
+	private static _imageCache: ImageCache = new ImageCache();
+
+	private static _requestQueue: RequestQueue = new RequestQueue();
+
+	private static _systemReservationId: any;
+	// = Utils.generateRuntimeId();
+
+	private static _defaultReservationId: number;
+
+	static iconWidth: number = 32;
+
+	static iconHeight: number = 32;
+
+	static faceWidth: number = 144;
+
+	static faceHeight: number = 144;
+
+	static standardIconWidth: number = 32;
+
+	static standardIconHeight: number = 32;
+
+	static standardFaceWidth: number = 144;
+
+	static standardFaceHeight: number = 144;
+
+	static _emptyBitmap: Bitmap;
+	// = new CacheMap(ImageManager);
 
 	static loadAnimation(filename: string, hue?: number) {
 		return this.loadBitmap("img/animations/", filename, hue, true);
@@ -304,12 +332,6 @@ export class ImageManager {
 	static clearRequest() {
 		this._requestQueue.clear();
 	}
-
-	private static _imageCache: ImageCache = new ImageCache();
-	private static _requestQueue: RequestQueue = new RequestQueue();
-	private static _systemReservationId: any; // = Utils.generateRuntimeId();
-
-	private static _defaultReservationId: number;
 
 	private static _generateCacheKey(path: string, hue?: number) {
 		return path + ":" + hue;

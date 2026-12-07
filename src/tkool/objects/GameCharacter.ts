@@ -1,3 +1,4 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Graphics as Graphics_ } from "../core/Graphics";
 import { JsonEx as JsonEx_ } from "../core/JsonEx";
 import { Tilemap as Tilemap_ } from "../core/Tilemap";
@@ -41,6 +42,7 @@ import { SceneManager as SceneManager_ } from "../managers/SceneManager";
 import { SoundManager as SoundManager_ } from "../managers/SoundManager";
 import { TextManager as TextManager_ } from "../managers/TextManager";
 import { Game_CharacterBase } from "./GameCharacterBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 // これらの変数(GameObject)はツクールのスクリプトで利用される可能性があるため、exportせずクラスの外で変数定義
 /* eslint-disable @typescript-eslint/no-unused-vars */
@@ -138,78 +140,126 @@ if (!DataManager_._onReset.contains(setGameObjects)) {
 	DataManager_._onReset.add(setGameObjects);
 }
 
-function randomInt(max: number) {
-	return Math.floor(max * g.game.vars.random.generate());
-}
-
 export class Game_Character extends Game_CharacterBase {
 	static ROUTE_END: number = 0;
+
 	static ROUTE_MOVE_DOWN: number = 1;
+
 	static ROUTE_MOVE_LEFT: number = 2;
+
 	static ROUTE_MOVE_RIGHT: number = 3;
+
 	static ROUTE_MOVE_UP: number = 4;
+
 	static ROUTE_MOVE_LOWER_L: number = 5;
+
 	static ROUTE_MOVE_LOWER_R: number = 6;
+
 	static ROUTE_MOVE_UPPER_L: number = 7;
+
 	static ROUTE_MOVE_UPPER_R: number = 8;
+
 	static ROUTE_MOVE_RANDOM: number = 9;
+
 	static ROUTE_MOVE_TOWARD: number = 10;
+
 	static ROUTE_MOVE_AWAY: number = 11;
+
 	static ROUTE_MOVE_FORWARD: number = 12;
+
 	static ROUTE_MOVE_BACKWARD: number = 13;
+
 	static ROUTE_JUMP: number = 14;
+
 	static ROUTE_WAIT: number = 15;
+
 	static ROUTE_TURN_DOWN: number = 16;
+
 	static ROUTE_TURN_LEFT: number = 17;
+
 	static ROUTE_TURN_RIGHT: number = 18;
+
 	static ROUTE_TURN_UP: number = 19;
+
 	static ROUTE_TURN_90D_R: number = 20;
+
 	static ROUTE_TURN_90D_L: number = 21;
+
 	static ROUTE_TURN_180D: number = 22;
+
 	static ROUTE_TURN_90D_R_L: number = 23;
+
 	static ROUTE_TURN_RANDOM: number = 24;
+
 	static ROUTE_TURN_TOWARD: number = 25;
+
 	static ROUTE_TURN_AWAY: number = 26;
+
 	static ROUTE_SWITCH_ON: number = 27;
+
 	static ROUTE_SWITCH_OFF: number = 28;
+
 	static ROUTE_CHANGE_SPEED: number = 29;
+
 	static ROUTE_CHANGE_FREQ: number = 30;
+
 	static ROUTE_WALK_ANIME_ON: number = 31;
+
 	static ROUTE_WALK_ANIME_OFF: number = 32;
+
 	static ROUTE_STEP_ANIME_ON: number = 33;
+
 	static ROUTE_STEP_ANIME_OFF: number = 34;
+
 	static ROUTE_DIR_FIX_ON: number = 35;
+
 	static ROUTE_DIR_FIX_OFF: number = 36;
+
 	static ROUTE_THROUGH_ON: number = 37;
+
 	static ROUTE_THROUGH_OFF: number = 38;
+
 	static ROUTE_TRANSPARENT_ON: number = 39;
+
 	static ROUTE_TRANSPARENT_OFF: number = 40;
+
 	static ROUTE_CHANGE_IMAGE: number = 41;
+
 	static ROUTE_CHANGE_OPACITY: number = 42;
+
 	static ROUTE_CHANGE_BLEND_MODE: number = 43;
+
 	static ROUTE_PLAY_SE: number = 44;
+
 	static ROUTE_SCRIPT: number = 45;
 
-	private _moveRouteForcing: boolean;
-	private _moveRoute: any;
-	private _moveRouteIndex: number;
-	private _originalMoveRoute: number;
-	private _originalMoveRouteIndex: number;
-	private _waitCount: number;
+	[key: string]: any;
 
-	constructor() {
+	_moveRouteForcing: boolean;
+
+	_moveRoute: any;
+
+	_moveRouteIndex: number;
+
+	_originalMoveRoute: number;
+
+	_originalMoveRouteIndex: number;
+
+	_waitCount: number;
+
+	constructor(..._args: any[]) {
 		super();
 		if (Object.getPrototypeOf(this) === Game_Character.prototype) {
 			this.initialize();
 		}
 	}
 
-	initialize(..._args: any[]) {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Game_CharacterBase.prototype.initialize.call(this);
 	}
 
-	initMembers() {
-		super.initMembers();
+	initMembers(..._args: any[]): any {
+		Game_CharacterBase.prototype.initMembers.call(this);
 		this._moveRouteForcing = false;
 		this._moveRoute = null;
 		this._moveRouteIndex = 0;
@@ -218,28 +268,32 @@ export class Game_Character extends Game_CharacterBase {
 		this._waitCount = 0;
 	}
 
-	memorizeMoveRoute() {
+	memorizeMoveRoute(..._args: any[]): any {
 		this._originalMoveRoute = this._moveRoute;
 		this._originalMoveRouteIndex = this._moveRouteIndex;
 	}
 
-	restoreMoveRoute() {
+	restoreMoveRoute(..._args: any[]): any {
 		this._moveRoute = this._originalMoveRoute;
 		this._moveRouteIndex = this._originalMoveRouteIndex;
 		this._originalMoveRoute = null;
 	}
 
-	isMoveRouteForcing() {
+	isMoveRouteForcing(..._args: any[]): any {
 		return this._moveRouteForcing;
 	}
 
-	setMoveRoute(moveRoute: any) {
-		this._moveRoute = moveRoute;
-		this._moveRouteIndex = 0;
-		this._moveRouteForcing = false;
+	setMoveRoute(moveRoute?: any, ..._args: any[]): any {
+		if (this._moveRouteForcing) {
+			this._originalMoveRoute = moveRoute;
+			this._originalMoveRouteIndex = 0;
+		} else {
+			this._moveRoute = moveRoute;
+			this._moveRouteIndex = 0;
+		}
 	}
 
-	forceMoveRoute(moveRoute: any) {
+	forceMoveRoute(moveRoute?: any, ..._args: any[]): any {
 		if (!this._originalMoveRoute) {
 			this.memorizeMoveRoute();
 		}
@@ -249,19 +303,19 @@ export class Game_Character extends Game_CharacterBase {
 		this._waitCount = 0;
 	}
 
-	updateStop() {
-		super.updateStop();
+	updateStop(..._args: any[]): any {
+		Game_CharacterBase.prototype.updateStop.call(this);
 		if (this._moveRouteForcing) {
 			this.updateRoutineMove();
 		}
 	}
 
-	updateRoutineMove() {
+	updateRoutineMove(..._args: any[]): any {
 		if (this._waitCount > 0) {
 			this._waitCount--;
 		} else {
 			this.setMovementSuccess(true);
-			const command = this._moveRoute.list[this._moveRouteIndex];
+			const command: any = this._moveRoute.list[this._moveRouteIndex];
 			if (command) {
 				this.processMoveCommand(command);
 				this.advanceMoveRouteIndex();
@@ -269,9 +323,9 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	processMoveCommand(command: any) {
-		const gc = Game_Character;
-		const params = command.parameters;
+	processMoveCommand(command?: any, ..._args: any[]): any {
+		const gc: any = Game_Character;
+		const params: any = command.parameters;
 		switch (command.code) {
 			case gc.ROUTE_END:
 				this.processRouteEnd();
@@ -355,10 +409,10 @@ export class Game_Character extends Game_CharacterBase {
 				this.turnAwayFromPlayer();
 				break;
 			case gc.ROUTE_SWITCH_ON:
-				$gameSwitches_.setValue(params[0], true);
+				$gameSwitches.setValue(params[0], true);
 				break;
 			case gc.ROUTE_SWITCH_OFF:
-				$gameSwitches_.setValue(params[0], false);
+				$gameSwitches.setValue(params[0], false);
 				break;
 			case gc.ROUTE_CHANGE_SPEED:
 				this.setMoveSpeed(params[0]);
@@ -406,33 +460,33 @@ export class Game_Character extends Game_CharacterBase {
 				this.setBlendMode(params[0]);
 				break;
 			case gc.ROUTE_PLAY_SE:
-				AudioManager_.playSe(params[0]);
+				AudioManager.playSe(params[0]);
 				break;
 			case gc.ROUTE_SCRIPT:
 				// eslint-disable-next-line no-eval
-				eval(params[0]); // TODO: evalしている!!
+				eval(params[0]);
 				break;
 		}
 	}
 
-	deltaXFrom(x: number): number {
-		return $gameMap_.deltaX(this.x, x);
+	deltaXFrom(x?: any, ..._args: any[]): any {
+		return $gameMap.deltaX(this.x, x);
 	}
 
-	deltaYFrom(y: number): number {
-		return $gameMap_.deltaY(this.y, y);
+	deltaYFrom(y?: any, ..._args: any[]): any {
+		return $gameMap.deltaY(this.y, y);
 	}
 
-	moveRandom() {
-		const d = 2 + randomInt(4) * 2;
+	moveRandom(..._args: any[]): any {
+		const d: any = 2 + Utils.randomInt(4) * 2;
 		if (this.canPass(this.x, this.y, d)) {
 			this.moveStraight(d);
 		}
 	}
 
-	moveTowardCharacter(character: Game_CharacterBase) {
-		const sx = this.deltaXFrom(character.x);
-		const sy = this.deltaYFrom(character.y);
+	moveTowardCharacter(character?: any, ..._args: any[]): any {
+		const sx: any = this.deltaXFrom(character.x);
+		const sy: any = this.deltaYFrom(character.y);
 		if (Math.abs(sx) > Math.abs(sy)) {
 			this.moveStraight(sx > 0 ? 4 : 6);
 			if (!this.isMovementSucceeded() && sy !== 0) {
@@ -446,9 +500,9 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	moveAwayFromCharacter(character: Game_CharacterBase) {
-		const sx = this.deltaXFrom(character.x);
-		const sy = this.deltaYFrom(character.y);
+	moveAwayFromCharacter(character?: any, ..._args: any[]): any {
+		const sx: any = this.deltaXFrom(character.x);
+		const sy: any = this.deltaYFrom(character.y);
 		if (Math.abs(sx) > Math.abs(sy)) {
 			this.moveStraight(sx > 0 ? 6 : 4);
 			if (!this.isMovementSucceeded() && sy !== 0) {
@@ -462,9 +516,9 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	turnTowardCharacter(character: Game_CharacterBase) {
-		const sx = this.deltaXFrom(character.x);
-		const sy = this.deltaYFrom(character.y);
+	turnTowardCharacter(character?: any, ..._args: any[]): any {
+		const sx: any = this.deltaXFrom(character.x);
+		const sy: any = this.deltaYFrom(character.y);
 		if (Math.abs(sx) > Math.abs(sy)) {
 			this.setDirection(sx > 0 ? 4 : 6);
 		} else if (sy !== 0) {
@@ -472,9 +526,9 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	turnAwayFromCharacter(character: Game_CharacterBase) {
-		const sx = this.deltaXFrom(character.x);
-		const sy = this.deltaYFrom(character.y);
+	turnAwayFromCharacter(character?: any, ..._args: any[]): any {
+		const sx: any = this.deltaXFrom(character.x);
+		const sy: any = this.deltaYFrom(character.y);
 		if (Math.abs(sx) > Math.abs(sy)) {
 			this.setDirection(sx > 0 ? 6 : 4);
 		} else if (sy !== 0) {
@@ -482,46 +536,47 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	turnTowardPlayer() {
-		this.turnTowardCharacter($gamePlayer_);
+	turnTowardPlayer(..._args: any[]): any {
+		this.turnTowardCharacter($gamePlayer);
 	}
 
-	turnAwayFromPlayer() {
-		this.turnAwayFromCharacter($gamePlayer_);
+	turnAwayFromPlayer(..._args: any[]): any {
+		this.turnAwayFromCharacter($gamePlayer);
 	}
 
-	moveTowardPlayer() {
-		this.moveTowardCharacter($gamePlayer_);
+	moveTowardPlayer(..._args: any[]): any {
+		this.moveTowardCharacter($gamePlayer);
 	}
 
-	moveAwayFromPlayer() {
-		this.moveAwayFromCharacter($gamePlayer_);
+	moveAwayFromPlayer(..._args: any[]): any {
+		this.moveAwayFromCharacter($gamePlayer);
 	}
 
-	moveForward() {
+	moveForward(..._args: any[]): any {
 		this.moveStraight(this.direction());
 	}
 
-	moveBackward() {
-		const lastDirectionFix = this.isDirectionFixed();
+	moveBackward(..._args: any[]): any {
+		const lastDirectionFix: any = this.isDirectionFixed();
 		this.setDirectionFix(true);
 		this.moveStraight(this.reverseDir(this.direction()));
 		this.setDirectionFix(lastDirectionFix);
 	}
 
-	processRouteEnd() {
+	processRouteEnd(..._args: any[]): any {
 		if (this._moveRoute.repeat) {
 			this._moveRouteIndex = -1;
 		} else if (this._moveRouteForcing) {
 			this._moveRouteForcing = false;
 			this.restoreMoveRoute();
+			this.setMovementSuccess(false);
 		}
 	}
 
-	advanceMoveRouteIndex() {
-		const moveRoute = this._moveRoute;
+	advanceMoveRouteIndex(..._args: any[]): any {
+		const moveRoute: any = this._moveRoute;
 		if (moveRoute && (this.isMovementSucceeded() || moveRoute.skippable)) {
-			const numCommands = moveRoute.list.length - 1;
+			const numCommands: any = moveRoute.list.length - 1;
 			this._moveRouteIndex++;
 			if (moveRoute.repeat && this._moveRouteIndex >= numCommands) {
 				this._moveRouteIndex = 0;
@@ -529,7 +584,7 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	turnRight90() {
+	turnRight90(..._args: any[]): any {
 		switch (this.direction()) {
 			case 2:
 				this.setDirection(4);
@@ -546,7 +601,7 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	turnLeft90() {
+	turnLeft90(..._args: any[]): any {
 		switch (this.direction()) {
 			case 2:
 				this.setDirection(6);
@@ -563,12 +618,12 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	turn180() {
+	turn180(..._args: any[]): any {
 		this.setDirection(this.reverseDir(this.direction()));
 	}
 
-	turnRightOrLeft90() {
-		switch (randomInt(2)) {
+	turnRightOrLeft90(..._args: any[]): any {
+		switch (Utils.randomInt(2)) {
 			case 0:
 				this.turnRight90();
 				break;
@@ -578,87 +633,75 @@ export class Game_Character extends Game_CharacterBase {
 		}
 	}
 
-	turnRandom() {
-		this.setDirection(2 + randomInt(4) * 2);
+	turnRandom(..._args: any[]): any {
+		this.setDirection(2 + Utils.randomInt(4) * 2);
 	}
 
-	swap(character: Game_CharacterBase) {
-		const newX = character.x;
-		const newY = character.y;
+	swap(character?: any, ..._args: any[]): any {
+		const newX: any = character.x;
+		const newY: any = character.y;
 		character.locate(this.x, this.y);
 		this.locate(newX, newY);
 	}
 
-	findDirectionTo(goalX: number, goalY: number): number {
-		const searchLimit = this.searchLimit();
-		const mapWidth = $gameMap_.width();
-		const nodeList: any[] = [];
-		const openList: any[] = [];
+	findDirectionTo(goalX?: any, goalY?: any, ..._args: any[]): any {
+		const searchLimit: any = this.searchLimit();
+		const mapWidth: any = $gameMap.width();
+		const nodeList: any = [];
+		const openList: any = [];
 		const closedList: any = [];
-		const start: { parent: any; x: number; y: number; g: number; f: number } = {} as any;
-		let best = start;
-
+		const start: any = {};
+		let best: any = start;
 		if (this.x === goalX && this.y === goalY) {
 			return 0;
 		}
-
 		start.parent = null;
 		start.x = this.x;
 		start.y = this.y;
 		start.g = 0;
-		start.f = $gameMap_.distance(start.x, start.y, goalX, goalY);
+		start.f = $gameMap.distance(start.x, start.y, goalX, goalY);
 		nodeList.push(start);
 		openList.push(start.y * mapWidth + start.x);
-
 		while (nodeList.length > 0) {
-			let bestIndex = 0;
-			for (let i = 0; i < nodeList.length; i++) {
+			let bestIndex: any = 0;
+			for (let i: any = 0; i < nodeList.length; i++) {
 				if (nodeList[i].f < nodeList[bestIndex].f) {
 					bestIndex = i;
 				}
 			}
-
-			const current = nodeList[bestIndex];
-			const x1 = current.x;
-			const y1 = current.y;
-			const pos1 = y1 * mapWidth + x1;
-			const g1 = current.g;
-
+			const current: any = nodeList[bestIndex];
+			const x1: any = current.x;
+			const y1: any = current.y;
+			const pos1: any = y1 * mapWidth + x1;
+			const g1: any = current.g;
 			nodeList.splice(bestIndex, 1);
 			openList.splice(openList.indexOf(pos1), 1);
 			closedList.push(pos1);
-
 			if (current.x === goalX && current.y === goalY) {
 				best = current;
 				break;
 			}
-
 			if (g1 >= searchLimit) {
 				continue;
 			}
-
-			for (let j = 0; j < 4; j++) {
-				const direction = 2 + j * 2;
-				const x2 = $gameMap_.roundXWithDirection(x1, direction);
-				const y2 = $gameMap_.roundYWithDirection(y1, direction);
-				const pos2 = y2 * mapWidth + x2;
-
-				if (Utils_.contains(closedList, pos2)) {
+			for (let j: any = 0; j < 4; j++) {
+				const direction: any = 2 + j * 2;
+				const x2: any = $gameMap.roundXWithDirection(x1, direction);
+				const y2: any = $gameMap.roundYWithDirection(y1, direction);
+				const pos2: any = y2 * mapWidth + x2;
+				if (closedList.includes(pos2)) {
 					continue;
 				}
 				if (!this.canPass(x1, y1, direction)) {
 					continue;
 				}
-
-				const g2 = g1 + 1;
-				const index2 = openList.indexOf(pos2);
-
+				const g2: any = g1 + 1;
+				const index2: any = openList.indexOf(pos2);
 				if (index2 < 0 || g2 < nodeList[index2].g) {
-					let neighbor: any;
+					let neighbor: any = {};
 					if (index2 >= 0) {
 						neighbor = nodeList[index2];
 					} else {
-						neighbor = {};
 						nodeList.push(neighbor);
 						openList.push(pos2);
 					}
@@ -666,21 +709,19 @@ export class Game_Character extends Game_CharacterBase {
 					neighbor.x = x2;
 					neighbor.y = y2;
 					neighbor.g = g2;
-					neighbor.f = g2 + $gameMap_.distance(x2, y2, goalX, goalY);
+					neighbor.f = g2 + $gameMap.distance(x2, y2, goalX, goalY);
 					if (!best || neighbor.f - neighbor.g < best.f - best.g) {
 						best = neighbor;
 					}
 				}
 			}
 		}
-
-		let node = best;
+		let node: any = best;
 		while (node.parent && node.parent !== start) {
 			node = node.parent;
 		}
-
-		const deltaX1 = $gameMap_.deltaX(node.x, start.x);
-		const deltaY1 = $gameMap_.deltaY(node.y, start.y);
+		const deltaX1: any = $gameMap.deltaX(node.x, start.x);
+		const deltaY1: any = $gameMap.deltaY(node.y, start.y);
 		if (deltaY1 > 0) {
 			return 2;
 		} else if (deltaX1 < 0) {
@@ -690,19 +731,17 @@ export class Game_Character extends Game_CharacterBase {
 		} else if (deltaY1 < 0) {
 			return 8;
 		}
-
-		const deltaX2 = this.deltaXFrom(goalX);
-		const deltaY2 = this.deltaYFrom(goalY);
+		const deltaX2: any = this.deltaXFrom(goalX);
+		const deltaY2: any = this.deltaYFrom(goalY);
 		if (Math.abs(deltaX2) > Math.abs(deltaY2)) {
 			return deltaX2 > 0 ? 4 : 6;
 		} else if (deltaY2 !== 0) {
 			return deltaY2 > 0 ? 8 : 2;
 		}
-
 		return 0;
 	}
 
-	searchLimit(): number {
+	searchLimit(..._args: any[]): any {
 		return 12;
 	}
 }

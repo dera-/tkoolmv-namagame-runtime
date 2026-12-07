@@ -5,6 +5,107 @@
 // * clamp関数を新たに定義
 // * タッチされた座標を取得する時、MouseEventではなくg.PointEventから取得するように変更
 // * 各所で型の指定
+// =============================================================================
+// PictureCallCommon.js
+// ----------------------------------------------------------------------------
+// (C)2015 Triacontane
+// This plugin is released under the MIT License.
+// http://opensource.org/licenses/mit-license.php
+// ----------------------------------------------------------------------------
+// Version
+// 1.14.5 2023/02/20 ピクチャの紐付けがされていない状態でもマウスオーバー判定が裏で動作してしまう問題を修正
+// 1.14.4 2021/08/22 「並列処理として実行」のパラメータが戦闘画面には適用されない問題を修正
+// 1.14.3 2021/05/01 紐付け解除の際の設定値を変更
+// 1.14.2 2020/06/05 ヘルプのキーバインドにpagedownとpageupを追加
+// 1.14.1 2020/05/16 ヘルプのコマンド部分の紛らわしい記述を修正
+// 1.14.0 2020/05/13 指定したスイッチがONのときのみ「タッチ操作抑制」を有効にできる設定を追加
+// 1.13.1 2020/05/06 マップズームを実行したときの座標の取得計算が間違っていた問題を修正
+// 1.13.0 2019/12/22 ピクチャコモンを並列処理として実行する設定を追加。
+// 1.12.2 2019/03/31 キーバインドで追加でキーを指定した場合に、ボタン名称が小文字でないと反応しない仕様を変更
+// 1.12.1 2019/03/19 コミュニティ版コアスクリプト1.3以降でピクチャコモンから移動ルートの設定を実行するとエラーになっていた問題を修正
+// 1.12.0 2018/11/02 すべてのピクチャタッチを無効にできるスイッチを追加
+// 1.11.0 2018/08/10 なでなで機能に透過設定が正しく適用されない問題を修正
+//                   なでなで機能にもプラグインコマンドから透過設定を変更できる機能を追加
+// 1.10.8 2018/06/16 Boolean型のパラメータが一部正常に取得できていなかった問題を修正
+// 1.10.7 2018/06/01 イベント「戦闘の処理」による戦闘の場合、「戦闘中に常にコモン実行」の機能が使えない問題を修正
+// 1.10.6 2018/04/12 ヘルプの記述を微修正
+// 1.10.5 2017/12/17 コモンイベントを実行するタイプのボタンは、イベント実行中に無効になるよう仕様変更
+// 1.10.4 2017/11/01 ピクチャコモンが呼ばれる瞬間に対象ピクチャが表示されていない場合はイベントを呼ばない仕様に変更
+// 1.10.3 2017/10/28 ピクチャタッチイベントの呼び出し待機中に戦闘に突入すると、戦闘画面表示後に実行されてしまう問題を修正
+// 1.10.2 2017/10/21 戦闘画面に突入する際のエフェクトで、マウスオーバーイベントが予期せず発生する場合がある問題を修正
+// 1.10.1 2017/05/27 動的文字列ピクチャプラグインのウィンドウフレームクリックをピクチャクリックに対応
+// 1.9.3 2017/05/27 競合の可能性のある記述（Objectクラスへのプロパティ追加）をリファクタリング（by liplyさん）
+// 1.9.2 2017/03/16 1.9.0で戦闘中にコモンイベント実行が正しく動作していなかった問題を修正
+// 1.9.1 2017/03/16 透明色を考慮する場合、不透明度が0のピクチャは一切反応しなくなるように仕様変更
+// 1.9.0 2017/03/13 戦闘中常にピクチャクリックイベントを実行できる機能を追加
+// 1.8.2 2017/02/14 1.8.0の修正により、ピクチャクリック時に変数に値を格納する機能が無効化されていたのを修正
+// 1.8.1 2017/02/07 端末依存の記述を削除
+// 1.8.0 2017/02/03 ピクチャクリックを任意のボタンにバインドできる機能を追加
+// 1.7.0 2017/02/02 マップのズームおよびシェイク中でも正確にピクチャをクリックできるようになりました。
+//                  マウスポインタがピクチャ内にあるかどうかをスクリプトで判定できる機能を追加。
+// 1.6.0 2016/12/29 ピクチャクリックでイベントが発生したらマップタッチを無効化するよう仕様修正
+// 1.5.1 2016/11/20 1.5.0で混入した不要なコードを削除
+// 1.5.0 2016/11/19 ピクチャクリック時にコモンイベントではなくスイッチをONにできる機能を追加
+// 1.4.0 2016/08/20 ピクチャごとに透明色を考慮するかどうかを設定できる機能を追加
+//                  プラグインを適用していないセーブデータをロードした場合に発生するエラーを修正
+// 1.3.5 2016/04/20 リファクタリングによりピクチャの優先順位が逆転していたのをもとに戻した
+// 1.3.4 2016/04/08 ピクチャが隣接する状態でマウスオーバーとマウスアウトが正しく機能しない場合がある問題を修正
+// 1.3.3 2016/03/19 トリガー条件を満たした場合に以後のタッチ処理を抑制するパラメータを追加
+// 1.3.2 2016/02/28 処理の負荷を少し軽減
+// 1.3.1 2016/02/21 トリガーにマウスを押したまま移動を追加
+// 1.3.0 2016/01/24 ピクチャをなでなでする機能を追加
+//                  トリガーにマウスムーブを追加
+//                  ピクチャが回転しているときに正しく位置を補足できるよう修正
+// 1.2.1 2016/01/21 呼び出すコモンイベントの上限を100から1000（DB上の最大値）に修正
+//                  競合対策（YEP_MessageCore.js）
+// 1.2.0 2016/01/14 ホイールクリック、ダブルクリックなどトリガーを10種類に拡充
+// 1.1.3 2016/01/02 競合対策（TDDP_BindPicturesToMap.js）
+// 1.1.2 2015/12/20 長押しイベント発生時に1秒間のインターバルを設定するよう仕様変更
+// 1.1.1 2015/12/10 ピクチャを消去後にマウスオーバーするとエラーになる現象を修正
+// 1.1.0 2015/11/23 コモンイベントを呼び出した対象のピクチャ番号を特定する機能を追加
+//                  設定で透明色を考慮する機能を追加
+//                  トリガーとして「右クリック」や「長押し」を追加
+// 1.0.0 2015/11/14 初版
+// ----------------------------------------------------------------------------
+// [Blog]   : https://triacontane.blogspot.jp/
+// [Twitter]: https://twitter.com/triacontane/
+// [GitHub] : https://github.com/triacontane/
+// =============================================================================
+import {
+	Graphics,
+	TouchInput,
+	BattleManager,
+	PluginManager,
+	SceneManager,
+	Game_Interpreter,
+	Game_Map,
+	Game_Screen,
+	Game_System,
+	Game_Temp,
+	Game_Troop,
+	Scene_Base,
+	Scene_Battle,
+	Scene_Map,
+	Sprite_Picture,
+	Spriteset_Base,
+	Window_Base,
+	$dataCommonEvents,
+	$dataSystem,
+	$gameMap,
+	$gameParty,
+	$gameVariables,
+	$gameScreen,
+	$gameSwitches,
+	$gameTemp,
+	$gameTroop
+} from "../../tkool/index";
+// 本コードはPictureCallCommon.jsのVersion1.14.5をベースに改編しています
+// 元コードからの変更点は以下の通り
+// * Inputの変数・メソッドを呼び出している箇所はコメントアウト
+//   * Inputはキーボード入力関連のクラスだが、本キットではサポートしていない機能なので問題ない想定
+// * clamp関数を新たに定義
+// * タッチされた座標を取得する時、MouseEventではなくg.PointEventから取得するように変更
+// * 各所で型の指定
 
 // =============================================================================
 // PictureCallCommon.js
@@ -73,36 +174,81 @@
 // [GitHub] : https://github.com/triacontane/
 // =============================================================================
 
-import {
-	Graphics,
-	TouchInput,
-	BattleManager,
-	PluginManager,
-	SceneManager,
-	Game_Interpreter,
-	Game_Map,
-	Game_Screen,
-	Game_System,
-	Game_Temp,
-	Game_Troop,
-	Scene_Base,
-	Scene_Battle,
-	Scene_Map,
-	Sprite_Picture,
-	Spriteset_Base,
-	Window_Base,
-	$dataCommonEvents,
-	$dataSystem,
-	$gameMap,
-	$gameParty,
-	$gameVariables,
-	$gameScreen,
-	$gameSwitches,
-	$gameTemp,
-	$gameTroop
-} from "../../tkool/index";
-
 /* :ja
+ * @target MZ
+ * @command P_CALL_CE
+ * @text コモンイベントを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg commonEventId
+ * @type common_event
+ * @default 1
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_SWITCH
+ * @text スイッチを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg switchId
+ * @type switch
+ * @default 1
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_KEY_BIND
+ * @text ボタンを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg button
+ * @type string
+ * @default ok
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_CE_REMOVE
+ * @text 紐付けを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_STROKE
+ * @text なでなでを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg variableId
+ * @type variable
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_STROKE_REMOVE
+ * @text なでなでを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_POINTER
+ * @text ポインタを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_POINTER_REMOVE
+ * @text ポインタを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
  * @plugindesc ピクチャのボタン化プラグイン
  * @author トリアコンタン
  *
@@ -268,6 +414,80 @@ import {
  *  このプラグインはもうあなたのものです。
  */
 /* :
+ * @target MZ
+ * @command P_CALL_CE
+ * @text コモンイベントを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg commonEventId
+ * @type common_event
+ * @default 1
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_SWITCH
+ * @text スイッチを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg switchId
+ * @type switch
+ * @default 1
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_KEY_BIND
+ * @text ボタンを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg button
+ * @type string
+ * @default ok
+ * @arg trigger
+ * @type number
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_CALL_CE_REMOVE
+ * @text 紐付けを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_STROKE
+ * @text なでなでを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg variableId
+ * @type variable
+ * @default 1
+ * @arg transparent
+ * @type boolean
+ * @default true
+ * @command P_STROKE_REMOVE
+ * @text なでなでを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_POINTER
+ * @text ポインタを設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @command P_POINTER_REMOVE
+ * @text ポインタを解除
+ * @arg pictureId
+ * @type number
+ * @default 1
  * @plugindesc Clickable picture plugin
  * @author triacontane
  *
@@ -393,7 +613,7 @@ import {
 	function convertEscapeCharacters(text: string): string {
 		if (text == null) text = "";
 		// _windowLayerプロパティは存在するがprotectedなので、anyにキャストする
-		const window = (SceneManager._scene as any)._windowLayer.children[0];
+		const window = (SceneManager._scene as any)?._windowLayer?.children[0];
 		return window && window instanceof Window_Base ? window.convertEscapeCharacters(text) : text;
 	}
 
@@ -1249,3 +1469,29 @@ import {
 		touchInputOnRelease.apply(this, arguments);
 	};
 })();
+
+// MZ structured plugin commands. Legacy commands remain available for migrated events.
+PluginManager.registerCommand("PictureCallCommon", "P_CALL_CE", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("P_CALL_CE", [args.pictureId, args.commonEventId, args.trigger || "1", args.transparent === "false" ? "OFF" : "ON"]);
+});
+PluginManager.registerCommand("PictureCallCommon", "P_CALL_SWITCH", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("P_CALL_SWITCH", [args.pictureId, args.switchId, args.trigger || "1", args.transparent === "false" ? "OFF" : "ON"]);
+});
+PluginManager.registerCommand("PictureCallCommon", "P_CALL_KEY_BIND", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("P_CALL_KEY_BIND", [args.pictureId, args.button, args.trigger || "1", args.transparent === "false" ? "OFF" : "ON"]);
+});
+PluginManager.registerCommand("PictureCallCommon", "P_CALL_CE_REMOVE", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("P_CALL_CE_REMOVE", [args.pictureId]);
+});
+PluginManager.registerCommand("PictureCallCommon", "P_STROKE", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("P_STROKE", [args.pictureId, args.variableId, args.transparent === "false" ? "OFF" : "ON"]);
+});
+PluginManager.registerCommand("PictureCallCommon", "P_STROKE_REMOVE", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("P_STROKE_REMOVE", [args.pictureId]);
+});
+PluginManager.registerCommand("PictureCallCommon", "P_POINTER", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("P_POINTER", [args.pictureId]);
+});
+PluginManager.registerCommand("PictureCallCommon", "P_POINTER_REMOVE", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("P_POINTER_REMOVE", [args.pictureId]);
+});

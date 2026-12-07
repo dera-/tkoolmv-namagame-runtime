@@ -1,28 +1,33 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { $dataCommonEvents, $gameSwitches } from "../managers/globals";
 import { Game_Interpreter } from "./GameInterpreter";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_CommonEvent {
-	private _commonEventId: number;
-	private _interpreter: Game_Interpreter;
+	[key: string]: any;
 
-	constructor(commonEventId: number) {
+	_commonEventId: number;
+
+	_interpreter: Game_Interpreter;
+
+	constructor(commonEventId: number, ..._args: any[]) {
 		this.initialize(commonEventId);
 	}
 
-	initialize(commonEventId: number) {
+	initialize(commonEventId?: any, ..._args: any[]): any {
 		this._commonEventId = commonEventId;
 		this.refresh();
 	}
 
-	event() {
+	event(..._args: any[]): any {
 		return $dataCommonEvents[this._commonEventId];
 	}
 
-	list() {
+	list(..._args: any[]): any {
 		return this.event().list;
 	}
 
-	refresh() {
+	refresh(..._args: any[]): any {
 		if (this.isActive()) {
 			if (!this._interpreter) {
 				this._interpreter = new Game_Interpreter();
@@ -32,12 +37,12 @@ export class Game_CommonEvent {
 		}
 	}
 
-	isActive() {
-		const event = this.event();
+	isActive(..._args: any[]): any {
+		const event: any = this.event();
 		return event.trigger === 2 && $gameSwitches.value(event.switchId);
 	}
 
-	update() {
+	update(..._args: any[]): any {
 		if (this._interpreter) {
 			if (!this._interpreter.isRunning()) {
 				this._interpreter.setup(this.list());

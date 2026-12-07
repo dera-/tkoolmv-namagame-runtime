@@ -1,3 +1,5 @@
+import { createStandardBuiltinObjectExtensions } from "../../createStandardBuiltinObjectExtensions";
+
 export interface Plugin {
 	name: string;
 	status: boolean;
@@ -7,8 +9,46 @@ export interface Plugin {
 
 export class PluginManager {
 	static _scripts: string[] = [];
+
 	static _errorUrls: string[] = [];
+
 	static _parameters: { [key: string]: any } = {};
+
+	static _commands: { [key: string]: (args: any) => void } = {};
+
+	private static _scriptScope: any;
+
+	/** Shared lexical environment for converted editor plugins, with live MZ bindings. */
+	static createScriptScope(runtime: any): any {
+		if (this._scriptScope) return this._scriptScope;
+		const scope = Object.create(null);
+		// ScriptAssets can execute in separate VM contexts. Plugins must see the
+		// same game-local namespace instead of each asset's host global object.
+		scope.globalThis = scope;
+		for (const name of Object.keys(runtime)) {
+			Object.defineProperty(scope, name, {
+				enumerable: true,
+				get: () => runtime[name]
+			});
+		}
+		const extensions = createStandardBuiltinObjectExtensions();
+		for (const [prototype, descriptors] of [
+			[Number.prototype, extensions.numberExtensions],
+			[String.prototype, extensions.stringExtensions],
+			[Array.prototype, extensions.arrayExtensions]
+		] as [any, PropertyDescriptorMap][]) {
+			for (const name of Object.keys(descriptors)) {
+				if (!Object.prototype.hasOwnProperty.call(prototype, name)) Object.defineProperty(prototype, name, descriptors[name]);
+			}
+		}
+		const math = Object.create(Math);
+		math.random = () => (g.game.vars.random || g.game.random).generate();
+		math.randomInt = (max: number) => Math.floor(math.random() * max);
+		scope.Math = math;
+		scope.$plugins = g.game.assets.Plugins ? JSON.parse((g.game.assets.Plugins as g.TextAsset).data) : [];
+		this._scriptScope = scope;
+		return scope;
+	}
 
 	static setup(plugins: Plugin[]): void {
 		plugins.forEach(plugin => {
@@ -45,5 +85,14 @@ export class PluginManager {
 
 	static onError(e: any) {
 		this._errorUrls.push(e.target._url);
+	}
+
+	static registerCommand(pluginName: string, commandName: string, func: (args: any) => void): void {
+		this._commands[pluginName + ":" + commandName] = func;
+	}
+
+	static callCommand(self: any, pluginName: string, commandName: string, args: any): void {
+		const func = this._commands[pluginName + ":" + commandName];
+		if (typeof func === "function") func.call(self, args);
 	}
 }

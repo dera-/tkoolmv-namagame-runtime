@@ -1,3 +1,4 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Graphics as Graphics_ } from "../core/Graphics";
 import { JsonEx as JsonEx_ } from "../core/JsonEx";
 import { Tilemap as Tilemap_ } from "../core/Tilemap";
@@ -40,11 +41,8 @@ import { ImageManager as ImageManager_ } from "../managers/ImageManager";
 import { SceneManager as SceneManager_ } from "../managers/SceneManager";
 import { SoundManager as SoundManager_ } from "../managers/SoundManager";
 import { TextManager as TextManager_ } from "../managers/TextManager";
-import type { Game_Battler } from "./GameBattler";
 import { Game_Item } from "./GameItem";
-import type { Game_Unit } from "./GameUnit";
-
-declare const console: any;
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 // これらの変数(GameObject)はツクールのスクリプトで利用される可能性があるため、exportせずクラスの外で変数定義
 /* eslint-disable @typescript-eslint/no-unused-vars */
@@ -144,35 +142,58 @@ if (!DataManager_._onReset.contains(setGameObjects)) {
 
 export class Game_Action {
 	static EFFECT_RECOVER_HP: number = 11;
+
 	static EFFECT_RECOVER_MP: number = 12;
+
 	static EFFECT_GAIN_TP: number = 13;
+
 	static EFFECT_ADD_STATE: number = 21;
+
 	static EFFECT_REMOVE_STATE: number = 22;
+
 	static EFFECT_ADD_BUFF: number = 31;
+
 	static EFFECT_ADD_DEBUFF: number = 32;
+
 	static EFFECT_REMOVE_BUFF: number = 33;
+
 	static EFFECT_REMOVE_DEBUFF: number = 34;
+
 	static EFFECT_SPECIAL: number = 41;
+
 	static EFFECT_GROW: number = 42;
+
 	static EFFECT_LEARN_SKILL: number = 43;
+
 	static EFFECT_COMMON_EVENT: number = 44;
+
 	static SPECIAL_EFFECT_ESCAPE: number = 0;
+
 	static HITTYPE_CERTAIN: number = 0;
+
 	static HITTYPE_PHYSICAL: number = 1;
+
 	static HITTYPE_MAGICAL: number = 2;
 
+	[key: string]: any;
+
 	_subjectActorId: number;
+
 	_subjectEnemyIndex: number;
+
 	_forcing: boolean;
+
 	_item: Game_Item;
+
 	_targetIndex: number;
+
 	_reflectionTarget: any;
 
-	constructor(subject: any, forcing?: boolean) {
+	constructor(subject: any, forcing?: boolean, ..._args: any[]) {
 		this.initialize(subject, forcing);
 	}
 
-	initialize(subject: any, forcing: boolean) {
+	initialize(subject?: any, forcing?: any, ..._args: any[]): any {
 		this._subjectActorId = 0;
 		this._subjectEnemyIndex = -1;
 		this._forcing = forcing || false;
@@ -180,12 +201,12 @@ export class Game_Action {
 		this.clear();
 	}
 
-	clear() {
+	clear(..._args: any[]): any {
 		this._item = new Game_Item();
 		this._targetIndex = -1;
 	}
 
-	setSubject(subject: any) {
+	setSubject(subject?: any, ..._args: any[]): any {
 		if (subject.isActor()) {
 			this._subjectActorId = subject.actorId();
 			this._subjectEnemyIndex = -1;
@@ -195,23 +216,23 @@ export class Game_Action {
 		}
 	}
 
-	subject(): Game_Battler {
+	subject(..._args: any[]): any {
 		if (this._subjectActorId > 0) {
-			return $gameActors_.actor(this._subjectActorId);
+			return $gameActors.actor(this._subjectActorId);
 		} else {
-			return $gameTroop_.members()[this._subjectEnemyIndex];
+			return $gameTroop.members()[this._subjectEnemyIndex];
 		}
 	}
 
-	friendsUnit() {
+	friendsUnit(..._args: any[]): any {
 		return this.subject().friendsUnit();
 	}
 
-	opponentsUnit(): Game_Unit {
+	opponentsUnit(..._args: any[]): any {
 		return this.subject().opponentsUnit();
 	}
 
-	setEnemyAction(action: any) {
+	setEnemyAction(action?: any, ..._args: any[]): any {
 		if (action) {
 			this.setSkill(action.skillId);
 		} else {
@@ -219,154 +240,160 @@ export class Game_Action {
 		}
 	}
 
-	setAttack() {
+	setAttack(..._args: any[]): any {
 		this.setSkill(this.subject().attackSkillId());
 	}
 
-	setGuard() {
+	setGuard(..._args: any[]): any {
 		this.setSkill(this.subject().guardSkillId());
 	}
 
-	setSkill(skillId: number) {
-		this._item.setObject($dataSkills_[skillId]);
+	setSkill(skillId?: any, ..._args: any[]): any {
+		this._item.setObject($dataSkills[skillId]);
 	}
 
-	setItem(itemId: number) {
-		this._item.setObject($dataItems_[itemId]);
+	setItem(itemId?: any, ..._args: any[]): any {
+		this._item.setObject($dataItems[itemId]);
 	}
 
-	setItemObject(object: any) {
+	setItemObject(object?: any, ..._args: any[]): any {
 		this._item.setObject(object);
 	}
 
-	setTarget(targetIndex: number) {
+	setTarget(targetIndex?: any, ..._args: any[]): any {
 		this._targetIndex = targetIndex;
 	}
 
-	item() {
+	item(..._args: any[]): any {
 		return this._item.object();
 	}
 
-	isSkill() {
+	isSkill(..._args: any[]): any {
 		return this._item.isSkill();
 	}
 
-	isItem() {
+	isItem(..._args: any[]): any {
 		return this._item.isItem();
 	}
 
-	numRepeats() {
-		let repeats = this.item().repeats;
+	numRepeats(..._args: any[]): any {
+		let repeats: any = this.item().repeats;
 		if (this.isAttack()) {
 			repeats += this.subject().attackTimesAdd();
 		}
 		return Math.floor(repeats);
 	}
 
-	checkItemScope(list: any) {
-		// return list.contains(this.item().scope);
-		return Utils_.contains(list, this.item().scope);
+	checkItemScope(list?: any, ..._args: any[]): any {
+		return list.includes(this.item().scope);
 	}
 
-	isForOpponent() {
-		return this.checkItemScope([1, 2, 3, 4, 5, 6]);
+	isForOpponent(..._args: any[]): any {
+		return this.checkItemScope([1, 2, 3, 4, 5, 6, 14]);
 	}
 
-	isForFriend() {
-		return this.checkItemScope([7, 8, 9, 10, 11]);
+	isForFriend(..._args: any[]): any {
+		return this.checkItemScope([7, 8, 9, 10, 11, 12, 13, 14]);
 	}
 
-	isForDeadFriend() {
+	isForEveryone(..._args: any[]): any {
+		return this.checkItemScope([14]);
+	}
+
+	isForAliveFriend(..._args: any[]): any {
+		return this.checkItemScope([7, 8, 11, 14]);
+	}
+
+	isForDeadFriend(..._args: any[]): any {
 		return this.checkItemScope([9, 10]);
 	}
 
-	isForUser() {
+	isForUser(..._args: any[]): any {
 		return this.checkItemScope([11]);
 	}
 
-	isForOne() {
-		return this.checkItemScope([1, 3, 7, 9, 11]);
+	isForOne(..._args: any[]): any {
+		return this.checkItemScope([1, 3, 7, 9, 11, 12]);
 	}
 
-	isForRandom() {
+	isForRandom(..._args: any[]): any {
 		return this.checkItemScope([3, 4, 5, 6]);
 	}
 
-	isForAll() {
-		return this.checkItemScope([2, 8, 10]);
+	isForAll(..._args: any[]): any {
+		return this.checkItemScope([2, 8, 10, 13, 14]);
 	}
 
-	needsSelection() {
-		return this.checkItemScope([1, 7, 9]);
+	needsSelection(..._args: any[]): any {
+		return this.checkItemScope([1, 7, 9, 12]);
 	}
 
-	numTargets() {
+	numTargets(..._args: any[]): any {
 		return this.isForRandom() ? this.item().scope - 2 : 0;
 	}
 
-	checkDamageType(list: any) {
-		// return list.contains(this.item().damage.type);
-		return Utils_.contains(list, this.item().damage.type);
+	checkDamageType(list?: any, ..._args: any[]): any {
+		return list.includes(this.item().damage.type);
 	}
 
-	isHpEffect() {
+	isHpEffect(..._args: any[]): any {
 		return this.checkDamageType([1, 3, 5]);
 	}
 
-	isMpEffect() {
+	isMpEffect(..._args: any[]): any {
 		return this.checkDamageType([2, 4, 6]);
 	}
 
-	isDamage() {
+	isDamage(..._args: any[]): any {
 		return this.checkDamageType([1, 2]);
 	}
 
-	isRecover() {
+	isRecover(..._args: any[]): any {
 		return this.checkDamageType([3, 4]);
 	}
 
-	isDrain() {
+	isDrain(..._args: any[]): any {
 		return this.checkDamageType([5, 6]);
 	}
 
-	isHpRecover() {
+	isHpRecover(..._args: any[]): any {
 		return this.checkDamageType([3]);
 	}
 
-	isMpRecover() {
+	isMpRecover(..._args: any[]): any {
 		return this.checkDamageType([4]);
 	}
 
-	isCertainHit() {
+	isCertainHit(..._args: any[]): any {
 		return this.item().hitType === Game_Action.HITTYPE_CERTAIN;
 	}
 
-	isPhysical() {
+	isPhysical(..._args: any[]): any {
 		return this.item().hitType === Game_Action.HITTYPE_PHYSICAL;
 	}
 
-	isMagical() {
+	isMagical(..._args: any[]): any {
 		return this.item().hitType === Game_Action.HITTYPE_MAGICAL;
 	}
 
-	isAttack() {
-		return this.item() === $dataSkills_[this.subject().attackSkillId()];
+	isAttack(..._args: any[]): any {
+		return this.item() === $dataSkills[this.subject().attackSkillId()];
 	}
 
-	isGuard() {
-		return this.item() === $dataSkills_[this.subject().guardSkillId()];
+	isGuard(..._args: any[]): any {
+		return this.item() === $dataSkills[this.subject().guardSkillId()];
 	}
 
-	isMagicSkill() {
+	isMagicSkill(..._args: any[]): any {
 		if (this.isSkill()) {
-			return Utils_.contains($dataSystem_.magicSkills, this.item().stypeId);
+			return $dataSystem.magicSkills.includes(this.item().stypeId);
 		} else {
 			return false;
 		}
 	}
 
-	decideRandomTarget() {
-		let target;
+	decideRandomTarget(..._args: any[]): any {
+		let target: any;
 		if (this.isForDeadFriend()) {
 			target = this.friendsUnit().randomDeadTarget();
 		} else if (this.isForFriend()) {
@@ -381,23 +408,23 @@ export class Game_Action {
 		}
 	}
 
-	setConfusion() {
+	setConfusion(..._args: any[]): any {
 		this.setAttack();
 	}
 
-	prepare() {
+	prepare(..._args: any[]): any {
 		if (this.subject().isConfused() && !this._forcing) {
 			this.setConfusion();
 		}
 	}
 
-	isValid() {
+	isValid(..._args: any[]): any {
 		return (this._forcing && this.item()) || this.subject().canUse(this.item());
 	}
 
-	speed() {
-		const agi = this.subject().agi;
-		let speed = agi + Utils_.randomInt(Math.floor(5 + agi / 4));
+	speed(..._args: any[]): any {
+		const agi: any = this.subject().agi;
+		let speed: any = agi + Utils.randomInt(Math.floor(5 + agi / 4));
 		if (this.item()) {
 			speed += this.item().speed;
 		}
@@ -407,25 +434,26 @@ export class Game_Action {
 		return speed;
 	}
 
-	makeTargets() {
-		let targets: Game_Battler[] = [];
+	makeTargets(..._args: any[]): any {
+		const targets: any = [];
 		if (!this._forcing && this.subject().isConfused()) {
-			targets = [this.confusionTarget()];
+			targets.push(this.confusionTarget());
+		} else if (this.isForEveryone()) {
+			targets.push(...this.targetsForEveryone());
 		} else if (this.isForOpponent()) {
-			targets = this.targetsForOpponents();
+			targets.push(...this.targetsForOpponents());
 		} else if (this.isForFriend()) {
-			targets = this.targetsForFriends();
+			targets.push(...this.targetsForFriends());
 		}
 		return this.repeatTargets(targets);
 	}
 
-	repeatTargets(targets: Game_Battler[]) {
-		const repeatedTargets = [];
-		const repeats = this.numRepeats();
-		for (let i = 0; i < targets.length; i++) {
-			const target = targets[i];
+	repeatTargets(targets?: any, ..._args: any[]): any {
+		const repeatedTargets: any = [];
+		const repeats: any = this.numRepeats();
+		for (const target of targets) {
 			if (target) {
-				for (let j = 0; j < repeats; j++) {
+				for (let i: any = 0; i < repeats; i++) {
 					repeatedTargets.push(target);
 				}
 			}
@@ -433,12 +461,12 @@ export class Game_Action {
 		return repeatedTargets;
 	}
 
-	confusionTarget() {
+	confusionTarget(..._args: any[]): any {
 		switch (this.subject().confusionLevel()) {
 			case 1:
 				return this.opponentsUnit().randomTarget();
 			case 2:
-				if (Utils_.randomInt(2) === 0) {
+				if (Utils.randomInt(2) === 0) {
 					return this.opponentsUnit().randomTarget();
 				}
 				return this.friendsUnit().randomTarget();
@@ -447,59 +475,81 @@ export class Game_Action {
 		}
 	}
 
-	targetsForOpponents() {
-		let targets = [];
-		const unit = this.opponentsUnit();
-		if (this.isForRandom()) {
-			for (let i = 0; i < this.numTargets(); i++) {
-				targets.push(unit.randomTarget());
-			}
-		} else if (this.isForOne()) {
-			if (this._targetIndex < 0) {
-				targets.push(unit.randomTarget());
-			} else {
-				targets.push(unit.smoothTarget(this._targetIndex));
-			}
-		} else {
-			targets = unit.aliveMembers();
-		}
-		return targets;
+	targetsForEveryone(..._args: any[]): any {
+		const opponentMembers: any = this.opponentsUnit().aliveMembers();
+		const friendMembers: any = this.friendsUnit().aliveMembers();
+		return opponentMembers.concat(friendMembers);
 	}
 
-	targetsForFriends(): Game_Battler[] {
-		let targets = [];
-		const unit = this.friendsUnit();
+	targetsForOpponents(..._args: any[]): any {
+		const unit: any = this.opponentsUnit();
+		if (this.isForRandom()) {
+			return this.randomTargets(unit);
+		} else {
+			return this.targetsForAlive(unit);
+		}
+	}
+
+	targetsForFriends(..._args: any[]): any {
+		const unit: any = this.friendsUnit();
 		if (this.isForUser()) {
 			return [this.subject()];
 		} else if (this.isForDeadFriend()) {
-			if (this.isForOne()) {
-				targets.push(unit.smoothDeadTarget(this._targetIndex));
-			} else {
-				targets = unit.deadMembers();
-			}
-		} else if (this.isForOne()) {
-			if (this._targetIndex < 0) {
-				targets.push(unit.randomTarget());
-			} else {
-				targets.push(unit.smoothTarget(this._targetIndex));
-			}
+			return this.targetsForDead(unit);
+		} else if (this.isForAliveFriend()) {
+			return this.targetsForAlive(unit);
 		} else {
-			targets = unit.aliveMembers();
+			return this.targetsForDeadAndAlive(unit);
+		}
+	}
+
+	randomTargets(unit?: any, ..._args: any[]): any {
+		const targets: any = [];
+		for (let i: any = 0; i < this.numTargets(); i++) {
+			targets.push(unit.randomTarget());
 		}
 		return targets;
 	}
 
-	evaluate(): number {
-		let value = 0;
-		this.itemTargetCandidates().forEach((target: any) => {
-			const targetValue = this.evaluateWithTarget(target);
+	targetsForDead(unit?: any, ..._args: any[]): any {
+		if (this.isForOne()) {
+			return [unit.smoothDeadTarget(this._targetIndex)];
+		} else {
+			return unit.deadMembers();
+		}
+	}
+
+	targetsForAlive(unit?: any, ..._args: any[]): any {
+		if (this.isForOne()) {
+			if (this._targetIndex < 0) {
+				return [unit.randomTarget()];
+			} else {
+				return [unit.smoothTarget(this._targetIndex)];
+			}
+		} else {
+			return unit.aliveMembers();
+		}
+	}
+
+	targetsForDeadAndAlive(unit?: any, ..._args: any[]): any {
+		if (this.isForOne()) {
+			return [unit.members()[this._targetIndex]];
+		} else {
+			return unit.members();
+		}
+	}
+
+	evaluate(..._args: any[]): any {
+		let value: any = 0;
+		for (const target of this.itemTargetCandidates()) {
+			const targetValue: any = this.evaluateWithTarget(target);
 			if (this.isForAll()) {
 				value += targetValue;
 			} else if (targetValue > value) {
 				value = targetValue;
 				this._targetIndex = target.index();
 			}
-		});
+		}
 		value *= this.numRepeats();
 		if (value > 0) {
 			value += g.game.vars.random.generate();
@@ -507,7 +557,7 @@ export class Game_Action {
 		return value;
 	}
 
-	itemTargetCandidates() {
+	itemTargetCandidates(..._args: any[]): any {
 		if (!this.isValid()) {
 			return [];
 		} else if (this.isForOpponent()) {
@@ -521,36 +571,43 @@ export class Game_Action {
 		}
 	}
 
-	evaluateWithTarget(target: any) {
+	evaluateWithTarget(target?: any, ..._args: any[]): any {
 		if (this.isHpEffect()) {
-			const value = this.makeDamageValue(target, false);
+			const value: any = this.makeDamageValue(target, false);
 			if (this.isForOpponent()) {
 				return value / Math.max(target.hp, 1);
 			} else {
-				const recovery = Math.min(-value, target.mhp - target.hp);
+				const recovery: any = Math.min(-value, target.mhp - target.hp);
 				return recovery / target.mhp;
 			}
 		}
 	}
 
-	testApply(target: any) {
+	testApply(target?: any, ..._args: any[]): any {
 		return (
-			this.isForDeadFriend() === target.isDead() &&
-			($gameParty_.inBattle() ||
-				this.isForOpponent() ||
+			this.testLifeAndDeath(target) &&
+			($gameParty.inBattle() ||
 				(this.isHpRecover() && target.hp < target.mhp) ||
 				(this.isMpRecover() && target.mp < target.mmp) ||
 				this.hasItemAnyValidEffects(target))
 		);
 	}
 
-	hasItemAnyValidEffects(target: any) {
-		return this.item().effects.some((effect: any) => {
-			return this.testItemEffect(target, effect);
-		});
+	testLifeAndDeath(target?: any, ..._args: any[]): any {
+		if (this.isForOpponent() || this.isForAliveFriend()) {
+			return target.isAlive();
+		} else if (this.isForDeadFriend()) {
+			return target.isDead();
+		} else {
+			return true;
+		}
 	}
 
-	testItemEffect(target: any, effect: any) {
+	hasItemAnyValidEffects(target?: any, ..._args: any[]): any {
+		return this.item().effects.some((effect: any) => this.testItemEffect(target, effect));
+	}
+
+	testItemEffect(target?: any, effect?: any, ..._args: any[]): any {
 		switch (effect.code) {
 			case Game_Action.EFFECT_RECOVER_HP:
 				return target.hp < target.mhp || effect.value1 < 0 || effect.value2 < 0;
@@ -575,7 +632,7 @@ export class Game_Action {
 		}
 	}
 
-	itemCnt(target: any) {
+	itemCnt(target?: any, ..._args: any[]): any {
 		if (this.isPhysical() && target.canMove()) {
 			return target.cnt;
 		} else {
@@ -583,7 +640,7 @@ export class Game_Action {
 		}
 	}
 
-	itemMrf(target: any) {
+	itemMrf(target?: any, ..._args: any[]): any {
 		if (this.isMagical()) {
 			return target.mrf;
 		} else {
@@ -591,15 +648,16 @@ export class Game_Action {
 		}
 	}
 
-	itemHit(_target: any) {
+	itemHit(..._args: any[]): any {
+		const successRate: any = this.item().successRate;
 		if (this.isPhysical()) {
-			return this.item().successRate * 0.01 * this.subject().hit;
+			return successRate * 0.01 * this.subject().hit;
 		} else {
-			return this.item().successRate * 0.01;
+			return successRate * 0.01;
 		}
 	}
 
-	itemEva(target: any) {
+	itemEva(target?: any, ..._args: any[]): any {
 		if (this.isPhysical()) {
 			return target.eva;
 		} else if (this.isMagical()) {
@@ -609,12 +667,12 @@ export class Game_Action {
 		}
 	}
 
-	itemCri(target: any) {
+	itemCri(target?: any, ..._args: any[]): any {
 		return this.item().damage.critical ? this.subject().cri * (1 - target.cev) : 0;
 	}
 
-	apply(target: any) {
-		const result = target.result();
+	apply(target?: any, ..._args: any[]): any {
+		const result: any = target.result();
 		this.subject().clearResult();
 		result.clear();
 		result.used = this.testApply(target);
@@ -625,20 +683,21 @@ export class Game_Action {
 		if (result.isHit()) {
 			if (this.item().damage.type > 0) {
 				result.critical = g.game.vars.random.generate() < this.itemCri(target);
-				const value = this.makeDamageValue(target, result.critical);
+				const value: any = this.makeDamageValue(target, result.critical);
 				this.executeDamage(target, value);
 			}
-			this.item().effects.forEach((effect: any) => {
+			for (const effect of this.item().effects) {
 				this.applyItemEffect(target, effect);
-			});
+			}
 			this.applyItemUserEffect(target);
 		}
+		this.updateLastTarget(target);
 	}
 
-	makeDamageValue(target: any, critical: boolean): number {
-		const item = this.item();
-		const baseValue = this.evalDamageFormula(target);
-		let value = baseValue * this.calcElementRate(target);
+	makeDamageValue(target?: any, critical?: any, ..._args: any[]): any {
+		const item: any = this.item();
+		const baseValue: any = this.evalDamageFormula(target);
+		let value: any = baseValue * this.calcElementRate(target);
 		if (this.isPhysical()) {
 			value *= target.pdr;
 		}
@@ -657,28 +716,25 @@ export class Game_Action {
 		return value;
 	}
 
-	evalDamageFormula(target: any): number {
+	evalDamageFormula(target?: any, ..._args: any[]): any {
 		try {
-			const item = this.item();
-			// これらの変数は戦闘時に後述のeval内にて利用される
-			/* eslint-disable @typescript-eslint/no-unused-vars */
-			const a = this.subject();
-			const b = target;
-			const v = $gameVariables_._data;
-			/* eslint-enable @typescript-eslint/no-unused-vars */
-			// const sign = ([3, 4].contains(item.damage.type) ? -1 : 1);
-			const sign = [3, 4].indexOf(item.damage.type) >= 0 ? -1 : 1;
+			const item: any = this.item();
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			const a: any = this.subject(); // eslint-disable-line no-unused-vars
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			const b: any = target; // eslint-disable-line no-unused-vars
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			const v: any = $gameVariables._data; // eslint-disable-line no-unused-vars
+			const sign: any = [3, 4].includes(item.damage.type) ? -1 : 1;
 			// eslint-disable-next-line no-eval
-			let value = Math.max(eval(item.damage.formula), 0) * sign;
-			if (isNaN(value)) value = 0;
-			return value;
-		} catch (e) {
-			console.error(e);
+			const value: any = Math.max(eval(item.damage.formula), 0) * sign;
+			return isNaN(value) ? 0 : value;
+		} catch (e: any) {
 			return 0;
 		}
 	}
 
-	calcElementRate(target: any) {
+	calcElementRate(target?: any, ..._args: any[]): any {
 		if (this.item().damage.elementId < 0) {
 			return this.elementsMaxRate(target, this.subject().attackElements());
 		} else {
@@ -686,35 +742,32 @@ export class Game_Action {
 		}
 	}
 
-	elementsMaxRate(target: any, elements: any[]) {
+	elementsMaxRate(target?: any, elements?: any, ..._args: any[]): any {
 		if (elements.length > 0) {
-			return Math.max.apply(
-				null,
-				elements.map((elementId: number) => {
-					return target.elementRate(elementId);
-				})
-			);
+			const rates: any = elements.map((elementId: any) => target.elementRate(elementId));
+			return Math.max(...rates);
 		} else {
 			return 1;
 		}
 	}
 
-	applyCritical(damage: number): number {
+	applyCritical(damage?: any, ..._args: any[]): any {
 		return damage * 3;
 	}
 
-	applyVariance(damage: number, variance: number): number {
-		const amp = Math.floor(Math.max((Math.abs(damage) * variance) / 100, 0));
-		const v = Utils_.randomInt(amp + 1) + Utils_.randomInt(amp + 1) - amp;
+	applyVariance(damage?: any, variance?: any, ..._args: any[]): any {
+		const amp: any = Math.floor(Math.max((Math.abs(damage) * variance) / 100, 0));
+		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		const v: any = Utils.randomInt(amp + 1) + Utils.randomInt(amp + 1) - amp;
 		return damage >= 0 ? damage + v : damage - v;
 	}
 
-	applyGuard(damage: number, target: any): number {
+	applyGuard(damage?: any, target?: any, ..._args: any[]): any {
 		return damage / (damage > 0 && target.isGuard() ? 2 * target.grd : 1);
 	}
 
-	executeDamage(target: any, value: number) {
-		const result = target.result();
+	executeDamage(target?: any, value?: any, ..._args: any[]): any {
+		const result: any = target.result();
 		if (value === 0) {
 			result.critical = false;
 		}
@@ -726,7 +779,7 @@ export class Game_Action {
 		}
 	}
 
-	executeHpDamage(target: any, value: number) {
+	executeHpDamage(target?: any, value?: any, ..._args: any[]): any {
 		if (this.isDrain()) {
 			value = Math.min(target.hp, value);
 		}
@@ -738,7 +791,7 @@ export class Game_Action {
 		this.gainDrainedHp(value);
 	}
 
-	executeMpDamage(target: any, value: number) {
+	executeMpDamage(target?: any, value?: any, ..._args: any[]): any {
 		if (!this.isMpRecover()) {
 			value = Math.min(target.mp, value);
 		}
@@ -749,27 +802,27 @@ export class Game_Action {
 		this.gainDrainedMp(value);
 	}
 
-	gainDrainedHp(value: number) {
+	gainDrainedHp(value?: any, ..._args: any[]): any {
 		if (this.isDrain()) {
-			let gainTarget = this.subject();
-			if (this._reflectionTarget !== undefined) {
+			let gainTarget: any = this.subject();
+			if (this._reflectionTarget) {
 				gainTarget = this._reflectionTarget;
 			}
 			gainTarget.gainHp(value);
 		}
 	}
 
-	gainDrainedMp(value: number) {
+	gainDrainedMp(value?: any, ..._args: any[]): any {
 		if (this.isDrain()) {
-			let gainTarget = this.subject();
-			if (this._reflectionTarget !== undefined) {
+			let gainTarget: any = this.subject();
+			if (this._reflectionTarget) {
 				gainTarget = this._reflectionTarget;
 			}
 			gainTarget.gainMp(value);
 		}
 	}
 
-	applyItemEffect(target: any, effect: any) {
+	applyItemEffect(target?: any, effect?: any, ..._args: any[]): any {
 		switch (effect.code) {
 			case Game_Action.EFFECT_RECOVER_HP:
 				this.itemEffectRecoverHp(target, effect);
@@ -813,8 +866,8 @@ export class Game_Action {
 		}
 	}
 
-	itemEffectRecoverHp(target: any, effect: any) {
-		let value = (target.mhp * effect.value1 + effect.value2) * target.rec;
+	itemEffectRecoverHp(target?: any, effect?: any, ..._args: any[]): any {
+		let value: any = (target.mhp * effect.value1 + effect.value2) * target.rec;
 		if (this.isItem()) {
 			value *= this.subject().pha;
 		}
@@ -825,8 +878,8 @@ export class Game_Action {
 		}
 	}
 
-	itemEffectRecoverMp(target: any, effect: any) {
-		let value = (target.mmp * effect.value1 + effect.value2) * target.rec;
+	itemEffectRecoverMp(target?: any, effect?: any, ..._args: any[]): any {
+		let value: any = (target.mmp * effect.value1 + effect.value2) * target.rec;
 		if (this.isItem()) {
 			value *= this.subject().pha;
 		}
@@ -837,15 +890,15 @@ export class Game_Action {
 		}
 	}
 
-	itemEffectGainTp(target: any, effect: any) {
-		const value = Math.floor(effect.value1);
+	itemEffectGainTp(target?: any, effect?: any, ..._args: any[]): any {
+		const value: any = Math.floor(effect.value1);
 		if (value !== 0) {
 			target.gainTp(value);
 			this.makeSuccess(target);
 		}
 	}
 
-	itemEffectAddState(target: any, effect: any) {
+	itemEffectAddState(target?: any, effect?: any, ..._args: any[]): any {
 		if (effect.dataId === 0) {
 			this.itemEffectAddAttackState(target, effect);
 		} else {
@@ -853,23 +906,21 @@ export class Game_Action {
 		}
 	}
 
-	itemEffectAddAttackState(target: any, effect: any) {
-		this.subject()
-			.attackStates()
-			.forEach((stateId: any) => {
-				let chance = effect.value1;
-				chance *= target.stateRate(stateId);
-				chance *= this.subject().attackStatesRate(stateId);
-				chance *= this.lukEffectRate(target);
-				if (g.game.vars.random.generate() < chance) {
-					target.addState(stateId);
-					this.makeSuccess(target);
-				}
-			}, target);
+	itemEffectAddAttackState(target?: any, effect?: any, ..._args: any[]): any {
+		for (const stateId of this.subject().attackStates()) {
+			let chance: any = effect.value1;
+			chance *= target.stateRate(stateId);
+			chance *= this.subject().attackStatesRate(stateId);
+			chance *= this.lukEffectRate(target);
+			if (g.game.vars.random.generate() < chance) {
+				target.addState(stateId);
+				this.makeSuccess(target);
+			}
+		}
 	}
 
-	itemEffectAddNormalState(target: any, effect: any) {
-		let chance = effect.value1;
+	itemEffectAddNormalState(target?: any, effect?: any, ..._args: any[]): any {
+		let chance: any = effect.value1;
 		if (!this.isCertainHit()) {
 			chance *= target.stateRate(effect.dataId);
 			chance *= this.lukEffectRate(target);
@@ -880,82 +931,110 @@ export class Game_Action {
 		}
 	}
 
-	itemEffectRemoveState(target: any, effect: any) {
-		const chance = effect.value1;
+	itemEffectRemoveState(target?: any, effect?: any, ..._args: any[]): any {
+		const chance: any = effect.value1;
 		if (g.game.vars.random.generate() < chance) {
 			target.removeState(effect.dataId);
 			this.makeSuccess(target);
 		}
 	}
 
-	itemEffectAddBuff(target: any, effect: any) {
+	itemEffectAddBuff(target?: any, effect?: any, ..._args: any[]): any {
 		target.addBuff(effect.dataId, effect.value1);
 		this.makeSuccess(target);
 	}
 
-	itemEffectAddDebuff(target: any, effect: any) {
-		const chance = target.debuffRate(effect.dataId) * this.lukEffectRate(target);
+	itemEffectAddDebuff(target?: any, effect?: any, ..._args: any[]): any {
+		const chance: any = target.debuffRate(effect.dataId) * this.lukEffectRate(target);
 		if (g.game.vars.random.generate() < chance) {
 			target.addDebuff(effect.dataId, effect.value1);
 			this.makeSuccess(target);
 		}
 	}
 
-	itemEffectRemoveBuff(target: any, effect: any) {
+	itemEffectRemoveBuff(target?: any, effect?: any, ..._args: any[]): any {
 		if (target.isBuffAffected(effect.dataId)) {
 			target.removeBuff(effect.dataId);
 			this.makeSuccess(target);
 		}
 	}
 
-	itemEffectRemoveDebuff(target: any, effect: any) {
+	itemEffectRemoveDebuff(target?: any, effect?: any, ..._args: any[]): any {
 		if (target.isDebuffAffected(effect.dataId)) {
 			target.removeBuff(effect.dataId);
 			this.makeSuccess(target);
 		}
 	}
 
-	itemEffectSpecial(target: any, effect: any) {
+	itemEffectSpecial(target?: any, effect?: any, ..._args: any[]): any {
 		if (effect.dataId === Game_Action.SPECIAL_EFFECT_ESCAPE) {
 			target.escape();
 			this.makeSuccess(target);
 		}
 	}
 
-	itemEffectGrow(target: any, effect: any) {
+	itemEffectGrow(target?: any, effect?: any, ..._args: any[]): any {
 		target.addParam(effect.dataId, Math.floor(effect.value1));
 		this.makeSuccess(target);
 	}
 
-	itemEffectLearnSkill(target: any, effect: any) {
+	itemEffectLearnSkill(target?: any, effect?: any, ..._args: any[]): any {
 		if (target.isActor()) {
 			target.learnSkill(effect.dataId);
 			this.makeSuccess(target);
 		}
 	}
 
-	itemEffectCommonEvent(_target: any, _effect: any) {
+	itemEffectCommonEvent(..._args: any[]): any {
 		//
 	}
 
-	makeSuccess(target: any) {
+	makeSuccess(target?: any, ..._args: any[]): any {
 		target.result().success = true;
 	}
 
-	applyItemUserEffect(_target: any) {
-		const value = Math.floor(this.item().tpGain * this.subject().tcr);
+	applyItemUserEffect(..._args: any[]): any {
+		const value: any = Math.floor(this.item().tpGain * this.subject().tcr);
 		this.subject().gainSilentTp(value);
 	}
 
-	lukEffectRate(target: any) {
+	lukEffectRate(target?: any, ..._args: any[]): any {
 		return Math.max(1.0 + (this.subject().luk - target.luk) * 0.001, 0.0);
 	}
 
-	applyGlobal() {
-		this.item().effects.forEach((effect: any) => {
+	applyGlobal(..._args: any[]): any {
+		for (const effect of this.item().effects) {
 			if (effect.code === Game_Action.EFFECT_COMMON_EVENT) {
-				$gameTemp_.reserveCommonEvent(effect.dataId);
+				$gameTemp.reserveCommonEvent(effect.dataId);
 			}
-		});
+		}
+		this.updateLastUsed();
+		this.updateLastSubject();
+	}
+
+	updateLastUsed(..._args: any[]): any {
+		const item: any = this.item();
+		if (DataManager.isSkill(item)) {
+			$gameTemp.setLastUsedSkillId(item.id);
+		} else if (DataManager.isItem(item)) {
+			$gameTemp.setLastUsedItemId(item.id);
+		}
+	}
+
+	updateLastSubject(..._args: any[]): any {
+		const subject: any = this.subject();
+		if (subject.isActor()) {
+			$gameTemp.setLastSubjectActorId(subject.actorId());
+		} else {
+			$gameTemp.setLastSubjectEnemyIndex(subject.index() + 1);
+		}
+	}
+
+	updateLastTarget(target?: any, ..._args: any[]): any {
+		if (target.isActor()) {
+			$gameTemp.setLastTargetActorId(target.actorId());
+		} else {
+			$gameTemp.setLastTargetEnemyIndex(target.index() + 1);
+		}
 	}
 }

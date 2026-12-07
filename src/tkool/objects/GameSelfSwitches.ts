@@ -1,25 +1,29 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { $gameMap, set$gameSelfSwitchesFactory } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_SelfSwitches {
-	private _data: { [key: string]: any };
+	[key: string]: any;
 
-	constructor() {
+	_data: { [key: string]: any };
+
+	constructor(..._args: any[]) {
 		this.initialize();
 	}
 
-	initialize() {
+	initialize(..._args: any[]): any {
 		this.clear();
 	}
 
-	clear() {
+	clear(..._args: any[]): any {
 		this._data = {};
 	}
 
-	value(key: any) {
+	value(key?: any, ..._args: any[]): any {
 		return !!this._data[key];
 	}
 
-	setValue(key: any, value: any) {
+	setValue(key?: any, value?: any, ..._args: any[]): any {
 		if (value) {
 			this._data[key] = true;
 		} else {
@@ -28,7 +32,7 @@ export class Game_SelfSwitches {
 		this.onChange();
 	}
 
-	onChange() {
+	onChange(..._args: any[]): any {
 		$gameMap.requestRefresh();
 	}
 }

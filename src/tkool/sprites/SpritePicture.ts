@@ -1,33 +1,34 @@
-import { Sprite } from "../core/Sprite";
 import { $gameScreen } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
+import { Sprite_Clickable } from "./SpriteClickable";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Sprite_Picture extends Sprite {
+export class Sprite_Picture extends Sprite_Clickable {
+	[key: string]: any;
+
 	_pictureId: number;
+
 	_pictureName: string;
+
 	_isPicture: boolean;
 
-	constructor(pictureId: number) {
-		super(pictureId);
-		// if (Object.getPrototypeOf(this) === Sprite_Picture.prototype) {
-		// 	this.initialize(param.pictureId);
-		// }
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(pictureId: number) {
-		super.initialize();
+	initialize(pictureId?: any, ..._args: any[]): any {
+		Sprite_Clickable.prototype.initialize.call(this);
 		this._pictureId = pictureId;
 		this._pictureName = "";
-		this._isPicture = true;
 		this.update();
 	}
 
-	picture() {
+	picture(..._args: any[]): any {
 		return $gameScreen.picture(this._pictureId);
 	}
 
-	update() {
-		super.update();
+	update(..._args: any[]): any {
+		Sprite_Clickable.prototype.update.call(this);
 		this.updateBitmap();
 		if (this.visible) {
 			this.updateOrigin();
@@ -38,10 +39,10 @@ export class Sprite_Picture extends Sprite {
 		}
 	}
 
-	updateBitmap() {
-		const picture = this.picture();
+	updateBitmap(..._args: any[]): any {
+		const picture: any = this.picture();
 		if (picture) {
-			const pictureName = picture.name();
+			const pictureName: any = picture.name();
 			if (this._pictureName !== pictureName) {
 				this._pictureName = pictureName;
 				this.loadBitmap();
@@ -54,8 +55,8 @@ export class Sprite_Picture extends Sprite {
 		}
 	}
 
-	updateOrigin() {
-		const picture = this.picture();
+	updateOrigin(..._args: any[]): any {
+		const picture: any = this.picture();
 		if (picture.origin() === 0) {
 			this.anchor.x = 0;
 			this.anchor.y = 0;
@@ -65,20 +66,20 @@ export class Sprite_Picture extends Sprite {
 		}
 	}
 
-	updatePosition() {
-		const picture = this.picture();
-		this.x = Math.floor(picture.x());
-		this.y = Math.floor(picture.y());
+	updatePosition(..._args: any[]): any {
+		const picture: any = this.picture();
+		this.x = Math.round(picture.x());
+		this.y = Math.round(picture.y());
 	}
 
-	updateScale() {
-		const picture = this.picture();
+	updateScale(..._args: any[]): any {
+		const picture: any = this.picture();
 		this.scale.x = picture.scaleX() / 100;
 		this.scale.y = picture.scaleY() / 100;
 	}
 
-	updateTone() {
-		const picture = this.picture();
+	updateTone(..._args: any[]): any {
+		const picture: any = this.picture();
 		if (picture.tone()) {
 			this.setColorTone(picture.tone());
 		} else {
@@ -86,15 +87,14 @@ export class Sprite_Picture extends Sprite {
 		}
 	}
 
-	updateOther() {
-		const picture = this.picture();
+	updateOther(..._args: any[]): any {
+		const picture: any = this.picture();
 		this.opacity = picture.opacity();
-		// TODO: impl
-		// this.blendMode = picture.blendMode();
+		this.blendMode = picture.blendMode();
 		this.rotation = (picture.angle() * Math.PI) / 180;
 	}
 
-	loadBitmap() {
+	loadBitmap(..._args: any[]): any {
 		this.bitmap = ImageManager.loadPicture(this._pictureName);
 	}
 }

@@ -1,28 +1,32 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { $gameParty } from "../managers/globals";
 import { Window_ItemList } from "./WindowItemList";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_BattleItem extends Window_ItemList {
-	constructor(x: number, y: number, width: number, height: number) {
-		super(x, y, width, height);
+	[key: string]: any;
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(x: number, y: number, width: number, height: number) {
-		super.initialize(x, y, width, height);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_ItemList.prototype.initialize.call(this, rect);
 		this.hide();
 	}
 
-	includes(item: any) {
+	includes(item?: any, ..._args: any[]): any {
 		return $gameParty.canUse(item);
 	}
 
-	show() {
+	show(..._args: any[]): any {
 		this.selectLast();
 		this.showHelpWindow();
-		super.show();
+		Window_ItemList.prototype.show.call(this);
 	}
 
-	hide() {
+	hide(..._args: any[]): any {
 		this.hideHelpWindow();
-		super.hide();
+		Window_ItemList.prototype.hide.call(this);
 	}
 }

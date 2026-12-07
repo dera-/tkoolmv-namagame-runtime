@@ -1,54 +1,44 @@
-import { Graphics } from "../core/Graphics";
 import { DataManager } from "../managers/DataManager";
 import { TextManager } from "../managers/TextManager";
 import { Window_Command } from "./WindowCommand";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_TitleCommand extends Window_Command {
 	static _lastCommandSymbol: string = null;
 
-	static initCommandPosition() {
+	[key: string]: any;
+
+	static initCommandPosition(..._args: any[]): any {
 		this._lastCommandSymbol = null;
 	}
 
-	constructor() {
-		super();
-		// if (Object.getPrototypeOf(this) === Window_TitleCommand.prototype) {
-		// 	this.initialize(this.x, this.y);
-		// }
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize() {
-		super.initialize(0, 0);
-		this.updatePlacement();
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_Command.prototype.initialize.call(this, rect);
 		this.openness = 0;
 		this.selectLast();
 	}
 
-	windowWidth() {
-		return 240;
-	}
-
-	updatePlacement() {
-		this.x = (Graphics.boxWidth - this.width) / 2;
-		this.y = Graphics.boxHeight - this.height - 96;
-	}
-
-	makeCommandList() {
+	makeCommandList(..._args: any[]): any {
+		const continueEnabled: any = this.isContinueEnabled();
 		this.addCommand(TextManager.newGame, "newGame");
-		this.addCommand(TextManager.continue_, "continue", this.isContinueEnabled());
-		this.addCommand(TextManager.options, "options", false); // TODO: オプション機能未実装のため選択不可とするが、実装したら false を外す
+		this.addCommand(TextManager.continue_, "continue", continueEnabled);
+		this.addCommand(TextManager.options, "options");
 	}
 
-	isContinueEnabled() {
+	isContinueEnabled(..._args: any[]): any {
 		return DataManager.isAnySavefileExists();
 	}
 
-	processOk() {
+	processOk(..._args: any[]): any {
 		Window_TitleCommand._lastCommandSymbol = this.currentSymbol();
-		super.processOk();
+		Window_Command.prototype.processOk.call(this);
 	}
 
-	selectLast() {
+	selectLast(..._args: any[]): any {
 		if (Window_TitleCommand._lastCommandSymbol) {
 			this.selectSymbol(Window_TitleCommand._lastCommandSymbol);
 		} else if (this.isContinueEnabled()) {

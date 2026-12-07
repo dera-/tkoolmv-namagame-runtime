@@ -6,14 +6,23 @@ import { Utils } from "./Utils";
 
 export class Tilemap extends Container {
 	static TILE_ID_B: number = 0;
+
 	static TILE_ID_C: number = 256;
+
 	static TILE_ID_D: number = 512;
+
 	static TILE_ID_E: number = 768;
+
 	static TILE_ID_A5: number = 1536;
+
 	static TILE_ID_A1: number = 2048;
+
 	static TILE_ID_A2: number = 2816;
+
 	static TILE_ID_A3: number = 4352;
+
 	static TILE_ID_A4: number = 5888;
+
 	static TILE_ID_MAX: number = 8192;
 
 	// Autotile shape number to coordinates of tileset images
@@ -435,33 +444,55 @@ export class Tilemap extends Container {
 	];
 
 	bitmaps: Bitmap[];
+
 	origin: Point;
+
 	flags: any[];
+
 	animationCount: number;
+
 	horizontalWrap: boolean;
+
 	verticalWrap: boolean;
+
 	animationFrame: number;
 
 	private _margin: number;
+
 	// private _width: number;
 	// private _height: number;
 	private _tileWidth: number;
+
 	private _tileHeight: number;
+
 	private _mapWidth: number;
+
 	private _mapHeight: number;
+
 	private _mapData: any[];
+
 	private _layerWidth: number;
+
 	private _layerHeight: number;
+
 	private _lastTiles: any[];
 
 	private _needsRepaint: boolean;
+
 	private _lastAnimationFrame: number;
+
 	private _lastStartX: number;
+
 	private _lastStartY: number;
+
 	private _frameUpdated: boolean;
+
 	private _lowerBitmap: Bitmap;
+
 	private _upperBitmap: Bitmap;
+
 	private _lowerLayer: Sprite;
+
 	private _upperLayer: Sprite;
 
 	private _initialized: boolean;
@@ -1124,5 +1155,10 @@ export class Tilemap extends Container {
 		} else {
 			return a.spriteId - b.spriteId;
 		}
+	}
+
+	setBitmaps(bitmaps: Bitmap[]): void {
+		this.bitmaps = bitmaps;
+		this.refresh();
 	}
 }

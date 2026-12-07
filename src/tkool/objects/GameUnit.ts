@@ -1,149 +1,147 @@
-import type { Game_Battler } from "./GameBattler";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Utils } from "../core/Utils";
+import { BattleManager } from "../managers/BattleManager";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Game_Unit {
-	private _inBattle: boolean;
+	[key: string]: any;
 
-	constructor() {
+	_inBattle: boolean;
+
+	constructor(..._args: any[]) {
 		if (Object.getPrototypeOf(this) === Game_Unit.prototype) {
 			this.initialize();
 		}
 	}
 
-	initialize() {
+	initialize(..._args: any[]): any {
 		this._inBattle = false;
 	}
 
-	inBattle() {
+	inBattle(..._args: any[]): any {
 		return this._inBattle;
 	}
 
-	members(): Game_Battler[] {
+	members(..._args: any[]): any {
 		return [];
 	}
 
-	aliveMembers(): Game_Battler[] {
-		return this.members().filter(member => {
-			return member.isAlive();
-		});
+	aliveMembers(..._args: any[]): any {
+		return this.members().filter((member: any) => member.isAlive());
 	}
 
-	deadMembers(): Game_Battler[] {
-		return this.members().filter(member => {
-			return member.isDead();
-		});
+	deadMembers(..._args: any[]): any {
+		return this.members().filter((member: any) => member.isDead());
 	}
 
-	movableMembers(): Game_Battler[] {
-		return this.members().filter(member => {
-			return member.canMove();
-		});
+	movableMembers(..._args: any[]): any {
+		return this.members().filter((member: any) => member.canMove());
 	}
 
-	clearActions(): any {
-		return this.members().forEach(member => {
-			return member.clearActions();
-		});
-	}
-
-	agility(): number {
-		const members = this.members();
-		if (members.length === 0) {
-			return 1;
+	clearActions(..._args: any[]): any {
+		for (const member of this.members()) {
+			member.clearActions();
 		}
-		const sum = members.reduce((r, member) => {
-			return r + member.agi;
-		}, 0);
-		return sum / members.length;
 	}
 
-	tgrSum(): number {
-		return this.aliveMembers().reduce((r, member) => {
-			return r + member.tgr;
-		}, 0);
+	agility(..._args: any[]): any {
+		const members: any = this.members();
+		const sum: any = members.reduce((r: any, member: any) => r + member.agi, 0);
+		return Math.max(1, sum / Math.max(1, members.length));
 	}
 
-	randomTarget(): Game_Battler {
-		let tgrRand = g.game.vars.random.generate() * this.tgrSum();
+	tgrSum(..._args: any[]): any {
+		return this.aliveMembers().reduce((r: any, member: any) => r + member.tgr, 0);
+	}
+
+	randomTarget(..._args: any[]): any {
+		let tgrRand: any = g.game.vars.random.generate() * this.tgrSum();
 		let target: any = null;
-		this.aliveMembers().forEach(member => {
+		for (const member of this.aliveMembers()) {
 			tgrRand -= member.tgr;
 			if (tgrRand <= 0 && !target) {
 				target = member;
 			}
-		});
+		}
 		return target;
 	}
 
-	randomDeadTarget() {
-		const members = this.deadMembers();
-		if (members.length === 0) {
-			return null;
-		}
-		return members[Math.floor(g.game.vars.random.generate() * members.length)];
+	randomDeadTarget(..._args: any[]): any {
+		const members: any = this.deadMembers();
+		return members.length ? members[Utils.randomInt(members.length)] : null;
 	}
 
-	smoothTarget(index: number) {
-		if (index < 0) {
-			index = 0;
-		}
-		const member = this.members()[index];
+	smoothTarget(index?: any, ..._args: any[]): any {
+		const member: any = this.members()[Math.max(0, index)];
 		return member && member.isAlive() ? member : this.aliveMembers()[0];
 	}
 
-	smoothDeadTarget(index: number) {
-		if (index < 0) {
-			index = 0;
-		}
-		const member = this.members()[index];
+	smoothDeadTarget(index?: any, ..._args: any[]): any {
+		const member: any = this.members()[Math.max(0, index)];
 		return member && member.isDead() ? member : this.deadMembers()[0];
 	}
 
-	clearResults() {
-		this.members().forEach(member => {
+	clearResults(..._args: any[]): any {
+		for (const member of this.members()) {
 			member.clearResult();
-		});
+		}
 	}
 
-	onBattleStart() {
-		this.members().forEach(member => {
-			member.onBattleStart();
-		});
+	onBattleStart(advantageous?: any, ..._args: any[]): any {
+		for (const member of this.members()) {
+			member.onBattleStart(advantageous);
+		}
 		this._inBattle = true;
 	}
 
-	onBattleEnd() {
+	onBattleEnd(..._args: any[]): any {
 		this._inBattle = false;
-		this.members().forEach(member => {
+		for (const member of this.members()) {
 			member.onBattleEnd();
-		});
+		}
 	}
 
-	makeActions() {
-		this.members().forEach(member => {
+	makeActions(..._args: any[]): any {
+		for (const member of this.members()) {
 			member.makeActions();
-		});
+		}
 	}
 
-	select(activeMember: any) {
-		this.members().forEach(member => {
+	select(activeMember?: any, ..._args: any[]): any {
+		for (const member of this.members()) {
 			if (member === activeMember) {
 				member.select();
 			} else {
 				member.deselect();
 			}
-		});
+		}
 	}
 
-	isAllDead() {
+	isAllDead(..._args: any[]): any {
 		return this.aliveMembers().length === 0;
 	}
 
-	substituteBattler() {
-		const members = this.members();
-		for (let i = 0; i < members.length; i++) {
-			if (members[i].isSubstitute()) {
-				return members[i];
+	substituteBattler(target?: any, ..._args: any[]): any {
+		for (const member of this.members()) {
+			if (member.isSubstitute() && member !== target) {
+				return member;
 			}
+		}
+		return null;
+	}
+
+	tpbBaseSpeed(..._args: any[]): any {
+		const members: any = this.members();
+		return Math.max(...members.map((member: any) => member.tpbBaseSpeed()));
+	}
+
+	tpbReferenceTime(..._args: any[]): any {
+		return BattleManager.isActiveTpb() ? 240 : 60;
+	}
+
+	updateTpb(..._args: any[]): any {
+		for (const member of this.members()) {
+			member.updateTpb();
 		}
 	}
 }

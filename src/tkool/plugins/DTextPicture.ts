@@ -1,3 +1,27 @@
+import type { Sprite } from "../../tkool/index";
+import {
+	Bitmap,
+	Graphics,
+	ImageManager,
+	PluginManager,
+	SceneManager,
+	Game_Interpreter,
+	Game_Picture,
+	Game_Screen,
+	Game_Variables,
+	Sprite_Picture,
+	Window_Base,
+	$dataArmors,
+	$dataItems,
+	$dataSkills,
+	$dataStates,
+	$dataWeapons,
+	$gameScreen,
+	$gameSwitches,
+	$gameVariables
+} from "../../tkool/index";
+import { Rectangle } from "../core/Rectangle";
+
 // DTextPicture.js ニコ生ゲーム化キット向け改変版
 //
 // 本コードは DTextPicture.js の Version1.20.5 をベースに改編しています
@@ -75,34 +99,56 @@
 // [GitHub] : https://github.com/triacontane/
 // =============================================================================
 
-import {
-	Bitmap,
-	Graphics,
-	Sprite,
-	ImageManager,
-	PluginManager,
-	SceneManager,
-	Game_Interpreter,
-	Game_Picture,
-	Game_Screen,
-	Game_Variables,
-	Sprite_Picture,
-	Window_Base,
-	$dataArmors,
-	$dataItems,
-	$dataSkills,
-	$dataStates,
-	$dataWeapons,
-	$gameScreen,
-	$gameSwitches,
-	$gameVariables
-} from "../../tkool/index";
-
 // 自動翻訳プラグイン。 any でアンビエント宣言とする。
 // eslint-disable-next-line @typescript-eslint/naming-convention
 declare const TranslationManager: any;
 
 /* :
+ * @target MZ
+ * @command D_TEXT
+ * @text 文字列の設定
+ * @arg text
+ * @type multiline_string
+ * @default
+ * @arg fontSize
+ * @type number
+ * @default 28
+ * @command D_TEXT_SETTING
+ * @text 表示設定
+ * @arg setting
+ * @type string
+ * @default ALIGN
+ * @arg value
+ * @type string
+ * @default 0
+ * @command D_TEXT_WINDOW_CURSOR
+ * @text カーソル設定
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg enabled
+ * @type boolean
+ * @default true
+ * @arg x
+ * @type number
+ * @default 0
+ * @arg y
+ * @type number
+ * @default 0
+ * @arg width
+ * @type number
+ * @default 0
+ * @arg height
+ * @type number
+ * @default 0
+ * @command D_TEXT_WINDOW_CURSOR_ACTIVE
+ * @text カーソルのアクティブ状態
+ * @arg pictureId
+ * @type number
+ * @default 1
+ * @arg enabled
+ * @type boolean
+ * @default true
  * @plugindesc 動的文字列ピクチャ生成プラグイン
  * @author トリアコンタン
  *
@@ -410,7 +456,7 @@ declare const TranslationManager: any;
 				switch (getCommandName(args[0])) {
 					case "ALIGN":
 						($gameScreen as any).dTextAlign = isNaN(args[1])
-							? (Game_Interpreter.prototype as any).textAlignMapper[getArgString(args[1], true)]
+							? (Game_Interpreter as any).textAlignMapper[getArgString(args[1], true)]
 							: getArgNumber(args[1], 0, 2);
 						break;
 					case "BG_COLOR":
@@ -839,7 +885,7 @@ declare const TranslationManager: any;
 	};
 
 	(Sprite_Picture.prototype as any).makeFrameWindow = function (width: number, height: number) {
-		const padding = this.hiddenWindow.standardPadding();
+		const padding = param.frameWindowPadding || 18;
 		this._frameWindow = new Window_BackFrame(0, 0, width + padding * 2, height + padding * 2);
 		if (param.frameWindowSkin) {
 			this._frameWindow.windowskin = ImageManager.loadSystem(param.frameWindowSkin);
@@ -861,6 +907,7 @@ declare const TranslationManager: any;
 		bitmap: Bitmap
 	) {
 		if (textState.text[textState.index] === "\x1b") {
+			textState.index++;
 			const code = this.hiddenWindow.obtainEscapeCode(textState);
 			switch (code) {
 				case "C":
@@ -915,9 +962,12 @@ declare const TranslationManager: any;
 		}
 	};
 
-	(Sprite_Picture.prototype as any)._processNewLine = function (textState: { line: number; x: number }, bitmap: { width: number }) {
+	(Sprite_Picture.prototype as any)._processNewLine = function (textState: any, bitmap: { width: number }) {
 		if (bitmap instanceof Bitmap_Virtual) this.textWidths[textState.line] = textState.x;
-		this.hiddenWindow.processNewLine(textState);
+		textState.x = textState.left || 0;
+		textState.y = (textState.y || 0) + (textState.height || 0);
+		textState.height = this.hiddenWindow.calcTextHeight(textState, false);
+		textState.index++;
 		textState.line++;
 		if (bitmap instanceof Bitmap) textState.x = ((bitmap.width - this.textWidths[textState.line]) / 2) * this.dTextInfo.align;
 	};
@@ -928,12 +978,12 @@ declare const TranslationManager: any;
 		bitmap: { blt: (arg0: Bitmap, arg1: number, arg2: number, arg3: number, arg4: number, arg5: any, arg6: any) => void }
 	) {
 		const iconBitmap = ImageManager.loadSystem("IconSet");
-		const pw = Window_Base._iconWidth;
-		const ph = Window_Base._iconHeight;
+		const pw = ImageManager.iconWidth;
+		const ph = ImageManager.iconHeight;
 		const sx = (iconIndex % 16) * pw;
 		const sy = Math.floor(iconIndex / 16) * ph;
 		bitmap.blt(iconBitmap, sx, sy, pw, ph, textState.x + 2, textState.y + (textState.height - ph) / 2);
-		textState.x += Window_Base._iconWidth + 4;
+		textState.x += ImageManager.iconWidth + 4;
 	};
 
 	// =============================================================================
@@ -979,13 +1029,15 @@ declare const TranslationManager: any;
 	// =============================================================================
 	class Window_BackFrame extends Window_Base {
 		constructor(x: number, y: number, width: number, height: number) {
-			super(x, y, width, height);
-			this.backOpacity = null!;
-			this.initialize(arguments);
+			super(new Rectangle(x, y, width, height));
+			this.backOpacity = 0;
 		}
 
 		standardPadding(): number {
-			return param.frameWindowPadding;
+			return param.frameWindowPadding || 18;
+		}
+		updatePadding(): void {
+			this.padding = this.standardPadding();
 		}
 	}
 
@@ -1001,14 +1053,11 @@ declare const TranslationManager: any;
 
 		constructor(x: number, y: number, width: number, height: number) {
 			super(x, y, width, height);
-			this.backOpacity = null;
+			this.backOpacity = 0;
 			this._windowHiddenCalcTextHeight = this.calcTextHeight;
 		}
 		_createAllParts() {
-			this._windowBackSprite = {};
-			this._windowSpriteContainer = {};
-			this._windowContentsSprite = new Sprite();
-			this.addChild(this._windowContentsSprite);
+			Window_Base.prototype._createAllParts.call(this);
 		}
 
 		/* eslint-disable @typescript-eslint/no-empty-function */
@@ -1045,7 +1094,7 @@ declare const TranslationManager: any;
 			}
 		}
 
-		calcTextHeight(textState: any, all: boolean) {
+		calcTextHeight(textState: any, all?: boolean) {
 			let result = super.calcTextHeight(textState, all);
 			if (param.lineSpacingVariableId) {
 				result += $gameVariables.value(param.lineSpacingVariableId);
@@ -1064,3 +1113,24 @@ declare const TranslationManager: any;
 		return (this.fontBoldFotDtext ? "bold " : "") + bitmapMakeFontNameText.apply(this, arguments);
 	};
 })();
+
+// MZ structured plugin commands. Legacy commands remain available for migrated events.
+PluginManager.registerCommand("DTextPicture", "D_TEXT", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("D_TEXT", [args.text || "", args.fontSize || "28"]);
+});
+PluginManager.registerCommand("DTextPicture", "D_TEXT_SETTING", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("D_TEXT_SETTING", [args.setting || "ALIGN", args.value || "0"]);
+});
+PluginManager.registerCommand("DTextPicture", "D_TEXT_WINDOW_CURSOR", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("D_TEXT_WINDOW_CURSOR", [
+		args.pictureId,
+		args.enabled === "false" ? "OFF" : "ON",
+		args.x,
+		args.y,
+		args.width,
+		args.height
+	]);
+});
+PluginManager.registerCommand("DTextPicture", "D_TEXT_WINDOW_CURSOR_ACTIVE", function (this: Game_Interpreter, args: any) {
+	this.pluginCommand("D_TEXT_WINDOW_CURSOR_ACTIVE", [args.pictureId, args.enabled === "false" ? "OFF" : "ON"]);
+});

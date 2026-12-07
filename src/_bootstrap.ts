@@ -1,5 +1,6 @@
 // 通常このファイルを編集する必要はありません。ゲームの処理は main.js に記述してください
 import { main } from "./main";
+import { StartupScreen } from "./tkool";
 import type { GameMainParameterObject } from "./parameterObject";
 
 export = (originalParam: g.GameMainParameterObject): void => {
@@ -12,20 +13,26 @@ export = (originalParam: g.GameMainParameterObject): void => {
 	// 乱数生成器
 	param.random = g.game.random;
 	const limitTickToWait = 3; // セッションパラメーターが来るまでに待つtick数
+	let started = false;
 
 	const scene = new g.Scene({
 		game: g.game,
 		name: "_bootstrap"
 	});
+	StartupScreen.begin(scene);
+	const start = (): void => {
+		if (started) return;
+		started = true;
+		main(param);
+	};
 	// セッションパラメーターを受け取ってゲームを開始します
 	scene.onMessage.add(msg => {
-		if (msg.data && msg.data.type === "start" && msg.data.parameters) {
+		if (!started && msg.data && msg.data.type === "start" && msg.data.parameters) {
 			param.sessionParameter = msg.data.parameters; // sessionParameterフィールドを追加
 			if (msg.data.parameters.randomSeed != null) {
 				param.random = new g.XorshiftRandomGenerator(msg.data.parameters.randomSeed);
 			}
-			g.game.popScene();
-			main(param);
+			start();
 		}
 	});
 	scene.onLoad.add(() => {
@@ -34,8 +41,7 @@ export = (originalParam: g.GameMainParameterObject): void => {
 			currentTickCount++;
 			// 待ち時間を超えた場合はゲームを開始します
 			if (currentTickCount > limitTickToWait) {
-				g.game.popScene();
-				main(param);
+				start();
 			}
 		});
 	});

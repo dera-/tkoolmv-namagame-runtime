@@ -115,88 +115,36 @@ export class WindowLayer extends Container {
 	 * @private
 	 */
 	renderCanvas(renderer: g.Renderer) {
-		// if (!this.visible || !this.renderable) {
-		// 	return;
-		// }
-		// TODO: renderable の対応が必要かどうか調査する。
-		if (!this.visible) {
-			return;
-		}
-
-		// if (!this._tempCanvas) {
-		// 	this._tempCanvas = document.createElement('canvas');
-		// }
-		// this._tempCanvas.width = Graphics.width;
-		// this._tempCanvas.height = Graphics.height;
-
-		// var realCanvasContext = renderer.context;
-		// var context = this._tempCanvas.getContext('2d');
-
-		// context.save();
-		// context.clearRect(0, 0, Graphics.width, Graphics.height);
-		// context.beginPath();
-		// context.rect(this.x, this.y, this.width, this.height);
-		// context.closePath();
-		// context.clip();
-
+		if (!this.visible || this.width <= 0 || this.height <= 0) return;
 		if (this._tempCanvas && (this._tempCanvas.width !== this.width || this._tempCanvas.height !== this.height)) {
-			// canvas と違い g.Surface はリサイズできないのでサイズが違う場合は先に破棄して作り直す。
 			this._tempCanvas.destroy();
 			this._tempCanvas = null;
 		}
-		if (!this._tempCanvas) {
-			// clip がないので clip 後のサイズで確保してそこに描く。
-			// TODO 解放処理。this.on("removed") に対応する必要がある？
-			this._tempCanvas = g.game.resourceFactory.createSurface(this.width, this.height);
-		}
-
-		// for (var i = 0; i < this.children.length; i++) {
-		// 	var child = this.children[i];
-		// 	if (child._isWindow && child.visible && child.openness > 0) {
-		// 		this._canvasClearWindowRect(renderer, child);
-		// 		context.save();
-		// 		child.renderCanvas(renderer);
-		// 		context.restore();
-		// 	}
-		// }
-		// context.restore();
-		const tmpRenderer = this._tempCanvas.renderer();
-		tmpRenderer.begin();
-		tmpRenderer.clear();
-		tmpRenderer.translate(-this.x, -this.y); // clip の代わりに clip 後の領域だけ確保しているので、描画先をずらす
-		for (let i = 0; i < this.children.length; i++) {
-			if (!("_isWindow" in this.children[i])) continue; // _isWindow は Window にしかないので in で確認してからキャスト
-			const child = this.children[i] as Window;
-			if (child._isWindow && child.visible && child.openness > 0) {
-				this._canvasClearWindowRect(tmpRenderer, child);
-				child.pixiEntity.render(tmpRenderer);
+		if (!this._tempCanvas) this._tempCanvas = g.game.resourceFactory.createSurface(this.width, this.height);
+		const temporary = this._tempCanvas.renderer();
+		temporary.begin();
+		try {
+			temporary.clear();
+			for (const child of this.children) {
+				const window = child as Window;
+				if (window._isWindow && window.visible && window.openness > 0) {
+					this._canvasClearWindowRect(temporary, window);
+					window.pixiEntity.render(temporary);
+				}
 			}
+		} finally {
+			temporary.end();
 		}
-		tmpRenderer.end();
-
-		// renderer.context = realCanvasContext;
-		// renderer.context.setTransform(1, 0, 0, 1, 0, 0);
-		// renderer.context.globalCompositeOperation = 'source-over';
-		// renderer.context.globalAlpha = 1;
-		// renderer.context.drawImage(this._tempCanvas, 0, 0);
-		renderer.begin();
-		renderer.setTransform([1, 0, 0, 1, 0, 0]);
-		renderer.setCompositeOperation("source-over");
-		renderer.setOpacity(1);
-		renderer.drawImage(this._tempCanvas, this.x, this.y, this.width, this.height, 0, 0);
-
-		// for (var j = 0; j < this.children.length; j++) {
-		// 	if (!this.children[j]._isWindow) {
-		// 		this.children[j].renderCanvas(renderer);
-		// 	}
-		// }
-		for (let i = 0; i < this.children.length; i++) {
-			const child = this.children[i];
-			if (!("_isWindow" in child && child._isWindow)) {
-				child.pixiEntity.render(renderer);
-			}
+		// The caller already began the primary renderer. Beginning it here clears
+		// the map that was just drawn. Its transform already contains the layer offset.
+		renderer.save();
+		try {
+			renderer.setCompositeOperation("source-over");
+			renderer.drawImage(this._tempCanvas, 0, 0, this.width, this.height, 0, 0);
+		} finally {
+			renderer.restore();
 		}
-		renderer.end();
+		for (const child of this.children) if (!(child as Window)._isWindow) child.pixiEntity.render(renderer);
 	}
 
 	/**
@@ -205,16 +153,20 @@ export class WindowLayer extends Container {
 	 * @param {Window} window
 	 * @private
 	 */
-	_canvasClearWindowRect(renderSession: g.Renderer, window: Window) {
-		const rx = this.x + window.x;
-		const ry = this.y + window.y + (window.height / 2) * (1 - window._openness / 255);
-		const rw = window.width;
-		const rh = (window.height * window._openness) / 255;
-
-		// renderSession.context.clearRect(rx, ry, rw, rh);
-		const context = (renderSession as any).context;
-		if (context) {
-			context.clearRect(rx, ry, rw, rh); // TODO Akashic に clearRect をつける (cf. Bitmap#clearRect())
+	_canvasClearWindowRect(renderer: g.Renderer, window: Window) {
+		renderer.save();
+		try {
+			renderer.setCompositeOperation("destination-out");
+			renderer.setOpacity(1);
+			renderer.fillRect(
+				window.x,
+				window.y + (window.height / 2) * (1 - window.openness / 255),
+				window.width,
+				(window.height * window.openness) / 255,
+				"black",
+			);
+		} finally {
+			renderer.restore();
 		}
 	}
 

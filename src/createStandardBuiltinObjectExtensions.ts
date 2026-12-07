@@ -59,6 +59,17 @@ export function createStandardBuiltinObjectExtensions(): StandardBuiltinObjectEx
 			}
 		},
 		arrayExtensions: {
+			remove: {
+				value: function (element: any) {
+					let index = this.indexOf(element);
+					while (index >= 0) {
+						this.splice(index, 1);
+						index = this.indexOf(element);
+					}
+					return this;
+				},
+				writable: true
+			},
 			equals: {
 				value: function (array: any[]) {
 					if (!array || this.length !== array.length) {
@@ -93,7 +104,7 @@ export function createStandardBuiltinObjectExtensions(): StandardBuiltinObjectEx
 		mathExtensions: {
 			randomInt: {
 				value: function (max: number) {
-					return Math.floor(max * g.game.random.generate());
+					return Math.floor(max * (g.game.vars.random || g.game.random).generate());
 				},
 				writable: true
 			}

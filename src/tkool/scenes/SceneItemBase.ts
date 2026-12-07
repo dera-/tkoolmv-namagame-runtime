@@ -1,68 +1,86 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Graphics } from "../core/Graphics";
+import { Rectangle } from "../core/Rectangle";
 import { $gameParty, $gameTemp } from "../managers/globals";
 import { SceneManager } from "../managers/SceneManager";
 import { SoundManager } from "../managers/SoundManager";
 import { Game_Action } from "../objects/GameAction";
-import type { Game_Actor } from "../objects/GameActor";
-import type { Game_Battler } from "../objects/GameBattler";
-import type { Window_Base } from "../windows/WindowBase";
-import type { Window_ItemList } from "../windows/WindowItemList";
 import { Window_MenuActor } from "../windows/WindowMenuActor";
 import type { Window_Selectable } from "../windows/WindowSelectable";
 import { Scene_Map } from "./SceneMap";
 import { Scene_MenuBase } from "./SceneMenuBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Scene_ItemBase extends Scene_MenuBase {
+	[key: string]: any;
+
 	_itemWindow: Window_Selectable;
+
 	_actorWindow: Window_MenuActor;
 
-	constructor() {
+	constructor(..._args: any[]) {
 		super();
 		if (Object.getPrototypeOf(this) === Scene_ItemBase.prototype) {
 			this.initialize();
 		}
 	}
 
-	initialize(): void {
-		super.initialize();
+	initialize(..._args: any[]): any {
+		Scene_MenuBase.prototype.initialize.call(this);
 	}
 
-	create(): void {
-		super.create();
+	create(..._args: any[]): any {
+		Scene_MenuBase.prototype.create.call(this);
 	}
 
-	createActorWindow(): void {
-		this._actorWindow = new Window_MenuActor();
+	createActorWindow(..._args: any[]): any {
+		const rect: any = this.actorWindowRect();
+		this._actorWindow = new Window_MenuActor(rect);
 		this._actorWindow.setHandler("ok", this.onActorOk.bind(this));
 		this._actorWindow.setHandler("cancel", this.onActorCancel.bind(this));
 		this.addWindow(this._actorWindow);
 	}
 
-	item(): any {
-		return (this._itemWindow as Window_ItemList).item();
+	actorWindowRect(..._args: any[]): any {
+		const wx: any = 0;
+		const wy: any = Math.min(this.mainAreaTop(), this.helpAreaTop());
+		const ww: any = Graphics.boxWidth - this.mainCommandWidth();
+		const wh: any = this.mainAreaHeight() + this.helpAreaHeight();
+		return new Rectangle(wx, wy, ww, wh);
 	}
 
-	user(): Game_Battler | null {
+	item(..._args: any[]): any {
+		return this._itemWindow.item();
+	}
+
+	user(..._args: any[]): any {
 		return null;
 	}
 
-	isCursorLeft(): boolean {
+	isCursorLeft(..._args: any[]): any {
 		return this._itemWindow.index() % 2 === 0;
 	}
 
-	showSubWindow(window: Window_Base): void {
-		window.x = this.isCursorLeft() ? Graphics.boxWidth - window.width : 0;
-		window.show();
-		window.activate();
+	showActorWindow(..._args: any[]): any {
+		if (this.isCursorLeft()) {
+			this._actorWindow.x = Graphics.boxWidth - this._actorWindow.width;
+		} else {
+			this._actorWindow.x = 0;
+		}
+		this._actorWindow.show();
+		this._actorWindow.activate();
 	}
 
-	hideSubWindow(window: Window_Base): void {
-		window.hide();
-		window.deactivate();
-		this.activateItemWindow();
+	hideActorWindow(..._args: any[]): any {
+		this._actorWindow.hide();
+		this._actorWindow.deactivate();
 	}
 
-	onActorOk(): void {
+	isActorWindowActive(..._args: any[]): any {
+		return this._actorWindow && this._actorWindow.active;
+	}
+
+	onActorOk(..._args: any[]): any {
 		if (this.canUse()) {
 			this.useItem();
 		} else {
@@ -70,16 +88,17 @@ export class Scene_ItemBase extends Scene_MenuBase {
 		}
 	}
 
-	onActorCancel(): void {
-		this.hideSubWindow(this._actorWindow);
+	onActorCancel(..._args: any[]): any {
+		this.hideActorWindow();
+		this.activateItemWindow();
 	}
 
-	determineItem(): void {
-		const action = new Game_Action(this.user());
-		const item = this.item();
+	determineItem(..._args: any[]): any {
+		const action: any = new Game_Action(this.user());
+		const item: any = this.item();
 		action.setItemObject(item);
 		if (action.isForFriend()) {
-			this.showSubWindow(this._actorWindow);
+			this.showActorWindow();
 			this._actorWindow.selectForItem(this.item());
 		} else {
 			this.useItem();
@@ -87,7 +106,7 @@ export class Scene_ItemBase extends Scene_MenuBase {
 		}
 	}
 
-	useItem(): void {
+	useItem(..._args: any[]): any {
 		this.playSeForItem();
 		this.user().useItem(this.item());
 		this.applyItem();
@@ -96,13 +115,13 @@ export class Scene_ItemBase extends Scene_MenuBase {
 		this._actorWindow.refresh();
 	}
 
-	activateItemWindow(): void {
+	activateItemWindow(..._args: any[]): any {
 		this._itemWindow.refresh();
 		this._itemWindow.activate();
 	}
 
-	itemTargetActors(): Game_Actor[] {
-		const action = new Game_Action(this.user());
+	itemTargetActors(..._args: any[]): any {
+		const action: any = new Game_Action(this.user());
 		action.setItemObject(this.item());
 		if (!action.isForFriend()) {
 			return [];
@@ -113,36 +132,31 @@ export class Scene_ItemBase extends Scene_MenuBase {
 		}
 	}
 
-	canUse(): boolean {
-		return this.user()?.canUse(this.item()) && this.isItemEffectsValid();
+	canUse(..._args: any[]): any {
+		const user: any = this.user();
+		return user && user.canUse(this.item()) && this.isItemEffectsValid();
 	}
 
-	isItemEffectsValid(): boolean {
-		const action = new Game_Action(this.user());
+	isItemEffectsValid(..._args: any[]): any {
+		const action: any = new Game_Action(this.user());
 		action.setItemObject(this.item());
-		return this.itemTargetActors().some(target => {
-			return action.testApply(target);
-		});
+		return this.itemTargetActors().some((target: any) => action.testApply(target));
 	}
 
-	applyItem(): void {
-		const action = new Game_Action(this.user());
+	applyItem(..._args: any[]): any {
+		const action: any = new Game_Action(this.user());
 		action.setItemObject(this.item());
-		this.itemTargetActors().forEach(target => {
-			for (let i = 0; i < action.numRepeats(); i++) {
+		for (const target of this.itemTargetActors()) {
+			for (let i: any = 0; i < action.numRepeats(); i++) {
 				action.apply(target);
 			}
-		});
+		}
 		action.applyGlobal();
 	}
 
-	checkCommonEvent(): void {
+	checkCommonEvent(..._args: any[]): any {
 		if ($gameTemp.isCommonEventReserved()) {
 			SceneManager.goto(Scene_Map);
 		}
-	}
-
-	playSeForItem(): void {
-		//
 	}
 }

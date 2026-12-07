@@ -1,3 +1,5 @@
+import { BattleManager as RuntimeBattleManager } from "./managers/BattleManager";
+import { DataManager as RuntimeDataManager } from "./managers/DataManager";
 export { DataManager } from "./managers/DataManager";
 export * from "./managers/globals";
 
@@ -8,6 +10,7 @@ export { ImageCache } from "./core/ImageCache";
 export { Input } from "./core/Input";
 export { JsonEx } from "./core/JsonEx";
 export { Rectangle } from "./core/Rectangle";
+export { Point } from "./PIXI/Point";
 export { RequestQueue } from "./core/RequestQueue";
 export { ScreenSprite } from "./core/ScreenSprite";
 export { Sprite } from "./core/Sprite";
@@ -143,3 +146,48 @@ export { Window_SkillType } from "./windows/WindowSkillType";
 export { Window_Status } from "./windows/WindowStatus";
 export { Window_TitleCommand } from "./windows/WindowTitleCommand";
 export { Window_SavefileList } from "./windows/WindowSavefileList";
+
+export { Scene_Splash } from "./scenes/SceneSplash";
+
+export { Scene_Message } from "./scenes/SceneMessage";
+
+export { Scene_Name } from "./scenes/SceneName";
+
+export { Scene_Debug } from "./scenes/SceneDebug";
+
+export { Sprite_Clickable } from "./sprites/SpriteClickable";
+
+export { Sprite_AnimationMV } from "./sprites/SpriteAnimationMV";
+
+export { Sprite_Battleback } from "./sprites/SpriteBattleback";
+
+export { Sprite_Gauge } from "./sprites/SpriteGauge";
+
+export { Sprite_Name } from "./sprites/SpriteName";
+
+export { Window_Scrollable } from "./windows/WindowScrollable";
+
+export { Window_StatusBase } from "./windows/WindowStatusBase";
+
+export { Window_StatusParams } from "./windows/WindowStatusParams";
+
+export { Window_StatusEquip } from "./windows/WindowStatusEquip";
+
+export { Window_NameEdit } from "./windows/WindowNameEdit";
+
+export { Window_NameInput } from "./windows/WindowNameInput";
+
+export { Window_NameBox } from "./windows/WindowNameBox";
+
+export { Window_DebugRange } from "./windows/WindowDebugRange";
+
+export { Window_DebugEdit } from "./windows/WindowDebugEdit";
+
+export { ColorManager } from "./managers/ColorManager";
+export { FontManager } from "./managers/FontManager";
+export { EffectManager } from "./managers/EffectManager";
+export { Video } from "./core/Video";
+
+// Bind after module initialization to avoid DataManager / battle-object import cycles.
+RuntimeDataManager._battleManager = RuntimeBattleManager;
+export { StartupScreen } from "./StartupScreen";

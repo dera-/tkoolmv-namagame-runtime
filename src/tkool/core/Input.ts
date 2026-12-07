@@ -1,3 +1,4 @@
+import { KeyboardPlugin } from "./KeyboardPlugin";
 export class Input {
 	/**
 	 * The wait time of the key repeat in frames.
@@ -7,6 +8,7 @@ export class Input {
 	 * @type Number
 	 */
 	static keyRepeatWait: number = 24;
+
 	/**
 	 * The interval of the key repeat in frames.
 	 *
@@ -15,6 +17,7 @@ export class Input {
 	 * @type Number
 	 */
 	static keyRepeatInterval: number = 6;
+
 	/**
 	 * A hash table to convert from a virtual key code to a mapped key name.
 	 *
@@ -46,8 +49,9 @@ export class Input {
 		100: "left", // numpad 4
 		102: "right", // numpad 6
 		104: "up", // numpad 8
-		120: "debug" // F9
+		120: "debug", // F9
 	};
+
 	/**
 	 * A hash table to convert from a gamepad button to a mapped key name.
 	 *
@@ -65,17 +69,31 @@ export class Input {
 		12: "up", // D-pad up
 		13: "down", // D-pad down
 		14: "left", // D-pad left
-		15: "right" // D-pad right
+		15: "right", // D-pad right
 	};
+
 	static _currentState: any = {};
+
 	static _previousState: any = {};
+
 	static _gamepadStates: any[] = [];
+
 	static _latestButton: string | null = null;
+
 	static _pressedTime: number = 0;
+
 	static _dir4: number = 0;
+
 	static _dir8: number = 0;
+
 	static _preferredAxis: string = "";
+
 	static _date: number = 0;
+
+	static _virtualButton: string = null;
+	static _keyboardCodes = new Set<number>();
+	static _keyboardPulses: string[] = [];
+	static _tapButton: string = null;
 
 	static get dir4(): number {
 		return Input._dir4;
@@ -88,6 +106,7 @@ export class Input {
 	static get date(): number {
 		return Input._date;
 	}
+
 	/**
 	 * Initializes the input system.
 	 *
@@ -108,6 +127,10 @@ export class Input {
 	 */
 	static clear() {
 		Input._currentState = {};
+		Input._keyboardCodes.clear();
+		Input._keyboardPulses = [];
+		Input._tapButton = null;
+		Input._virtualButton = null;
 		Input._previousState = {};
 		Input._gamepadStates = [];
 		Input._latestButton = null;
@@ -125,13 +148,14 @@ export class Input {
 	 * @method update
 	 */
 	static update() {
+		Input._tapButton = null;
 		Input._pollGamepads();
 		if (Input._currentState[Input._latestButton]) {
 			Input._pressedTime++;
 		} else {
 			Input._latestButton = null;
 		}
-		for (const name of Input._currentState) {
+		for (const name of Object.keys(Input._currentState)) {
 			if (Input._currentState[name] && !Input._previousState[name]) {
 				Input._latestButton = name;
 				Input._pressedTime = 0;
@@ -139,8 +163,21 @@ export class Input {
 			}
 			Input._previousState[name] = Input._currentState[name];
 		}
+		const pulse = Input._keyboardPulses.shift();
+		if (pulse) {
+			Input._latestButton = pulse;
+			Input._pressedTime = 0;
+			Input._date = Date.now();
+			if (!Input._currentState[pulse]) Input._tapButton = pulse;
+		}
 		Input._updateDirection();
+		if (Input._virtualButton) {
+			Input._latestButton = Input._virtualButton;
+			Input._pressedTime = 0;
+			Input._virtualButton = null;
+		}
 	}
+
 	/**
 	 * Checks whether a key is currently pressed down.
 	 *
@@ -153,9 +190,10 @@ export class Input {
 		if (Input._isEscapeCompatible(keyName) && Input.isPressed("escape")) {
 			return true;
 		} else {
-			return !!Input._currentState[keyName];
+			return !!Input._currentState[keyName] || Input._tapButton === keyName;
 		}
 	}
+
 	/**
 	 * Checks whether a key is just pressed.
 	 *
@@ -171,6 +209,7 @@ export class Input {
 			return Input._latestButton === keyName && Input._pressedTime === 0;
 		}
 	}
+
 	/**
 	 * Checks whether a key is just pressed or a key repeat occurred.
 	 *
@@ -231,9 +270,26 @@ export class Input {
 	 * @private
 	 */
 	static _setupEventHandlers() {
-		// document.addEventListener("keydown", Input._onKeyDown.bind(this));
-		// document.addEventListener("keyup", Input._onKeyUp.bind(this));
-		// window.addEventListener("blur", Input._onLostFocus.bind(this));
+		const manager = g.game.operationPluginManager;
+		if (KeyboardPlugin.isSupported() && !manager.plugins[KeyboardPlugin.code]) {
+			manager.register(KeyboardPlugin, KeyboardPlugin.code);
+			manager.start(KeyboardPlugin.code);
+		}
+	}
+
+	static handleKeyboardOperation(data: (number | string)[]): void {
+		const code = Number(data[0]);
+		if (!code) {
+			this.clear();
+			return;
+		}
+		const button = this.keyMapper[code];
+		if (!button) return;
+		if (Number(data[1]) === 1) this._keyboardCodes.add(code);
+		else this._keyboardCodes.delete(code);
+		const pressed = Array.from(this._keyboardCodes).some((key) => this.keyMapper[key] === button);
+		if (pressed && !this._currentState[button]) this._keyboardPulses.push(button);
+		this._currentState[button] = pressed;
 	}
 
 	/**
@@ -447,5 +503,9 @@ export class Input {
 	 */
 	static _isEscapeCompatible(keyName: string) {
 		return keyName === "cancel" || keyName === "menu";
+	}
+
+	static virtualClick(buttonName: string): void {
+		this._virtualButton = buttonName;
 	}
 }

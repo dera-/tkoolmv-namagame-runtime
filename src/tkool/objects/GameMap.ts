@@ -1,6 +1,8 @@
 import { Graphics } from "../core/Graphics";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Utils } from "../core/Utils";
 import { AudioManager } from "../managers/AudioManager";
+import { set$testEvent } from "../managers/globals";
 import {
 	$gameSystem,
 	$gameSwitches,
@@ -11,44 +13,71 @@ import {
 	$dataTilesets,
 	set$gameMapFactory
 } from "../managers/globals";
+import { $dataSystem } from "../managers/globals";
 import { ImageManager } from "../managers/ImageManager";
 import { Game_CommonEvent } from "./GameCommonEvent";
 import { Game_Event } from "./GameEvent";
 import { Game_Interpreter } from "./GameInterpreter";
 import { Game_Vehicle } from "./GameVehicle";
 
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+
 export class Game_Map {
+	[key: string]: any;
+
 	tileEvents: any[];
 
-	private _interpreter: Game_Interpreter;
-	private _mapId: number;
-	private _tilesetId: number;
-	private _events: Game_Event[];
-	private _commonEvents: Game_CommonEvent[];
-	private _vehicles: Game_Vehicle[];
-	private _displayX: number;
-	private _displayY: number;
-	private _nameDisplay: boolean;
-	private _scrollDirection: number;
-	private _scrollRest: number;
-	private _scrollSpeed: number;
-	private _parallaxName: string;
-	private _parallaxZero: boolean;
-	private _parallaxLoopX: boolean;
-	private _parallaxLoopY: boolean;
-	private _parallaxSx: number;
-	private _parallaxSy: number;
-	private _parallaxX: number;
-	private _parallaxY: number;
-	private _battleback1Name: string;
-	private _battleback2Name: string;
-	private _needsRefresh: boolean;
+	_interpreter: Game_Interpreter;
 
-	constructor() {
+	_mapId: number;
+
+	_tilesetId: number;
+
+	_events: Game_Event[];
+
+	_commonEvents: Game_CommonEvent[];
+
+	_vehicles: Game_Vehicle[];
+
+	_displayX: number;
+
+	_displayY: number;
+
+	_nameDisplay: boolean;
+
+	_scrollDirection: number;
+
+	_scrollRest: number;
+
+	_scrollSpeed: number;
+
+	_parallaxName: string;
+
+	_parallaxZero: boolean;
+
+	_parallaxLoopX: boolean;
+
+	_parallaxLoopY: boolean;
+
+	_parallaxSx: number;
+
+	_parallaxSy: number;
+
+	_parallaxX: number;
+
+	_parallaxY: number;
+
+	_battleback1Name: string;
+
+	_battleback2Name: string;
+
+	_needsRefresh: boolean;
+
+	constructor(..._args: any[]) {
 		this.initialize();
 	}
 
-	initialize() {
+	initialize(..._args: any[]): any {
 		this._interpreter = new Game_Interpreter();
 		this._mapId = 0;
 		this._tilesetId = 0;
@@ -74,7 +103,7 @@ export class Game_Map {
 		this.createVehicles();
 	}
 
-	setup(mapId: number) {
+	setup(mapId?: any, ..._args: any[]): any {
 		if (!$dataMap) {
 			throw new Error("The map data is not available");
 		}
@@ -90,80 +119,88 @@ export class Game_Map {
 		this._needsRefresh = false;
 	}
 
-	isEventRunning() {
+	isEventRunning(..._args: any[]): any {
 		return this._interpreter.isRunning() || this.isAnyEventStarting();
 	}
 
-	tileWidth() {
-		return 48;
+	tileWidth(..._args: any[]): any {
+		if ("tileSize" in $dataSystem) {
+			return $dataSystem.tileSize;
+		} else {
+			return 48;
+		}
 	}
 
-	tileHeight() {
-		return 48;
+	tileHeight(..._args: any[]): any {
+		return this.tileWidth();
 	}
 
-	mapId() {
+	bushDepth(..._args: any[]): any {
+		return this.tileHeight() / 4;
+	}
+
+	mapId(..._args: any[]): any {
 		return this._mapId;
 	}
 
-	tilesetId() {
+	tilesetId(..._args: any[]): any {
 		return this._tilesetId;
 	}
 
-	displayX() {
+	displayX(..._args: any[]): any {
 		return this._displayX;
 	}
 
-	displayY() {
+	displayY(..._args: any[]): any {
 		return this._displayY;
 	}
 
-	parallaxName() {
+	parallaxName(..._args: any[]): any {
 		return this._parallaxName;
 	}
 
-	battleback1Name() {
+	battleback1Name(..._args: any[]): any {
 		return this._battleback1Name;
 	}
 
-	battleback2Name() {
+	battleback2Name(..._args: any[]): any {
 		return this._battleback2Name;
 	}
 
-	requestRefresh(_mapId?: number) {
+	requestRefresh(..._args: any[]): any {
 		this._needsRefresh = true;
 	}
 
-	isNameDisplayEnabled() {
+	isNameDisplayEnabled(..._args: any[]): any {
 		return this._nameDisplay;
 	}
 
-	disableNameDisplay() {
+	disableNameDisplay(..._args: any[]): any {
 		this._nameDisplay = false;
 	}
 
-	enableNameDisplay() {
+	enableNameDisplay(..._args: any[]): any {
 		this._nameDisplay = true;
 	}
 
-	createVehicles() {
+	createVehicles(..._args: any[]): any {
 		this._vehicles = [];
 		this._vehicles[0] = new Game_Vehicle("boat");
 		this._vehicles[1] = new Game_Vehicle("ship");
 		this._vehicles[2] = new Game_Vehicle("airship");
 	}
 
-	refereshVehicles() {
-		this._vehicles.forEach(vehicle => {
+	refereshVehicles(..._args: any[]): any {
+		for (const vehicle of this._vehicles) {
 			vehicle.refresh();
-		});
+		}
 	}
 
-	vehicles() {
+	vehicles(..._args: any[]): any {
 		return this._vehicles;
 	}
 
-	vehicle(type: number | string) {
+	vehicle(type?: any, ..._args: any[]): any {
 		if (type === 0 || type === "boat") {
 			return this.boat();
 		} else if (type === 1 || type === "ship") {
@@ -175,58 +212,57 @@ export class Game_Map {
 		}
 	}
 
-	boat() {
+	boat(..._args: any[]): any {
 		return this._vehicles[0];
 	}
 
-	ship() {
+	ship(..._args: any[]): any {
 		return this._vehicles[1];
 	}
 
-	airship() {
+	airship(..._args: any[]): any {
 		return this._vehicles[2];
 	}
 
-	setupEvents() {
+	setupEvents(..._args: any[]): any {
 		this._events = [];
-		for (let i = 0; i < $dataMap.events.length; i++) {
-			if ($dataMap.events[i]) {
-				this._events[i] = new Game_Event(this._mapId, i);
-			}
+		this._commonEvents = [];
+		for (const event of $dataMap.events.filter((event: any) => !!event)) {
+			this._events[event.id] = new Game_Event(this._mapId, event.id);
 		}
-		this._commonEvents = this.parallelCommonEvents().map((commonEvent: any) => {
-			return new Game_CommonEvent(commonEvent.id);
-		});
+		for (const commonEvent of this.parallelCommonEvents()) {
+			this._commonEvents.push(new Game_CommonEvent(commonEvent.id));
+		}
 		this.refreshTileEvents();
 	}
 
-	events() {
-		return this._events.filter(event => {
-			return !!event;
-		});
+	events(..._args: any[]): any {
+		return this._events.filter((event: any) => !!event);
 	}
 
-	event(eventId: number) {
+	event(eventId?: any, ..._args: any[]): any {
 		return this._events[eventId];
 	}
 
-	eraseEvent(eventId: number) {
+	eraseEvent(eventId?: any, ..._args: any[]): any {
 		this._events[eventId].erase();
 	}
 
-	parallelCommonEvents() {
-		return $dataCommonEvents.filter((commonEvent: any) => {
-			return commonEvent && commonEvent.trigger === 2;
-		});
+	autorunCommonEvents(..._args: any[]): any {
+		return $dataCommonEvents.filter((commonEvent: any) => commonEvent && commonEvent.trigger === 1);
 	}
 
-	setupScroll() {
+	parallelCommonEvents(..._args: any[]): any {
+		return $dataCommonEvents.filter((commonEvent: any) => commonEvent && commonEvent.trigger === 2);
+	}
+
+	setupScroll(..._args: any[]): any {
 		this._scrollDirection = 2;
 		this._scrollRest = 0;
 		this._scrollSpeed = 4;
 	}
 
-	setupParallax() {
+	setupParallax(..._args: any[]): any {
 		this._parallaxName = $dataMap.parallaxName || "";
 		this._parallaxZero = ImageManager.isZeroParallax(this._parallaxName);
 		this._parallaxLoopX = $dataMap.parallaxLoopX;
@@ -237,7 +273,7 @@ export class Game_Map {
 		this._parallaxY = 0;
 	}
 
-	setupBattleback() {
+	setupBattleback(..._args: any[]): any {
 		if ($dataMap.specifyBattleback) {
 			this._battleback1Name = $dataMap.battleback1Name;
 			this._battleback2Name = $dataMap.battleback2Name;
@@ -247,12 +283,12 @@ export class Game_Map {
 		}
 	}
 
-	setDisplayPos(x: number, y: number) {
+	setDisplayPos(x?: any, y?: any, ..._args: any[]): any {
 		if (this.isLoopHorizontal()) {
 			this._displayX = Utils.mod(x, this.width());
 			this._parallaxX = x;
 		} else {
-			const endX = this.width() - this.screenTileX();
+			const endX: any = this.width() - this.screenTileX();
 			this._displayX = endX < 0 ? endX / 2 : Utils.clamp(x, 0, endX);
 			this._parallaxX = this._displayX;
 		}
@@ -260,13 +296,13 @@ export class Game_Map {
 			this._displayY = Utils.mod(y, this.height());
 			this._parallaxY = y;
 		} else {
-			const endY = this.height() - this.screenTileY();
+			const endY: any = this.height() - this.screenTileY();
 			this._displayY = endY < 0 ? endY / 2 : Utils.clamp(y, 0, endY);
 			this._parallaxY = this._displayY;
 		}
 	}
 
-	parallaxOx() {
+	parallaxOx(..._args: any[]): any {
 		if (this._parallaxZero) {
 			return this._parallaxX * this.tileWidth();
 		} else if (this._parallaxLoopX) {
@@ -276,7 +312,7 @@ export class Game_Map {
 		}
 	}
 
-	parallaxOy() {
+	parallaxOy(..._args: any[]): any {
 		if (this._parallaxZero) {
 			return this._parallaxY * this.tileHeight();
 		} else if (this._parallaxLoopY) {
@@ -286,12 +322,12 @@ export class Game_Map {
 		}
 	}
 
-	tileset() {
+	tileset(..._args: any[]): any {
 		return $dataTilesets[this._tilesetId];
 	}
 
-	tilesetFlags() {
-		const tileset = this.tileset();
+	tilesetFlags(..._args: any[]): any {
+		const tileset: any = this.tileset();
 		if (tileset) {
 			return tileset.flags;
 		} else {
@@ -299,55 +335,55 @@ export class Game_Map {
 		}
 	}
 
-	displayName() {
+	displayName(..._args: any[]): any {
 		return $dataMap.displayName;
 	}
 
-	width() {
+	width(..._args: any[]): any {
 		return $dataMap.width;
 	}
 
-	height() {
+	height(..._args: any[]): any {
 		return $dataMap.height;
 	}
 
-	data() {
+	data(..._args: any[]): any {
 		return $dataMap.data;
 	}
 
-	isLoopHorizontal() {
+	isLoopHorizontal(..._args: any[]): any {
 		return $dataMap.scrollType === 2 || $dataMap.scrollType === 3;
 	}
 
-	isLoopVertical() {
+	isLoopVertical(..._args: any[]): any {
 		return $dataMap.scrollType === 1 || $dataMap.scrollType === 3;
 	}
 
-	isDashDisabled() {
+	isDashDisabled(..._args: any[]): any {
 		return $dataMap.disableDashing;
 	}
 
-	encounterList() {
+	encounterList(..._args: any[]): any {
 		return $dataMap.encounterList;
 	}
 
-	encounterStep() {
+	encounterStep(..._args: any[]): any {
 		return $dataMap.encounterStep;
 	}
 
-	isOverworld() {
+	isOverworld(..._args: any[]): any {
 		return this.tileset() && this.tileset().mode === 0;
 	}
 
-	screenTileX() {
-		return Graphics.width / this.tileWidth();
+	screenTileX(..._args: any[]): any {
+		return Math.round((Graphics.width / this.tileWidth()) * 16) / 16;
 	}
 
-	screenTileY() {
-		return Graphics.height / this.tileHeight();
+	screenTileY(..._args: any[]): any {
+		return Math.round((Graphics.height / this.tileHeight()) * 16) / 16;
 	}
 
-	adjustX(x: number) {
+	adjustX(x?: any, ..._args: any[]): any {
 		if (this.isLoopHorizontal() && x < this._displayX - (this.width() - this.screenTileX()) / 2) {
 			return x - this._displayX + $dataMap.width;
 		} else {
@@ -355,7 +391,7 @@ export class Game_Map {
 		}
 	}
 
-	adjustY(y: number) {
+	adjustY(y?: any, ..._args: any[]): any {
 		if (this.isLoopVertical() && y < this._displayY - (this.height() - this.screenTileY()) / 2) {
 			return y - this._displayY + $dataMap.height;
 		} else {
@@ -363,32 +399,32 @@ export class Game_Map {
 		}
 	}
 
-	roundX(x: number) {
+	roundX(x?: any, ..._args: any[]): any {
 		return this.isLoopHorizontal() ? Utils.mod(x, this.width()) : x;
 	}
 
-	roundY(y: number) {
+	roundY(y?: any, ..._args: any[]): any {
 		return this.isLoopVertical() ? Utils.mod(y, this.height()) : y;
 	}
 
-	xWithDirection(x: number, d: number) {
+	xWithDirection(x?: any, d?: any, ..._args: any[]): any {
 		return x + (d === 6 ? 1 : d === 4 ? -1 : 0);
 	}
 
-	yWithDirection(y: number, d: number) {
+	yWithDirection(y?: any, d?: any, ..._args: any[]): any {
 		return y + (d === 2 ? 1 : d === 8 ? -1 : 0);
 	}
 
-	roundXWithDirection(x: number, d: number) {
+	roundXWithDirection(x?: any, d?: any, ..._args: any[]): any {
 		return this.roundX(x + (d === 6 ? 1 : d === 4 ? -1 : 0));
 	}
 
-	roundYWithDirection(y: number, d: number) {
+	roundYWithDirection(y?: any, d?: any, ..._args: any[]): any {
 		return this.roundY(y + (d === 2 ? 1 : d === 8 ? -1 : 0));
 	}
 
-	deltaX(x1: number, x2: number) {
-		let result = x1 - x2;
+	deltaX(x1?: any, x2?: any, ..._args: any[]): any {
+		let result: any = x1 - x2;
 		if (this.isLoopHorizontal() && Math.abs(result) > this.width() / 2) {
 			if (result < 0) {
 				result += this.width();
@@ -399,8 +435,8 @@ export class Game_Map {
 		return result;
 	}
 
-	deltaY(y1: number, y2: number) {
-		let result = y1 - y2;
+	deltaY(y1?: any, y2?: any, ..._args: any[]): any {
+		let result: any = y1 - y2;
 		if (this.isLoopVertical() && Math.abs(result) > this.height() / 2) {
 			if (result < 0) {
 				result += this.height();
@@ -411,25 +447,25 @@ export class Game_Map {
 		return result;
 	}
 
-	distance(x1: number, y1: number, x2: number, y2: number) {
+	distance(x1?: any, y1?: any, x2?: any, y2?: any, ..._args: any[]): any {
 		return Math.abs(this.deltaX(x1, x2)) + Math.abs(this.deltaY(y1, y2));
 	}
 
-	canvasToMapX(x: number) {
-		const tileWidth = this.tileWidth();
-		const originX = this._displayX * tileWidth;
-		const mapX = Math.floor((originX + x) / tileWidth);
+	canvasToMapX(x?: any, ..._args: any[]): any {
+		const tileWidth: any = this.tileWidth();
+		const originX: any = this._displayX * tileWidth;
+		const mapX: any = Math.floor((originX + x) / tileWidth);
 		return this.roundX(mapX);
 	}
 
-	canvasToMapY(y: number) {
-		const tileHeight = this.tileHeight();
-		const originY = this._displayY * tileHeight;
-		const mapY = Math.floor((originY + y) / tileHeight);
+	canvasToMapY(y?: any, ..._args: any[]): any {
+		const tileHeight: any = this.tileHeight();
+		const originY: any = this._displayY * tileHeight;
+		const mapY: any = Math.floor((originY + y) / tileHeight);
 		return this.roundY(mapY);
 	}
 
-	autoplay() {
+	autoplay(..._args: any[]): any {
 		if ($dataMap.autoplayBgm) {
 			if ($gamePlayer.isInVehicle()) {
 				$gameSystem.saveWalkingBgm2();
@@ -442,53 +478,45 @@ export class Game_Map {
 		}
 	}
 
-	refreshIfNeeded() {
+	refreshIfNeeded(..._args: any[]): any {
 		if (this._needsRefresh) {
 			this.refresh();
 		}
 	}
 
-	refresh() {
-		this.events().forEach(event => {
+	refresh(..._args: any[]): any {
+		for (const event of this.events()) {
 			event.refresh();
-		});
-		this._commonEvents.forEach(event => {
-			event.refresh();
-		});
+		}
+		for (const commonEvent of this._commonEvents) {
+			commonEvent.refresh();
+		}
 		this.refreshTileEvents();
 		this._needsRefresh = false;
 	}
 
-	refreshTileEvents() {
-		this.tileEvents = this.events().filter(event => {
-			return event.isTile();
-		});
+	refreshTileEvents(..._args: any[]): any {
+		this._tileEvents = this.events().filter((event: any) => event.isTile());
 	}
 
-	eventsXy(x: number, y: number) {
-		return this.events().filter(event => {
-			return event.pos(x, y);
-		});
+	eventsXy(x?: any, y?: any, ..._args: any[]): any {
+		return this.events().filter((event: any) => event.pos(x, y));
 	}
 
-	eventsXyNt(x: number, y: number) {
-		return this.events().filter(event => {
-			return event.posNt(x, y);
-		});
+	eventsXyNt(x?: any, y?: any, ..._args: any[]): any {
+		return this.events().filter((event: any) => event.posNt(x, y));
 	}
 
-	tileEventsXy(x: number, y: number) {
-		return this.tileEvents.filter(event => {
-			return event.posNt(x, y);
-		});
+	tileEventsXy(x?: any, y?: any, ..._args: any[]): any {
+		return this._tileEvents.filter((event: any) => event.posNt(x, y));
 	}
 
-	eventIdXy(x: number, y: number) {
-		const list = this.eventsXy(x, y);
+	eventIdXy(x?: any, y?: any, ..._args: any[]): any {
+		const list: any = this.eventsXy(x, y);
 		return list.length === 0 ? 0 : list[0].eventId();
 	}
 
-	scrollDown(distance: number) {
+	scrollDown(distance?: any, ..._args: any[]): any {
 		if (this.isLoopVertical()) {
 			this._displayY += distance;
 			this._displayY %= $dataMap.height;
@@ -496,13 +524,13 @@ export class Game_Map {
 				this._parallaxY += distance;
 			}
 		} else if (this.height() >= this.screenTileY()) {
-			const lastY = this._displayY;
+			const lastY: any = this._displayY;
 			this._displayY = Math.min(this._displayY + distance, this.height() - this.screenTileY());
 			this._parallaxY += this._displayY - lastY;
 		}
 	}
 
-	scrollLeft(distance: number) {
+	scrollLeft(distance?: any, ..._args: any[]): any {
 		if (this.isLoopHorizontal()) {
 			this._displayX += $dataMap.width - distance;
 			this._displayX %= $dataMap.width;
@@ -510,13 +538,13 @@ export class Game_Map {
 				this._parallaxX -= distance;
 			}
 		} else if (this.width() >= this.screenTileX()) {
-			const lastX = this._displayX;
+			const lastX: any = this._displayX;
 			this._displayX = Math.max(this._displayX - distance, 0);
 			this._parallaxX += this._displayX - lastX;
 		}
 	}
 
-	scrollRight(distance: number) {
+	scrollRight(distance?: any, ..._args: any[]): any {
 		if (this.isLoopHorizontal()) {
 			this._displayX += distance;
 			this._displayX %= $dataMap.width;
@@ -524,13 +552,13 @@ export class Game_Map {
 				this._parallaxX += distance;
 			}
 		} else if (this.width() >= this.screenTileX()) {
-			const lastX = this._displayX;
+			const lastX: any = this._displayX;
 			this._displayX = Math.min(this._displayX + distance, this.width() - this.screenTileX());
 			this._parallaxX += this._displayX - lastX;
 		}
 	}
 
-	scrollUp(distance: number) {
+	scrollUp(distance?: any, ..._args: any[]): any {
 		if (this.isLoopVertical()) {
 			this._displayY += $dataMap.height - distance;
 			this._displayY %= $dataMap.height;
@@ -538,105 +566,104 @@ export class Game_Map {
 				this._parallaxY -= distance;
 			}
 		} else if (this.height() >= this.screenTileY()) {
-			const lastY = this._displayY;
+			const lastY: any = this._displayY;
 			this._displayY = Math.max(this._displayY - distance, 0);
 			this._parallaxY += this._displayY - lastY;
 		}
 	}
 
-	isValid(x: number, y: number) {
+	isValid(x?: any, y?: any, ..._args: any[]): any {
 		return x >= 0 && x < this.width() && y >= 0 && y < this.height();
 	}
 
-	checkPassage(x: number, y: number, bit: number) {
-		const flags = this.tilesetFlags();
-		const tiles = this.allTiles(x, y);
-		for (let i = 0; i < tiles.length; i++) {
-			const flag = flags[tiles[i]];
-			if ((flag & 0x10) !== 0)
+	checkPassage(x?: any, y?: any, bit?: any, ..._args: any[]): any {
+		const flags: any = this.tilesetFlags();
+		const tiles: any = this.allTiles(x, y);
+		for (const tile of tiles) {
+			const flag: any = flags[tile];
+			if ((flag & 0x10) !== 0) {
 				// [*] No effect on passage
 				continue;
-			if ((flag & bit) === 0)
+			}
+			if ((flag & bit) === 0) {
 				// [o] Passable
 				return true;
-			if ((flag & bit) === bit)
+			}
+			if ((flag & bit) === bit) {
 				// [x] Impassable
 				return false;
+			}
 		}
 		return false;
 	}
 
-	tileId(x: number, y: number, z: number) {
-		const width = $dataMap.width;
-		const height = $dataMap.height;
+	tileId(x?: any, y?: any, z?: any, ..._args: any[]): any {
+		const width: any = $dataMap.width;
+		const height: any = $dataMap.height;
 		return $dataMap.data[(z * height + y) * width + x] || 0;
 	}
 
-	layeredTiles(x: number, y: number) {
-		const tiles = [];
-		for (let i = 0; i < 4; i++) {
+	layeredTiles(x?: any, y?: any, ..._args: any[]): any {
+		const tiles: any = [];
+		for (let i: any = 0; i < 4; i++) {
 			tiles.push(this.tileId(x, y, 3 - i));
 		}
 		return tiles;
 	}
 
-	allTiles(x: number, y: number) {
-		const tiles = this.tileEventsXy(x, y).map(event => {
-			return event.tileId();
-		});
+	allTiles(x?: any, y?: any, ..._args: any[]): any {
+		const tiles: any = this.tileEventsXy(x, y).map((event: any) => event.tileId());
 		return tiles.concat(this.layeredTiles(x, y));
 	}
 
-	autotileType(x: number, y: number, z: number) {
-		const tileId = this.tileId(x, y, z);
+	autotileType(x?: any, y?: any, z?: any, ..._args: any[]): any {
+		const tileId: any = this.tileId(x, y, z);
 		return tileId >= 2048 ? Math.floor((tileId - 2048) / 48) : -1;
 	}
 
-	isPassable(x: number, y: number, d: number) {
+	isPassable(x?: any, y?: any, d?: any, ..._args: any[]): any {
 		return this.checkPassage(x, y, (1 << (d / 2 - 1)) & 0x0f);
 	}
 
-	isBoatPassable(x: number, y: number) {
+	isBoatPassable(x?: any, y?: any, ..._args: any[]): any {
 		return this.checkPassage(x, y, 0x0200);
 	}
 
-	isShipPassable(x: number, y: number) {
+	isShipPassable(x?: any, y?: any, ..._args: any[]): any {
 		return this.checkPassage(x, y, 0x0400);
 	}
 
-	isAirshipLandOk(x: number, y: number) {
+	isAirshipLandOk(x?: any, y?: any, ..._args: any[]): any {
 		return this.checkPassage(x, y, 0x0800) && this.checkPassage(x, y, 0x0f);
 	}
 
-	checkLayeredTilesFlags(x: number, y: number, bit: number) {
-		const flags = this.tilesetFlags();
-		return this.layeredTiles(x, y).some(tileId => {
-			return (flags[tileId] & bit) !== 0;
-		});
+	checkLayeredTilesFlags(x?: any, y?: any, bit?: any, ..._args: any[]): any {
+		const flags: any = this.tilesetFlags();
+		return this.layeredTiles(x, y).some((tileId: any) => (flags[tileId] & bit) !== 0);
 	}
 
-	isLadder(x: number, y: number) {
+	isLadder(x?: any, y?: any, ..._args: any[]): any {
 		return this.isValid(x, y) && this.checkLayeredTilesFlags(x, y, 0x20);
 	}
 
-	isBush(x: number, y: number) {
+	isBush(x?: any, y?: any, ..._args: any[]): any {
 		return this.isValid(x, y) && this.checkLayeredTilesFlags(x, y, 0x40);
 	}
 
-	isCounter(x: number, y: number) {
+	isCounter(x?: any, y?: any, ..._args: any[]): any {
 		return this.isValid(x, y) && this.checkLayeredTilesFlags(x, y, 0x80);
 	}
 
-	isDamageFloor(x: number, y: number) {
+	isDamageFloor(x?: any, y?: any, ..._args: any[]): any {
 		return this.isValid(x, y) && this.checkLayeredTilesFlags(x, y, 0x100);
 	}
 
-	terrainTag(x: number, y: number) {
+	terrainTag(x?: any, y?: any, ..._args: any[]): any {
 		if (this.isValid(x, y)) {
-			const flags = this.tilesetFlags();
-			const tiles = this.layeredTiles(x, y);
-			for (let i = 0; i < tiles.length; i++) {
-				const tag = flags[tiles[i]] >> 12;
+			const flags: any = this.tilesetFlags();
+			const tiles: any = this.layeredTiles(x, y);
+			for (const tile of tiles) {
+				const tag: any = flags[tile] >> 12;
 				if (tag > 0) {
 					return tag;
 				}
@@ -645,21 +672,21 @@ export class Game_Map {
 		return 0;
 	}
 
-	regionId(x: number, y: number) {
+	regionId(x?: any, y?: any, ..._args: any[]): any {
 		return this.isValid(x, y) ? this.tileId(x, y, 5) : 0;
 	}
 
-	startScroll(direction: number, distance: number, speed: number) {
+	startScroll(direction?: any, distance?: any, speed?: any, ..._args: any[]): any {
 		this._scrollDirection = direction;
 		this._scrollRest = distance;
 		this._scrollSpeed = speed;
 	}
 
-	isScrolling() {
+	isScrolling(..._args: any[]): any {
 		return this._scrollRest > 0;
 	}
 
-	update(sceneActive: boolean) {
+	update(sceneActive?: any, ..._args: any[]): any {
 		this.refreshIfNeeded();
 		if (sceneActive) {
 			this.updateInterpreter();
@@ -670,10 +697,10 @@ export class Game_Map {
 		this.updateParallax();
 	}
 
-	updateScroll() {
+	updateScroll(..._args: any[]): any {
 		if (this.isScrolling()) {
-			const lastX = this._displayX;
-			const lastY = this._displayY;
+			const lastX: any = this._displayX;
+			const lastY: any = this._displayY;
 			this.doScroll(this._scrollDirection, this.scrollDistance());
 			if (this._displayX === lastX && this._displayY === lastY) {
 				this._scrollRest = 0;
@@ -683,11 +710,11 @@ export class Game_Map {
 		}
 	}
 
-	scrollDistance() {
+	scrollDistance(..._args: any[]): any {
 		return Math.pow(2, this._scrollSpeed) / 256;
 	}
 
-	doScroll(direction: number, distance: number) {
+	doScroll(direction?: any, distance?: any, ..._args: any[]): any {
 		switch (direction) {
 			case 2:
 				this.scrollDown(distance);
@@ -704,22 +731,22 @@ export class Game_Map {
 		}
 	}
 
-	updateEvents() {
-		this.events().forEach(event => {
+	updateEvents(..._args: any[]): any {
+		for (const event of this.events()) {
 			event.update();
-		});
-		this._commonEvents.forEach(event => {
-			event.update();
-		});
+		}
+		for (const commonEvent of this._commonEvents) {
+			commonEvent.update();
+		}
 	}
 
-	updateVehicles() {
-		this._vehicles.forEach(vehicle => {
+	updateVehicles(..._args: any[]): any {
+		for (const vehicle of this._vehicles) {
 			vehicle.update();
-		});
+		}
 	}
 
-	updateParallax() {
+	updateParallax(..._args: any[]): any {
 		if (this._parallaxLoopX) {
 			this._parallaxX += this._parallaxSx / this.tileWidth() / 2;
 		}
@@ -728,17 +755,17 @@ export class Game_Map {
 		}
 	}
 
-	changeTileset(tilesetId: number) {
+	changeTileset(tilesetId?: any, ..._args: any[]): any {
 		this._tilesetId = tilesetId;
 		this.refresh();
 	}
 
-	changeBattleback(battleback1Name: string, battleback2Name: string) {
+	changeBattleback(battleback1Name?: any, battleback2Name?: any, ..._args: any[]): any {
 		this._battleback1Name = battleback1Name;
 		this._battleback2Name = battleback2Name;
 	}
 
-	changeParallax(name: string, loopX: boolean, loopY: boolean, sx: number, sy: number) {
+	changeParallax(name?: any, loopX?: any, loopY?: any, sx?: any, sy?: any, ..._args: any[]): any {
 		this._parallaxName = name;
 		this._parallaxZero = ImageManager.isZeroParallax(this._parallaxName);
 		if (this._parallaxLoopX && !loopX) {
@@ -753,7 +780,7 @@ export class Game_Map {
 		this._parallaxSy = sy;
 	}
 
-	updateInterpreter() {
+	updateInterpreter(..._args: any[]): any {
 		for (;;) {
 			this._interpreter.update();
 			if (this._interpreter.isRunning()) {
@@ -769,13 +796,13 @@ export class Game_Map {
 		}
 	}
 
-	unlockEvent(eventId: number) {
+	unlockEvent(eventId?: any, ..._args: any[]): any {
 		if (this._events[eventId]) {
 			this._events[eventId].unlock();
 		}
 	}
 
-	setupStartingEvent() {
+	setupStartingEvent(..._args: any[]): any {
 		this.refreshIfNeeded();
 		if (this._interpreter.setupReservedCommonEvent()) {
 			return true;
@@ -792,21 +819,17 @@ export class Game_Map {
 		return false;
 	}
 
-	setupTestEvent() {
+	setupTestEvent(..._args: any[]): any {
 		if ($testEvent) {
 			this._interpreter.setup($testEvent, 0);
-			// TODO: 代入できないのでなんとかする
-			// $testEvent は DataManager.$testEvent への参照でだから代入しても意味がない、というエラーかと
-			// $testEvent = null;
+			set$testEvent(null);
 			return true;
 		}
 		return false;
 	}
 
-	setupStartingMapEvent() {
-		const events = this.events();
-		for (let i = 0; i < events.length; i++) {
-			const event = events[i];
+	setupStartingMapEvent(..._args: any[]): any {
+		for (const event of this.events()) {
 			if (event.isStarting()) {
 				event.clearStartingFlag();
 				this._interpreter.setup(event.list(), event.eventId());
@@ -816,21 +839,18 @@ export class Game_Map {
 		return false;
 	}
 
-	setupAutorunCommonEvent() {
-		for (let i = 0; i < $dataCommonEvents.length; i++) {
-			const event = $dataCommonEvents[i];
-			if (event && event.trigger === 1 && $gameSwitches.value(event.switchId)) {
-				this._interpreter.setup(event.list);
+	setupAutorunCommonEvent(..._args: any[]): any {
+		for (const commonEvent of this.autorunCommonEvents()) {
+			if ($gameSwitches.value(commonEvent.switchId)) {
+				this._interpreter.setup(commonEvent.list);
 				return true;
 			}
 		}
 		return false;
 	}
 
-	isAnyEventStarting() {
-		return this.events().some(event => {
-			return event.isStarting();
-		});
+	isAnyEventStarting(..._args: any[]): any {
+		return this.events().some((event: any) => event.isStarting());
 	}
 }
 

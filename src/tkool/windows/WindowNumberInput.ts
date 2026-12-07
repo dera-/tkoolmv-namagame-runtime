@@ -1,45 +1,50 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 import { Graphics } from "../core/Graphics";
-import { TouchInput } from "../core/TouchInput";
+import { Input } from "../core/Input";
+import { Rectangle } from "../core/Rectangle";
 import { Utils } from "../core/Utils";
+import { ConfigManager } from "../managers/ConfigManager";
 import { $gameMessage, $gameVariables } from "../managers/globals";
-import { ImageManager } from "../managers/ImageManager";
-import { SoundManager } from "../managers/SoundManager";
 import { Sprite_Button } from "../sprites/SpriteButton";
 import type { Window_Message } from "./WindowMessage";
 import { Window_Selectable } from "./WindowSelectable";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Window_NumberInput extends Window_Selectable {
-	private _messageWindow: Window_Message;
-	private _number: number;
-	private _maxDigits: number;
-	private _buttons: Sprite_Button[];
+	[key: string]: any;
 
-	constructor(messageWindow: Window_Message) {
-		super(messageWindow);
-		// if (Object.getPrototypeOf(this) === Window_NumberInput.prototype) {
-		// 	this.initialize(param.messageWindow);
-		// }
+	_messageWindow: Window_Message;
+
+	_number: number;
+
+	_maxDigits: number;
+
+	_buttons: Sprite_Button[];
+
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(messageWindow: Window_Message): void;
-	initialize(...args: any[]): void;
-	initialize(...args: any[]): void {
-		this._messageWindow = args[0];
-		super.initialize(0, 0, 0, 0);
+	initialize(..._args: any[]): any {
+		Window_Selectable.prototype.initialize.call(this, new Rectangle());
 		this._number = 0;
 		this._maxDigits = 1;
 		this.openness = 0;
 		this.createButtons();
 		this.deactivate();
+		this._canRepeat = false;
 	}
 
-	start() {
+	setMessageWindow(messageWindow?: any, ..._args: any[]): any {
+		this._messageWindow = messageWindow;
+	}
+
+	start(..._args: any[]): any {
 		this._maxDigits = $gameMessage.numInputMaxDigits();
 		this._number = $gameVariables.value($gameMessage.numInputVariableId());
 		this._number = Utils.clamp(this._number, 0, Math.pow(10, this._maxDigits) - 1);
 		this.updatePlacement();
 		this.placeButtons();
-		this.updateButtonsVisiblity();
 		this.createContents();
 		this.refresh();
 		this.open();
@@ -47,9 +52,9 @@ export class Window_NumberInput extends Window_Selectable {
 		this.select(0);
 	}
 
-	updatePlacement() {
-		const messageY = this._messageWindow.y;
-		const spacing = 8;
+	updatePlacement(..._args: any[]): any {
+		const messageY: any = this._messageWindow.y;
+		const spacing: any = 8;
 		this.width = this.windowWidth();
 		this.height = this.windowHeight();
 		this.x = (Graphics.boxWidth - this.width) / 2;
@@ -60,115 +65,104 @@ export class Window_NumberInput extends Window_Selectable {
 		}
 	}
 
-	windowWidth() {
-		return this.maxCols() * this.itemWidth() + this.padding * 2;
+	windowWidth(..._args: any[]): any {
+		const totalItemWidth: any = this.maxCols() * this.itemWidth();
+		const totalButtonWidth: any = this.totalButtonWidth();
+		return Math.max(totalItemWidth, totalButtonWidth) + this.padding * 2;
 	}
 
-	windowHeight() {
-		return this.fittingHeight(1);
+	windowHeight(..._args: any[]): any {
+		if (ConfigManager.touchUI) {
+			return this.fittingHeight(1) + this.buttonSpacing() + 48;
+		} else {
+			return this.fittingHeight(1);
+		}
 	}
 
-	maxCols() {
+	maxCols(..._args: any[]): any {
 		return this._maxDigits;
 	}
 
-	maxItems() {
+	maxItems(..._args: any[]): any {
 		return this._maxDigits;
 	}
 
-	spacing() {
-		return 0;
+	itemWidth(..._args: any[]): any {
+		return 48;
 	}
 
-	itemWidth() {
-		return 32;
+	itemRect(index?: any, ..._args: any[]): any {
+		const rect: any = Window_Selectable.prototype.itemRect.call(this, index);
+		const innerMargin: any = this.innerWidth - this.maxCols() * this.itemWidth();
+		rect.x += innerMargin / 2;
+		return rect;
 	}
 
-	createButtons() {
-		const bitmap = ImageManager.loadSystem("ButtonSet");
-		const buttonWidth = 48;
-		const buttonHeight = 48;
+	isScrollEnabled(..._args: any[]): any {
+		return false;
+	}
+
+	isHoverEnabled(..._args: any[]): any {
+		return false;
+	}
+
+	createButtons(..._args: any[]): any {
 		this._buttons = [];
-		for (let i = 0; i < 3; i++) {
-			const button = new Sprite_Button();
-			const x = buttonWidth * [1, 2, 4][i];
-			const w = buttonWidth * (i === 2 ? 2 : 1);
-			button.bitmap = bitmap;
-			button.setColdFrame(x, 0, w, buttonHeight);
-			button.setHotFrame(x, buttonHeight, w, buttonHeight);
-			button.visible = false;
-			this._buttons.push(button);
-			this.addChild(button);
+		if (ConfigManager.touchUI) {
+			for (const type of ["down", "up", "ok"]) {
+				const button: any = new Sprite_Button(type);
+				this._buttons.push(button);
+				this.addInnerChild(button);
+			}
+			this._buttons[0].setClickHandler(this.onButtonDown.bind(this));
+			this._buttons[1].setClickHandler(this.onButtonUp.bind(this));
+			this._buttons[2].setClickHandler(this.onButtonOk.bind(this));
 		}
-		this._buttons[0].setClickHandler(this.onButtonDown.bind(this));
-		this._buttons[1].setClickHandler(this.onButtonUp.bind(this));
-		this._buttons[2].setClickHandler(this.onButtonOk.bind(this));
 	}
 
-	placeButtons() {
-		const numButtons = this._buttons.length;
-		const spacing = 16;
-		let totalWidth = -spacing;
-		for (let i = 0; i < numButtons; i++) {
-			totalWidth += this._buttons[i].width + spacing;
-		}
-		let x = (this.width - totalWidth) / 2;
-		for (let j = 0; j < numButtons; j++) {
-			const button = this._buttons[j];
+	placeButtons(..._args: any[]): any {
+		const sp: any = this.buttonSpacing();
+		const totalWidth: any = this.totalButtonWidth();
+		let x: any = (this.innerWidth - totalWidth) / 2;
+		for (const button of this._buttons) {
 			button.x = x;
 			button.y = this.buttonY();
-			x += button.width + spacing;
+			x += button.width + sp;
 		}
 	}
 
-	updateButtonsVisiblity() {
-		if (TouchInput.date > /* Input.date*/ 0) {
-			this.showButtons();
-		} else {
-			this.hideButtons();
-		}
+	totalButtonWidth(..._args: any[]): any {
+		const sp: any = this.buttonSpacing();
+		return this._buttons.reduce((r: any, button: any) => r + button.width + sp, -sp);
 	}
 
-	showButtons() {
-		for (let i = 0; i < this._buttons.length; i++) {
-			this._buttons[i].visible = true;
-		}
+	buttonSpacing(..._args: any[]): any {
+		return 8;
 	}
 
-	hideButtons() {
-		for (let i = 0; i < this._buttons.length; i++) {
-			this._buttons[i].visible = false;
-		}
+	buttonY(..._args: any[]): any {
+		return this.itemHeight() + this.buttonSpacing();
 	}
 
-	buttonY() {
-		const spacing = 8;
-		if (this._messageWindow.y >= Graphics.boxHeight / 2) {
-			return 0 - this._buttons[0].height - spacing;
-		} else {
-			return this.height + spacing;
-		}
-	}
-
-	update() {
-		super.update();
+	update(..._args: any[]): any {
+		Window_Selectable.prototype.update.call(this);
 		this.processDigitChange();
 	}
 
-	processDigitChange() {
+	processDigitChange(..._args: any[]): any {
 		if (this.isOpenAndActive()) {
-			// if (Input.isRepeated("up")) {
-			// 	this.changeDigit(true);
-			// } else if (Input.isRepeated("down")) {
-			// 	this.changeDigit(false);
-			// }
+			if (Input.isRepeated("up")) {
+				this.changeDigit(true);
+			} else if (Input.isRepeated("down")) {
+				this.changeDigit(false);
+			}
 		}
 	}
 
-	changeDigit(up: boolean) {
-		const index = this.index();
-		const place = Math.pow(10, this._maxDigits - 1 - index);
-		let n = Math.floor(this._number / place) % 10;
+	changeDigit(up?: any, ..._args: any[]): any {
+		const index: any = this.index();
+		const place: any = Math.pow(10, this._maxDigits - 1 - index);
+		let n: any = Math.floor(this._number / place) % 10;
 		this._number -= n * place;
 		if (up) {
 			n = (n + 1) % 10;
@@ -177,28 +171,23 @@ export class Window_NumberInput extends Window_Selectable {
 		}
 		this._number += n * place;
 		this.refresh();
-		SoundManager.playCursor();
+		this.playCursorSound();
 	}
 
-	isTouchOkEnabled() {
+	isTouchOkEnabled(..._args: any[]): any {
 		return false;
 	}
 
-	isOkEnabled() {
+	isOkEnabled(..._args: any[]): any {
 		return true;
 	}
 
-	isCancelEnabled() {
+	isCancelEnabled(..._args: any[]): any {
 		return false;
 	}
 
-	isOkTriggered() {
-		// return Input.isTriggered("ok");
-		return false;
-	}
-
-	processOk() {
-		SoundManager.playOk();
+	processOk(..._args: any[]): any {
+		this.playOkSound();
 		$gameVariables.setValue($gameMessage.numInputVariableId(), this._number);
 		this._messageWindow.terminateMessage();
 		this.updateInputData();
@@ -206,25 +195,24 @@ export class Window_NumberInput extends Window_Selectable {
 		this.close();
 	}
 
-	drawItem(index: number) {
-		const rect = this.itemRect(index);
-		const align = "center";
-		const s = Utils.padZero(this._number, this._maxDigits);
-		const c = s.slice(index, index + 1);
+	drawItem(index?: any, ..._args: any[]): any {
+		const rect: any = this.itemLineRect(index);
+		const align: any = "center";
+		const s: any = Utils.padZero(this._number, this._maxDigits);
+		const c: any = s.slice(index, index + 1);
 		this.resetTextColor();
 		this.drawText(c, rect.x, rect.y, rect.width, align);
 	}
 
-	onButtonUp() {
+	onButtonUp(..._args: any[]): any {
 		this.changeDigit(true);
 	}
 
-	onButtonDown() {
+	onButtonDown(..._args: any[]): any {
 		this.changeDigit(false);
 	}
 
-	onButtonOk() {
+	onButtonOk(..._args: any[]): any {
 		this.processOk();
-		this.hideButtons();
 	}
 }

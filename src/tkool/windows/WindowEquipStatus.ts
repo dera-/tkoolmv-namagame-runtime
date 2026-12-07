@@ -1,90 +1,122 @@
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { ColorManager } from "../managers/ColorManager";
+import { ImageManager } from "../managers/ImageManager";
 import { TextManager } from "../managers/TextManager";
 import type { Game_Actor } from "../objects/GameActor";
-import { Window_Base } from "./WindowBase";
+import { Window_StatusBase } from "./WindowStatusBase";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Window_EquipStatus extends Window_Base {
+export class Window_EquipStatus extends Window_StatusBase {
+	[key: string]: any;
+
 	_actor: Game_Actor;
+
 	_tempActor: Game_Actor;
 
-	constructor(x: number, y: number) {
-		super(x, y);
+	constructor(...args: any[]) {
+		super(...args);
 	}
 
-	initialize(x: number, y: number): void {
-		const width = this.windowWidth();
-		const height = this.windowHeight();
-		super.initialize(x, y, width, height);
+	initialize(rect?: any, ..._args: any[]): any {
+		Window_StatusBase.prototype.initialize.call(this, rect);
 		this._actor = null;
 		this._tempActor = null;
 		this.refresh();
 	}
 
-	windowWidth(): number {
-		return 312;
-	}
-
-	windowHeight(): number {
-		return this.fittingHeight(this.numVisibleRows());
-	}
-
-	numVisibleRows(): number {
-		return 7;
-	}
-
-	setActor(actor: Game_Actor): void {
+	setActor(actor?: any, ..._args: any[]): any {
 		if (this._actor !== actor) {
 			this._actor = actor;
 			this.refresh();
 		}
 	}
 
-	refresh(): void {
+	colSpacing(..._args: any[]): any {
+		return 0;
+	}
+
+	refresh(..._args: any[]): any {
 		this.contents.clear();
 		if (this._actor) {
-			this.drawActorName(this._actor, this.textPadding(), 0);
-			for (let i = 0; i < 6; i++) {
-				this.drawItem(0, this.lineHeight() * (1 + i), 2 + i);
-			}
+			const nameRect: any = this.itemLineRect(0);
+			this.drawActorName(this._actor, nameRect.x, 0, nameRect.width);
+			this.drawActorFace(this._actor, nameRect.x, nameRect.height);
+			this.drawAllParams();
 		}
 	}
 
-	setTempActor(tempActor: Game_Actor): void {
+	setTempActor(tempActor?: any, ..._args: any[]): any {
 		if (this._tempActor !== tempActor) {
 			this._tempActor = tempActor;
 			this.refresh();
 		}
 	}
 
-	drawItem(x: number, y: number, paramId: number): void {
-		this.drawParamName(x + this.textPadding(), y, paramId);
+	drawAllParams(..._args: any[]): any {
+		for (let i: any = 0; i < 6; i++) {
+			const x: any = this.itemPadding();
+			const y: any = this.paramY(i);
+			this.drawItem(x, y, 2 + i);
+		}
+	}
+
+	drawItem(x?: any, y?: any, paramId?: any, ..._args: any[]): any {
+		const paramX: any = this.paramX();
+		const paramWidth: any = this.paramWidth();
+		const rightArrowWidth: any = this.rightArrowWidth();
+		this.drawParamName(x, y, paramId);
 		if (this._actor) {
-			this.drawCurrentParam(x + 140, y, paramId);
+			this.drawCurrentParam(paramX, y, paramId);
 		}
-		this.drawRightArrow(x + 188, y);
+		this.drawRightArrow(paramX + paramWidth, y);
 		if (this._tempActor) {
-			this.drawNewParam(x + 222, y, paramId);
+			this.drawNewParam(paramX + paramWidth + rightArrowWidth, y, paramId);
 		}
 	}
 
-	drawParamName(x: number, y: number, paramId: number): void {
-		this.changeTextColor(this.systemColor());
-		this.drawText(TextManager.param(paramId), x, y, 120);
+	drawParamName(x?: any, y?: any, paramId?: any, ..._args: any[]): any {
+		const width: any = this.paramX() - this.itemPadding() * 2;
+		this.changeTextColor(ColorManager.systemColor());
+		this.drawText(TextManager.param(paramId), x, y, width);
 	}
 
-	drawCurrentParam(x: number, y: number, paramId: number): void {
+	drawCurrentParam(x?: any, y?: any, paramId?: any, ..._args: any[]): any {
+		const paramWidth: any = this.paramWidth();
 		this.resetTextColor();
-		this.drawText(this._actor.param(paramId), x, y, 48, "right");
+		this.drawText(this._actor.param(paramId), x, y, paramWidth, "right");
 	}
 
-	drawRightArrow(x: number, y: number): void {
-		this.changeTextColor(this.systemColor());
-		this.drawText("\u2192", x, y, 32, "center");
+	drawRightArrow(x?: any, y?: any, ..._args: any[]): any {
+		const rightArrowWidth: any = this.rightArrowWidth();
+		this.changeTextColor(ColorManager.systemColor());
+		this.drawText("\u2192", x, y, rightArrowWidth, "center");
 	}
 
-	drawNewParam(x: number, y: number, paramId: number): void {
-		const newValue = this._tempActor.param(paramId);
-		const diffvalue = newValue - this._actor.param(paramId);
-		this.changeTextColor(this.paramchangeTextColor(diffvalue));
-		this.drawText(newValue, x, y, 48, "right");
+	drawNewParam(x?: any, y?: any, paramId?: any, ..._args: any[]): any {
+		const paramWidth: any = this.paramWidth();
+		const newValue: any = this._tempActor.param(paramId);
+		const diffvalue: any = newValue - this._actor.param(paramId);
+		this.changeTextColor(ColorManager.paramchangeTextColor(diffvalue));
+		this.drawText(newValue, x, y, paramWidth, "right");
+	}
+
+	rightArrowWidth(..._args: any[]): any {
+		return 32;
+	}
+
+	paramWidth(..._args: any[]): any {
+		return 48;
+	}
+
+	paramX(..._args: any[]): any {
+		const itemPadding: any = this.itemPadding();
+		const rightArrowWidth: any = this.rightArrowWidth();
+		const paramWidth: any = this.paramWidth();
+		return this.innerWidth - itemPadding - paramWidth * 2 - rightArrowWidth;
+	}
+
+	paramY(index?: any, ..._args: any[]): any {
+		const faceHeight: any = ImageManager.standardFaceHeight;
+		return faceHeight + Math.floor(this.lineHeight() * (index + 1.5));
 	}
 }

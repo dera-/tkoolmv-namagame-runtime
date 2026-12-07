@@ -1,32 +1,45 @@
-import { $dataAnimations } from "../managers/globals";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
+import { Utils } from "../core/Utils";
+import { $gameTemp } from "../managers/globals";
 import type { Game_Battler } from "../objects/GameBattler";
-import { Sprite_Base } from "./SpriteBase";
+import { Sprite_Clickable } from "./SpriteClickable";
 import { Sprite_Damage } from "./SpriteDamage";
+// RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
-export class Sprite_Battler extends Sprite_Base {
-	private _battler: Game_Battler;
-	private _damages: Sprite_Damage[];
-	private _homeX: number;
-	private _homeY: number;
-	private _offsetX: number;
-	private _offsetY: number;
-	private _targetOffsetX: number;
-	private _targetOffsetY: number;
-	private _movementDuration: number;
-	private _selectionEffectCount: number;
+export class Sprite_Battler extends Sprite_Clickable {
+	[key: string]: any;
+
+	_battler: Game_Battler;
+
+	_damages: Sprite_Damage[];
+
+	_homeX: number;
+
+	_homeY: number;
+
+	_offsetX: number;
+
+	_offsetY: number;
+
+	_targetOffsetX: number;
+
+	_targetOffsetY: number;
+
+	_movementDuration: number;
+
+	_selectionEffectCount: number;
 
 	constructor(...args: any[]) {
 		super(...args);
 	}
 
-	initialize(battler: Game_Battler): void;
-	initialize(...args: any[]): void {
-		super.initialize();
+	initialize(battler?: any, ..._args: any[]): any {
+		Sprite_Clickable.prototype.initialize.call(this);
 		this.initMembers();
-		this.setBattler(args[0]);
+		this.setBattler(battler);
 	}
 
-	initMembers() {
+	initMembers(..._args: any[]): any {
 		this.anchor.x = 0.5;
 		this.anchor.y = 1;
 		this._battler = null;
@@ -41,36 +54,44 @@ export class Sprite_Battler extends Sprite_Base {
 		this._selectionEffectCount = 0;
 	}
 
-	setBattler(battler: Game_Battler) {
+	setBattler(battler?: any, ..._args: any[]): any {
 		this._battler = battler;
 	}
 
-	setHome(x: number, y: number) {
+	checkBattler(battler?: any, ..._args: any[]): any {
+		return this._battler === battler;
+	}
+
+	mainSprite(..._args: any[]): any {
+		return this;
+	}
+
+	setHome(x?: any, y?: any, ..._args: any[]): any {
 		this._homeX = x;
 		this._homeY = y;
 		this.updatePosition();
 	}
 
-	update() {
-		Sprite_Base.prototype.update.call(this);
+	update(..._args: any[]): any {
+		Sprite_Clickable.prototype.update.call(this);
 		if (this._battler) {
 			this.updateMain();
-			this.updateAnimation();
 			this.updateDamagePopup();
 			this.updateSelectionEffect();
+			this.updateVisibility();
 		} else {
 			this.bitmap = null;
 		}
 	}
 
-	updateVisibility() {
-		Sprite_Base.prototype.updateVisibility.call(this);
+	updateVisibility(..._args: any[]): any {
+		Sprite_Clickable.prototype.updateVisibility.call(this);
 		if (!this._battler || !this._battler.isSpriteVisible()) {
 			this.visible = false;
 		}
 	}
 
-	updateMain() {
+	updateMain(..._args: any[]): any {
 		if (this._battler.isSpriteVisible()) {
 			this.updateBitmap();
 			this.updateFrame();
@@ -79,17 +100,17 @@ export class Sprite_Battler extends Sprite_Base {
 		this.updatePosition();
 	}
 
-	updateBitmap() {
-		// nohting to do
+	updateBitmap(..._args: any[]): any {
+		//
 	}
 
-	updateFrame() {
-		// noting to do
+	updateFrame(..._args: any[]): any {
+		//
 	}
 
-	updateMove() {
+	updateMove(..._args: any[]): any {
 		if (this._movementDuration > 0) {
-			const d = this._movementDuration;
+			const d: any = this._movementDuration;
 			this._offsetX = (this._offsetX * (d - 1) + this._targetOffsetX) / d;
 			this._offsetY = (this._offsetY * (d - 1) + this._targetOffsetY) / d;
 			this._movementDuration--;
@@ -99,30 +120,25 @@ export class Sprite_Battler extends Sprite_Base {
 		}
 	}
 
-	updatePosition() {
+	updatePosition(..._args: any[]): any {
 		this.x = this._homeX + this._offsetX;
 		this.y = this._homeY + this._offsetY;
 	}
 
-	updateAnimation() {
-		this.setupAnimation();
-	}
-
-	updateDamagePopup() {
+	updateDamagePopup(..._args: any[]): any {
 		this.setupDamagePopup();
 		if (this._damages.length > 0) {
-			for (let i = 0; i < this._damages.length; i++) {
-				this._damages[i].update();
+			for (const damage of this._damages) {
+				damage.update();
 			}
 			if (!this._damages[0].isPlaying()) {
-				this.parent.removeChild(this._damages[0]);
-				this._damages.shift();
+				this.destroyDamageSprite(this._damages[0]);
 			}
 		}
 	}
 
-	updateSelectionEffect() {
-		const target = this._effectTarget;
+	updateSelectionEffect(..._args: any[]): any {
+		const target: any = this.mainSprite();
 		if (this._battler.isSelected()) {
 			this._selectionEffectCount++;
 			if (this._selectionEffectCount % 30 < 15) {
@@ -136,44 +152,46 @@ export class Sprite_Battler extends Sprite_Base {
 		}
 	}
 
-	setupAnimation() {
-		while (this._battler.isAnimationRequested()) {
-			const data = this._battler.shiftAnimation();
-			const animation = $dataAnimations[data.animationId];
-			const mirror = data.mirror;
-			const delay = animation.position === 3 ? 0 : data.delay;
-			this.startAnimation(animation, mirror, delay);
-			for (let i = 0; i < this._animationSprites.length; i++) {
-				const sprite = this._animationSprites[i];
-				sprite.visible = this._battler.isSpriteVisible();
-			}
-		}
-	}
-
-	setupDamagePopup() {
+	setupDamagePopup(..._args: any[]): any {
 		if (this._battler.isDamagePopupRequested()) {
 			if (this._battler.isSpriteVisible()) {
-				const sprite = new Sprite_Damage();
-				sprite.x = this.x + this.damageOffsetX();
-				sprite.y = this.y + this.damageOffsetY();
-				sprite.setup(this._battler);
-				this._damages.push(sprite);
-				this.parent.addChild(sprite);
+				this.createDamageSprite();
 			}
 			this._battler.clearDamagePopup();
 			this._battler.clearResult();
 		}
 	}
 
-	damageOffsetX() {
+	createDamageSprite(..._args: any[]): any {
+		const last: any = this._damages[this._damages.length - 1];
+		const sprite: any = new Sprite_Damage();
+		if (last) {
+			sprite.x = last.x + 8;
+			sprite.y = last.y - 16;
+		} else {
+			sprite.x = this.x + this.damageOffsetX();
+			sprite.y = this.y + this.damageOffsetY();
+		}
+		sprite.setup(this._battler);
+		this._damages.push(sprite);
+		this.parent.addChild(sprite);
+	}
+
+	destroyDamageSprite(sprite?: any, ..._args: any[]): any {
+		this.parent.removeChild(sprite);
+		Utils.remove(this._damages, sprite);
+		sprite.destroy();
+	}
+
+	damageOffsetX(..._args: any[]): any {
 		return 0;
 	}
 
-	damageOffsetY() {
+	damageOffsetY(..._args: any[]): any {
 		return 0;
 	}
 
-	startMove(x: number, y: number, duration: number) {
+	startMove(x?: any, y?: any, duration?: any, ..._args: any[]): any {
 		if (this._targetOffsetX !== x || this._targetOffsetY !== y) {
 			this._targetOffsetX = x;
 			this._targetOffsetY = y;
@@ -185,19 +203,31 @@ export class Sprite_Battler extends Sprite_Base {
 		}
 	}
 
-	onMoveEnd() {
-		// nothing to do.
+	onMoveEnd(..._args: any[]): any {
+		//
 	}
 
-	isEffecting() {
+	isEffecting(..._args: any[]): any {
 		return false;
 	}
 
-	isMoving() {
+	isMoving(..._args: any[]): any {
 		return this._movementDuration > 0;
 	}
 
-	inHomePosition() {
+	inHomePosition(..._args: any[]): any {
 		return this._offsetX === 0 && this._offsetY === 0;
+	}
+
+	onMouseEnter(..._args: any[]): any {
+		$gameTemp.setTouchState(this._battler, "select");
+	}
+
+	onPress(..._args: any[]): any {
+		$gameTemp.setTouchState(this._battler, "select");
+	}
+
+	onClick(..._args: any[]): any {
+		$gameTemp.setTouchState(this._battler, "click");
 	}
 }
