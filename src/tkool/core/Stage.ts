@@ -20,6 +20,10 @@ export class Stage {
 
 	protected _root: Container;
 
+	get children(): Container[] {
+		return this._root.children;
+	}
+
 	constructor() {
 		if (Object.getPrototypeOf(this) === Stage.prototype) {
 			this.initialize();
@@ -64,8 +68,21 @@ export class Stage {
 	}
 
 	addChild(child: Container) {
+		return this.addChildAt(child, this.children.length);
+	}
+
+	addChildAt(child: Container, index: number): Container {
+		if (!Number.isInteger(index) || index < 0 || index > this.children.length) {
+			throw new RangeError("Stage.addChildAt: index out of bounds");
+		}
 		this._root.addChild(child);
-		this.scene.insertBefore(child.pixiEntity, this.touchEntity);
+		// _root tracks MZ children; their entities are direct Akashic scene
+		// children so the input layer can stay above the whole display list.
+		this.children.pop();
+		this.children.splice(index, 0, child);
+		const next = this.children[index + 1];
+		this.scene.insertBefore(child.pixiEntity, next ? next.pixiEntity : this.touchEntity);
+		return child;
 	}
 
 	removeChild(child: Container): boolean {

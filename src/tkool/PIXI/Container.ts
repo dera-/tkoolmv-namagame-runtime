@@ -272,11 +272,9 @@ export class Container {
 		// removeItems(this.children, index, 1);
 		this.children.splice(index, 1);
 
-		if (this.pixiEntity.children.indexOf(child.pixiEntity) >= 0) {
-			this.pixiEntity.remove(child.pixiEntity);
-		} else {
-			console.warn("container's child is not entity's child, cancel removing");
-		}
+		// Stage keeps a logical root but attaches entities directly to its
+		// g.Scene. Detach from the actual entity parent in either layout.
+		if (child.pixiEntity.parent) child.pixiEntity.parent.remove(child.pixiEntity);
 
 		return child;
 	}
