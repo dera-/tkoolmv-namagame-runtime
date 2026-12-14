@@ -9,6 +9,42 @@ export class EffectManager {
 	static _destroyHandlers = new Map<effekseer.EffekseerContext, { scene: g.Scene; callback: (state: string) => void }>();
 	static _preloads = new Map<string, { context: effekseer.EffekseerContext; effect: any }>();
 	static _preloadContext: effekseer.EffekseerContext = null;
+	static _idlePlaybacks: { filename: string; context: effekseer.EffekseerContext; effect: any; scene: g.Scene }[] = [];
+	static _activePlaybacks = new Set<effekseer.EffekseerContext>();
+
+	static acquirePlayback(filename: string): { context: effekseer.EffekseerContext; effect: any } {
+		const scene = g.game.scene();
+		const index = this._idlePlaybacks.findIndex(entry => entry.filename === filename && entry.scene === scene);
+		if (index >= 0) {
+			const entry = this._idlePlaybacks.splice(index, 1)[0];
+			this._activePlaybacks.add(entry.context);
+			return entry;
+		}
+		const context = this.createContext();
+		try {
+			const effect = this.load(filename, context);
+			this._activePlaybacks.add(context);
+			return { context, effect };
+		} catch (error) {
+			this.release(context, null);
+			throw error;
+		}
+	}
+
+	static releasePlayback(filename: string, context: effekseer.EffekseerContext, effect: any): void {
+		if (!this._activePlaybacks.delete(context)) return;
+		if (!effect?.isLoaded || !this._contexts.has(context)) {
+			this.release(context, effect);
+			return;
+		}
+		context.stopAll();
+		this._idlePlaybacks.push({ filename, context, effect, scene: this._destroyHandlers.get(context).scene });
+		// Bound native memory; concurrent animations never share a context.
+		if (this._idlePlaybacks.length > 4) {
+			const oldest = this._idlePlaybacks[0];
+			this.release(oldest.context, oldest.effect);
+		}
+	}
 
 	static initialize(done: () => void): void {
 		const wasm = g.game.assets.effekseer_wasm as g.BinaryAsset;
@@ -79,6 +115,8 @@ export class EffectManager {
 
 	static release(context: effekseer.EffekseerContext, effect: any): void {
 		if (!this._contexts.has(context)) return;
+		this._activePlaybacks.delete(context);
+		this._idlePlaybacks = this._idlePlaybacks.filter(entry => entry.context !== context);
 		const effects = this._contexts.get(context);
 		this._contexts.delete(context);
 		for (const [name, cached] of Array.from(this._preloads)) {

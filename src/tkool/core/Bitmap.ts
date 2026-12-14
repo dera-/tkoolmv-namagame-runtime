@@ -27,13 +27,13 @@ function readImageData(renderer: g.Renderer, x: number, y: number, width: number
 	}
 }
 
-function registerFont(fontSize: number, fontColor: string, strokeColor: string) {
+function registerFont(fontSize: number, fontColor: string, strokeColor: string, strokeWidth: number = 4) {
 	const font = new g.DynamicFont({
 		game: g.game,
 		fontFamily: "sans-serif",
 		size: fontSize,
 		fontColor,
-		strokeWidth: 4,
+		strokeWidth,
 		strokeColor: strokeColor
 	});
 	fontMap.push(font);
@@ -41,9 +41,11 @@ function registerFont(fontSize: number, fontColor: string, strokeColor: string) 
 }
 
 // NOTE: フォントサイズが指定値以上、かつ最も小さい Font を返します。
-function getFont(fontSize: number, fontColor: string = "#ffffff", strokeColor: string = "rgba(0, 0, 0, 0.5)"): g.DynamicFont {
-	const font = fontMap.find(e => e.size >= fontSize && e.fontColor === fontColor && e.strokeColor === strokeColor);
-	return font ?? registerFont(fontSize, fontColor, strokeColor);
+function getFont(fontSize: number, fontColor: string = "#ffffff", strokeColor: string = "rgba(0, 0, 0, 0.5)", strokeWidth: number = 4): g.DynamicFont {
+	// Rasterize at the requested size: shrinking a larger cached glyph makes
+	// small HUD text lose detail, especially when the whole game is scaled down.
+	const font = fontMap.find(e => e.size === fontSize && e.fontColor === fontColor && e.strokeColor === strokeColor && e.strokeWidth === strokeWidth);
+	return font ?? registerFont(fontSize, fontColor, strokeColor, strokeWidth);
 }
 registerFont(24, "#ffffff", "rgba(0, 0, 0, 0.5)");
 registerFont(32, "#ffffff", "rgba(0, 0, 0, 0.5)");
@@ -843,7 +845,7 @@ export class Bitmap {
 		// context.restore();
 		// return width;
 
-		const font = getFont(this.fontSize);
+		const font = getFont(this.fontSize, this.textColor, this.outlineColor, this.outlineWidth);
 		let width = 0;
 		const glyphScale = this.fontSize / font.size;
 		for (let i = 0; i < text.length; i++) {
@@ -1171,7 +1173,7 @@ export class Bitmap {
 		const offset = this._textAlign === "right" ? -width : this._textAlign === "center" ? -width / 2 : 0;
 		const textX = tx + offset;
 
-		const font = getFont(this.fontSize, this.textColor, this.outlineColor);
+		const font = getFont(this.fontSize, this.textColor, this.outlineColor, this.outlineWidth);
 		const renderer = this._surface.renderer();
 		const glyphScaleX = fontWidth / font.size;
 		const glyphScaleY = this.fontSize / font.size;

@@ -16,7 +16,7 @@ try{
  animation.setup([target],{effectName:'SlashPhysical',soundTimings:[],flashTimings:[],rotation:{x:0,y:0,z:0},scale:100,speed:100,offsetX:0,offsetY:0,displayType:0},false,0,null);
  animation.update();animation.renderSelf(g.game.renderers[0]);assert.equal(draws,1);
  for(let i=0;i<120;i++)animation.update();assert.equal(animation.isPlaying(),false);assert.equal(updates,60,'duration must not depend on visual handle lifetime');
- animation.destroy();assert.equal(released,1);assert.equal(stopped,1);
+ animation.destroy();assert.equal(released,0);assert.equal(stopped,1);assert.equal(runtime.EffectManager._idlePlaybacks.length,1);
  runtime.EffectManager.release(context,effect);assert.equal(released,1,'release must be idempotent');
  let preloadLoads=0,preloadReleases=0;const preloadContexts=[];
  ea.utils.createEffekseerContext=()=>{const c={effects:new Set(),loadEffectBinaryAsset(asset,scale,onLoad,onError){preloadLoads++;this.onError=onError;const e={isLoaded:false};this.effects.add(e);return e;},stopAll(){},releaseEffect(e){assert.ok(this.effects.delete(e));preloadReleases++;}};preloadContexts.push(c);return c;};
@@ -37,3 +37,4 @@ try{
  for(let i=0;i<59;i++)headless.update();assert.equal(headless.isPlaying(),true);headless.update();assert.equal(headless.isPlaying(),false);headless.destroy();
  console.log('Effekseer adapter checks passed: load/play/update/draw/end/release and matching headless duration.');
 }finally{ea.utils.createEffekseerContext=create;ea.utils.renderEffekseer=render;ea.releaseContext=release;scene.asset.getBinary=getBinary;}
+

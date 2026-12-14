@@ -46,7 +46,7 @@ export class Sprite_Animation extends Sprite {
 		if (this._handle) {
 			this._handle.stop();
 		}
-		if (this._effectContext) EffectManager.release(this._effectContext, this._effect);
+		if (this._effectContext) EffectManager.releasePlayback(this._animation.effectName, this._effectContext, this._effect);
 		this._effectContext = null;
 		this._effect = null;
 		this._handle = null;
@@ -60,8 +60,9 @@ export class Sprite_Animation extends Sprite {
 		this._mirror = mirror;
 		this._delay = delay;
 		this._previous = previous;
-		this._effectContext = animation.effectName ? EffectManager.createContext() : null;
-		this._effect = EffectManager.load(animation.effectName, this._effectContext);
+		const playback = animation.effectName ? EffectManager.acquirePlayback(animation.effectName) : null;
+		this._effectContext = playback?.context || null;
+		this._effect = playback?.effect || null;
 		this._playing = true;
 		const timings: any = animation.soundTimings.concat(animation.flashTimings);
 		for (const timing of timings) {

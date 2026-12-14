@@ -14,6 +14,7 @@ const errors=[];runner.errorTrigger.add(e=>errors.push(String(e.stack||e)));
  const preloadedContexts=r.EffectManager._contexts.size,name=r.$dataAnimations.find(a=>a?.effectName).effectName;
  scene.playStandardEffect(name,game.width/2,game.height/2,scene.worldSprite,55);assert.equal(scene.lastStandardEffect,name);assert.ok(scene.standardEffects.length);
  for(let i=0;i<5;i++)await runner.step();assert.equal(scene.standardEffects[0].sprite._started,true);assert.equal(scene.standardEffects[0].sprite.targetPosition().x,game.width/2);
- for(let i=0;i<50;i++)await runner.step();assert.equal(scene.standardEffects.length,0);assert.equal(r.EffectManager._contexts.size,preloadedContexts);assert.equal(r.SceneManager._stopped,false);assert.deepEqual(errors,[]);
+ for(let i=0;i<50;i++)await runner.step();assert.equal(scene.standardEffects.length,0);assert.equal(r.EffectManager._activePlaybacks.size,0);assert.ok(r.EffectManager._idlePlaybacks.length<=4);assert.equal(r.SceneManager._stopped,false);assert.deepEqual(errors,[]);
  console.log('Actual dungeon: preload, readiness, Graphics.effekseer capability, playback, animation cleanup and headless gameplay passed.');
 }finally{runner.stop();manager.deleteAMFlowStore(id);}})().catch(e=>{console.error(e);process.exitCode=1;});
+
