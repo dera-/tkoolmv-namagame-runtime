@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cp=require('node:child_process'),assert=require('node:assert/strict');
-const {probe,decodedDuration}=require('../skills/convert-tkoolmz-nicolive/scripts/compress-assets.cjs');
+const {probe,decodedDuration}=require('../../skills/convert-tkoolmz-nicolive/scripts/compress-assets.cjs');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'mz-audio-timing-'));
 const run=args=>cp.spawnSync('ffmpeg',args,{windowsHide:true,encoding:'utf8',maxBuffer:8*1024*1024});
 const decode=file=>{const r=run(['-v','error','-xerror','-i',file,'-map','0:a:0','-af','asetpts=N/SR/TB','-progress','pipe:1','-nostats','-f','null','-']);if(r.status!==0)throw Error(r.stderr);return {seconds:decodedDuration(file),stderr:r.stderr};};

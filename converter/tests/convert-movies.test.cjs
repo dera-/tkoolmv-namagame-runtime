@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process'),assert=require('assert/strict');
-const convertMovies=require('../skills/convert-tkoolmz-nicolive/scripts/convert-movies.cjs');
+const convertMovies=require('../../skills/convert-tkoolmz-nicolive/scripts/convert-movies.cjs');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'movie-conversion-test-'));
 try{
  const input=path.join(root,'source.mp4');

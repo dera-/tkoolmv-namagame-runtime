@@ -1,5 +1,5 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const {convert}=require('../skills/convert-tkoolmz-nicolive/scripts/convert.cjs');
+const {convert}=require('../../../skills/convert-tkoolmz-nicolive/scripts/convert.cjs');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'audio-fix-verification-'));
 const input=path.resolve('samples/cheat-skill-dungeon');
 function hashes(dir){return Object.fromEntries(fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const file=path.join(dir,e.name);return e.isDirectory()?Object.entries(hashes(file)):[[file,crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')]];}));}

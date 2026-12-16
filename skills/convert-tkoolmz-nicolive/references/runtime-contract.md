@@ -11,7 +11,7 @@
 ## マニフェストの不変条件
 
 - `main` は `./script/_bootstrap.js`。`environment["sandbox-runtime"]` は `"3"`。
-- Effekseer使用時の `renderers` は `["webgl"]`、非使用時は `["canvas"]`。WebGLのオフスクリーン画像はピクセル読み書きに対応する。配色の視覚検証も行う。消去処理はWebGLにも対応する。
+- 変換後の `game.json` では `"renderers": ["webgl", "canvas"]` を指定します。WebGL を優先し、利用できない環境では Canvas に切り替えます。Effekseer の描画には WebGL が必要です。WebGLのオフスクリーン画像はピクセル読み書きに対応する。配色の視覚検証も行う。消去処理はWebGLにも対応する。
 - データのアセットIDは `Actors`、`System`、`Map001` のようにファイル名から `.json` を除いたもの。`SceneManager.assignAsset()` はこのIDを使う。`text/Plugins.json` のIDは `Plugins`、`global: true`。
 - プラグインのスクリプトIDはプラグイン名そのもの、`global: true`。`PluginManager.setup()` はシーン作成前に `g.game.assets[name]` を参照する。
 - エントリと必要なスクリプトはglobal。音声も、このランタイムの `scene().asset.getAudio()` が常に取得できるようglobalにする。画像とデータは動的ロード可能な通常アセットにする。
@@ -19,7 +19,7 @@
 - 容量判定前に全PNGを可逆圧縮する。既定の`--compression auto`は容量に関係なく全音声をVorbis q2／AAC 80kbpsで圧縮し、超過時はさらに段階的に圧縮する（音質低下の可能性あり）。`lossless`は音声再圧縮を止める。元素材・画像の寸法や画素は変更せず、レポートの`compression`を確認する。
 - 明示的な`--compression converter`は元コンバーター相当のPNG quality50/compressionLevel9（減色あり）、音声24kbps/22050Hz/mono、短いOGG・補完音声64kbps/44100Hz/monoを使う。画像・音声は非可逆。寸法を保持し、ループサンプル位置を換算する。元素材は変更しない。
 - 音声は `path: "assets/audio/bgm/Theme4"` のように拡張子を付けない。`.ogg` と `.aac` を用意し、ffprobeの秒をミリ秒へ変換してdurationを設定する。bgm/bgsは `music`、me/seは `sound`。AACはm4aの改名ではなくADTSへ変換する。
-- 元コンテンツでAkashicRankingModeが有効な場合だけ、ランキングの `environment.nicolive.supportedModes: ["ranking"]` と `preferredSessionParameters.totalTimeLimit` を設定する。未登録・無効ならプラグインを追加・有効化せず、ランキング用のnicolive設定も生成しない。画面寸法はMZの `System.advanced` と有効なCommunity_Basicの上書きを反映する。
+- 元コンテンツでAkashicRankingModeが有効な場合だけ、ランキングの `environment.nicolive.supportedModes: ["ranking"]` と `preferredSessionParameters.totalTimeLimit` を設定する。未登録・無効ならプラグインを追加・有効化せず、`supportedModes: ["single"]` を設定し、ランキングの制限時間は設定しない。MZの `System.advanced` と有効なCommunity_Basicの上書きで論理解像度を決め、表示は1280×720に収まるよう縮小する。
 
 ## 互換性の判断
 

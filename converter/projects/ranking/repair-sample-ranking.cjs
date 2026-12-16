@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const {convert}=require('../skills/convert-tkoolmz-nicolive/scripts/convert.cjs');
+const {convert}=require('../../../skills/convert-tkoolmz-nicolive/scripts/convert.cjs');
 const input=path.resolve('samples/mz-niconama-sample'),output=path.resolve('dist/sample_ranking'),stage=path.resolve('dist/.sample_ranking_fixed');
 (async()=>{
  const report=await convert({input,runtime:path.resolve('.'),output:stage,'skip-build':true});

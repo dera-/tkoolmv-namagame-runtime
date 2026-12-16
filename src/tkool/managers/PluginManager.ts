@@ -50,6 +50,14 @@ export class PluginManager {
 		return scope;
 	}
 
+	/** Publish plugin databases before onLoad. Built-in MZ globals already have live getters. */
+	static publishDatabase(name: string, data: unknown): void {
+		const scope = this._scriptScope;
+		if (!scope) return;
+		const binding = Object.getOwnPropertyDescriptor(scope, name);
+		if (!binding || binding.writable || binding.set) scope[name] = data;
+	}
+
 	static setup(plugins: Plugin[]): void {
 		plugins.forEach(plugin => {
 			if (!plugin.status || this._scripts.indexOf(plugin.name) !== -1) {

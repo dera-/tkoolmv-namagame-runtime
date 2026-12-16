@@ -12,7 +12,7 @@ const {
 	validateAudio,
 	decodedDuration,
 	chunk
-} = require("../skills/convert-tkoolmz-nicolive/scripts/compress-assets.cjs");
+} = require("../../skills/convert-tkoolmz-nicolive/scripts/compress-assets.cjs");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "mz-compression-test-"));
 const run = args => cp.execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { windowsHide: true });
 function png(width, height, depth, type, raw, extras = [], interlace = 0) {

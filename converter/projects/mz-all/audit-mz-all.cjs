@@ -15,7 +15,7 @@ async function scenario(name,action){
  await until(()=>r.$gameSwitches.value(1)&&!r.$gameMap.isEventRunning());
  await action({r,game,runner,step,until,setAutoAbort:value=>autoAbort=value});result.status='passed';
  }catch(e){result.status=faults.length?'runtime-error':'failure';result.error=String(e.stack||e);result.faults=faults;result.scene=r?.SceneManager._scene?.constructor.name;result.interpreter=r?.$gameMap?._interpreter&&{index:r.$gameMap._interpreter._index,waitMode:r.$gameMap._interpreter._waitMode,code:r.$gameMap._interpreter.currentCommand()?.code};}
- finally{runner.stop();manager.deleteAMFlowStore(id);results.push(result);fs.writeFileSync(process.env.AUDIT_RESULTS_FILE||'build/mz-all-audit-results.json',JSON.stringify(results,null,2)+'\n');console.log('AUDIT',name,result.status,result.error?.split('\n')[0]||'');}
+ finally{runner.stop();manager.deleteAMFlowStore(id);results.push(result);fs.writeFileSync(process.env.AUDIT_RESULTS_FILE||'converter/projects/mz-all/results/mz-all-audit-results.json',JSON.stringify(results,null,2)+'\n');console.log('AUDIT',name,result.status,result.error?.split('\n')[0]||'');}
 }
 (async()=>{
  const subset=process.argv.slice(2);

@@ -325,31 +325,11 @@ export class Graphics {
 	}
 
 	static pageToCanvasX(x: number): number {
-		// if (this._canvas) {
-
-		// 	// const left = this._canvas.offsetLeft;
-		// 	const left = 0;
-
-		// 	return Math.round((x - left) / this._realScale);
-		// } else {
-		// 	return 0;
-		// }
-
-		return x;
+		return this.width > g.game.width || this.height > g.game.height ? (x * this.width) / g.game.width : x;
 	}
 
 	static pageToCanvasY(y: number): number {
-		// if (this._canvas) {
-
-		// 	// const top = this._canvas.offsetTop;
-		// 	const top = 0;
-
-		// 	return Math.round((y - top) / this._realScale);
-		// } else {
-		// 	return 0;
-		// }
-
-		return y;
+		return this.width > g.game.width || this.height > g.game.height ? (y * this.height) / g.game.height : y;
 	}
 
 	static isInsideCanvas(x: number, y: number): boolean {

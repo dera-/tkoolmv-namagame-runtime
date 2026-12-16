@@ -53,6 +53,34 @@ export class Sprite extends PIXI.Container {
 	private _refreshFrame: boolean;
 
 	private _surface: g.Surface;
+	private _spareTint: g.Surface;
+	private _batchBlend = false;
+
+	// RogueHUD can overwrite the hit flash with a status color in the same update.
+	// Keep the public color current but composite only the final visible value.
+	static batchEnemyFlashes(enemies: Sprite[], update: () => void, inBattle: () => boolean): void {
+		const before = enemies.map(enemy => enemy._blendColor);
+		for (const enemy of enemies) enemy._batchBlend = true;
+		try {
+			update();
+		} finally {
+			const keep = inBattle();
+			enemies.forEach((enemy, i) => {
+				enemy._batchBlend = false;
+				if (!keep || !enemy.visible || enemy._surface) {
+					enemy._spareTint?.destroy();
+					enemy._spareTint = null;
+				}
+				if (Utils.isArrayEqual(before[i], enemy._blendColor)) return;
+				const surface = enemy._surface;
+				if (keep && enemy.visible && !enemy._needsTint() && surface && surface.width * surface.height <= 512 * 512) {
+					enemy._spareTint = surface;
+					enemy._surface = null;
+				}
+				enemy._refresh();
+			});
+		}
+	}
 
 	// private _constructed: boolean;
 
@@ -208,7 +236,7 @@ export class Sprite extends PIXI.Container {
 
 		if (!Utils.isArrayEqual(this._blendColor, color)) {
 			this._blendColor = [...color];
-			this._refresh();
+			if (!this._batchBlend) this._refresh();
 		}
 	}
 
@@ -265,10 +293,11 @@ export class Sprite extends PIXI.Container {
 		this.pivot.x = frameX - realX;
 		this.pivot.y = frameY - realY;
 
-		this._surface = null;
+		const tint = realW > 0 && realH > 0 && this._needsTint();
+		if (!tint) this._releaseSurface();
 
 		if (realW > 0 && realH > 0) {
-			if (this._needsTint()) {
+			if (tint) {
 				this._createTinter(realW, realH);
 				this._executeTint(realX, realY, realW, realH);
 				// 描画時に参照する surface を切り替える対応が `get surface()` で行われるため、`this.texture.baseTexture` の差し替えに対応する処理は不要
@@ -312,7 +341,24 @@ export class Sprite extends PIXI.Container {
 		return !!(tone[0] || tone[1] || tone[2] || tone[3] || this._blendColor[3] > 0);
 	}
 
+	destroy(options?: any): void {
+		this._spareTint?.destroy();
+		this._spareTint = null;
+		this._releaseSurface();
+		super.destroy(options);
+	}
+
+	private _releaseSurface(): void {
+		// Only the scratch surface belongs to the sprite. The bitmap may be shared.
+		this._surface?.destroy();
+		this._surface = null;
+	}
+
 	_createTinter(w: number, h: number) {
+		if (!this._surface && this._spareTint) {
+			this._surface = this._spareTint;
+			this._spareTint = null;
+		}
 		// if (!this._canvas) {
 		// 	this._canvas = document.createElement('canvas');
 		// 	this._context = this._canvas.getContext('2d');

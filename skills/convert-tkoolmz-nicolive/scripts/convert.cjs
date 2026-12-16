@@ -5,14 +5,14 @@ const path = require('node:path');
 const os = require('node:os');
 const cp = require('node:child_process');
 const crypto = require('node:crypto');
-const zlib = require('node:zlib');
+const { writeZip } = require('./export-nicolive.cjs');
 const { createRequire } = require('node:module');
 const { planPlugins } = require('./convert-plugins.cjs');
 
 function parseArgs(argv) {
  const options = {};
- const flags = new Set(['audit-only', 'skip-build', 'omit-effekseer', 'help']);
- const values = new Set(['input', 'runtime', 'output', 'assets-file', 'time-limit', 'score-variable', 'max-bytes', 'max-manifest-bytes', 'compression']);
+ const flags = new Set(['audit-only', 'mobile', 'bake-effects', 'skip-build', 'omit-effekseer', 'help']);
+ const values = new Set(['input', 'runtime', 'output', 'assets-file', 'image-limits', 'time-limit', 'score-variable', 'max-bytes', 'max-manifest-bytes', 'effect-fps', 'compression']);
  for (let i = 0; i < argv.length; i++) {
   const key = argv[i].replace(/^--/, '');
   if (!argv[i].startsWith('--') || (!flags.has(key) && !values.has(key))) throw new Error('Unknown option: ' + argv[i]);
@@ -134,20 +134,46 @@ function inspect(options) {
  if (images.length + [...audio.values()].length !== selected.length && options['assets-file']) {
   const unknown = selected.filter(n => !images.includes(n) && !n.startsWith('audio/')); if (unknown.length) throw new Error('Unsupported selected files: ' + unknown.join(', '));
  }
+ const mobile = Boolean(options.mobile);
+ if (!['30','60'].includes(String(options['effect-fps'] ?? 60))) throw new Error('--effect-fps must be 30 or 60');
+ const bakeEffects = Boolean(options['bake-effects']);
+ if (bakeEffects && (!effekseerEnabled || options['omit-effekseer'])) throw Error('--bake-effects needs Effekseer files and cannot use --omit-effekseer');
+ if (bakeEffects && options['effect-fps'] && Number(options['effect-fps']) !== 30) throw Error('--bake-effects uses 30 fps');
+ const effectFps = Number(options['effect-fps'] ?? (bakeEffects ? 30 : 60));
+ const compressionMode = options.compression ?? (mobile ? 'converter' : 'auto');
+ const projectLimits = path.join(input, 'mobile-image-limits.json');
+ let imageLimitsFile = options['image-limits'] ? path.resolve(options['image-limits']) : null;
+ if (mobile && !imageLimitsFile) {
+  if (fs.existsSync(projectLimits)) imageLimitsFile = projectLimits;
+  else if (plugins.some(p => p.status && p.name === 'RogueHUD')) {
+   imageLimitsFile = path.join(runtime, 'converter', 'config', 'dungeon-image-limits.json');
+  }
+ }
+ const imageLimits = imageLimitsFile ? json(imageLimitsFile) : {};
+ if (mobile && !imageLimitsFile) warnings.push('No mobile image limits found. Keeping original dimensions. Set --image-limits or add mobile-image-limits.json in the project root.');
+ if (!imageLimits || Array.isArray(imageLimits) || typeof imageLimits !== 'object') throw new Error('image-limits must map selected PNG paths to maximum edge lengths.');
+ for (const [name, limit] of Object.entries(imageLimits)) {
+  if (!images.includes(name) || !Number.isSafeInteger(limit) || limit < 1) throw new Error('Invalid image-limits entry: ' + name);
+ }
+ if (Object.keys(imageLimits).length) warnings.push('Selected images may be downscaled. Check sprite sheets and any fixed pixel coordinates.');
  const imageBytes = images.reduce((n, name) => n + fs.statSync(path.join(input, name)).size, 0);
  const maxBytes = positive(options['max-bytes'] ?? 30000000, 'max-bytes');
  if (imageBytes > maxBytes) warnings.push('Selected PNGs exceed the raw budget; final size will be checked after compression.');
  const community = plugins.find(p => p.status && p.name === 'Community_Basic')?.parameters || {};
  const width = positive(Number(community.screenWidth) > 0 ? community.screenWidth : system.advanced.screenWidth || 816, 'screen width');
  const height = positive(Number(community.screenHeight) > 0 ? community.screenHeight : system.advanced.screenHeight || 624, 'screen height');
- return { input, runtime, system, movieSources, dataFiles, plugins, pluginPlan, images, audio, width, height, effekseerEnabled, effectFiles, wasmPath, rankingEnabled, timeLimit, scoreVariable, maxBytes,
-  report: { pluginConversions: pluginPlan.map(({name, mode}) => ({name, mode})), source: input, runtime, gameTitle: system.gameTitle, activePlugins: plugins.filter(p => p.status).map(p => p.name), dataFileCount: dataFiles.length, mapCount: dataFiles.filter(n => /^Map\d+\.json$/.test(n)).length, images: images.length, imageBytes, audioGroups: audio.size, featureUse, movieCount: movieSources.length, movieEncoding: movieSources.length ? 'PNG frame sheets and optional OGG/AAC audio' : null, effekseerEnabled, adaptations: options['omit-effekseer'] ? ['Effekseer visuals omitted in output; animation sounds and flashes retained.'] : [], rankingEnabled, scoreVariable, timeLimit, renderers: effekseerEnabled ? ['webgl'] : ['canvas'], blockers, warnings } };
+ return { input, runtime, system, movieSources, dataFiles, plugins, pluginPlan, images, audio, width, height, effekseerEnabled: effekseerEnabled && !bakeEffects, effectFiles, wasmPath, rankingEnabled, timeLimit, scoreVariable, maxBytes,
+  report: { mobile, bakeEffects, effectFps, compressionMode, imageLimitsFile, imageLimits, pluginConversions: pluginPlan.map(({name, mode}) => ({name, mode})), source: input, runtime, gameTitle: system.gameTitle, activePlugins: plugins.filter(p => p.status).map(p => p.name), dataFileCount: dataFiles.length, mapCount: dataFiles.filter(n => /^Map\d+\.json$/.test(n)).length, images: images.length, imageBytes, audioGroups: audio.size, featureUse, movieCount: movieSources.length, movieEncoding: movieSources.length ? 'PNG frame sheets and optional OGG/AAC audio' : null, effekseerEnabled: effekseerEnabled && !bakeEffects, adaptations: options['omit-effekseer'] ? ['Effekseer visuals omitted in output; animation sounds and flashes retained.'] : [], rankingEnabled, scoreVariable, timeLimit, renderers: ['webgl', 'canvas'], blockers, warnings } };
 }
 function createManifest(state, assets) {
  const environment = { 'sandbox-runtime': '3' };
  if (state.effekseerEnabled) environment.features = ['WebAssembly'];
  if (state.rankingEnabled) environment.nicolive = { supportedModes: ['ranking'], preferredSessionParameters: { totalTimeLimit: state.timeLimit } };
- return { width: state.width, height: state.height, fps: 60, renderers: state.effekseerEnabled ? ['webgl'] : ['canvas'], main: './script/_bootstrap.js', assets, environment };
+ else environment.nicolive = { supportedModes: ['single'] };
+ // Keep MZ's logical resolution in System.json and scale the Akashic viewport only.
+ const scale = Math.min(1, 1280 / state.width, 720 / state.height);
+ const width = Math.max(1, Math.round(state.width * scale)), height = Math.max(1, Math.round(state.height * scale));
+ return { width, height, fps: 60, renderers: ['webgl', 'canvas'], main: './script/_bootstrap.js', assets, environment };
 }
 function ensureDirectory(directory) {
  if (fs.existsSync(directory)) return;
@@ -215,7 +241,12 @@ async function bundleRuntime(state, staged, scratch, options, add, put) {
   put('script/tkool/index.js', buffer); add('index', { type: 'script', path: 'script/tkool/index.js', global: true });
  } finally { Module._resolveFilename = originalResolve; }
  for (const name of ['_bootstrap', 'main', 'createStandardBuiltinObjectExtensions']) {
-  const relative = 'script/' + name + '.js'; put(relative, name === 'main' && options['omit-effekseer'] ? Buffer.concat([Buffer.from('// Explicit --omit-effekseer: preserve sounds and flashes.\nrequire("./tkool").EffectManager.load = function () { return null; };\n'), fs.readFileSync(path.join(state.runtime, relative))]) : fs.readFileSync(path.join(state.runtime, relative))); add(name, { type: 'script', path: relative, global: true });
+  const relative = 'script/' + name + '.js';
+  let prefix = '';
+  if (name === 'main' && state.report.effectFps === 30) prefix += 'require("./tkool").EffectManager.effectFps = 30;\n';
+  if (name === 'main' && options['omit-effekseer']) prefix += 'require("./tkool").EffectManager.load = function () { return null; };\n';
+  put(relative, Buffer.concat([Buffer.from(prefix), fs.readFileSync(path.join(state.runtime, relative))]));
+  add(name, { type: 'script', path: relative, global: true });
  }
  for (const plugin of state.pluginPlan) {
   const relative = 'script/tkool/plugins/' + plugin.name + '.js';
@@ -228,20 +259,28 @@ async function bundleRuntime(state, staged, scratch, options, add, put) {
  }
 }
 function assetId(name) { return 'asset_' + name.replace(/[^A-Za-z0-9_]/g, '_') + '_' + crypto.createHash('sha256').update(name).digest('hex').slice(0, 10); }
-const crcTable = Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
-function crc32(buffer) { let crc = 0xffffffff; for (const byte of buffer) crc = crcTable[(crc ^ byte) & 255] ^ (crc >>> 8); return (crc ^ 0xffffffff) >>> 0; }
-function writeZip(root, destination) {
- const files = listFiles(root).sort(); if (files.length > 65535) throw new Error('Too many ZIP entries.');
- const blocks = [], central = []; let offset = 0, centralLength = 0;
- for (const file of files) {
-  const name = Buffer.from(slash(path.relative(root, file)), 'utf8'), raw = fs.readFileSync(file), compressed = zlib.deflateRawSync(raw, { level: 9 }), crc = crc32(raw);
-  const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x800, 6); local.writeUInt16LE(8, 8); local.writeUInt16LE(33, 12); local.writeUInt32LE(crc, 14); local.writeUInt32LE(compressed.length, 18); local.writeUInt32LE(raw.length, 22); local.writeUInt16LE(name.length, 26);
-  const header = Buffer.alloc(46); header.writeUInt32LE(0x02014b50); header.writeUInt16LE(20, 4); header.writeUInt16LE(20, 6); header.writeUInt16LE(0x800, 8); header.writeUInt16LE(8, 10); header.writeUInt16LE(33, 14); header.writeUInt32LE(crc, 16); header.writeUInt32LE(compressed.length, 20); header.writeUInt32LE(raw.length, 24); header.writeUInt16LE(name.length, 28); header.writeUInt32LE(offset, 42);
-  blocks.push(local, name, compressed); central.push(header, name); offset += local.length + name.length + compressed.length; centralLength += header.length + name.length;
+async function resizeImages(runtime, assets, read, put, limits) {
+ const changes = [];
+ if (!Object.keys(limits).length) return changes;
+ const sharp = createRequire(path.resolve(runtime, 'package.json'))('sharp');
+ for (const asset of Object.values(assets)) {
+  if (asset.type !== 'image' || !asset.path.startsWith('assets/img/')) continue;
+  const limit = limits[asset.path.slice('assets/'.length)];
+  const { width, height } = asset;
+  if (!limit || Math.max(width, height) <= limit) continue;
+  const source = read(asset.path);
+  const metadata = await sharp(source, { animated: true }).metadata();
+  if ((metadata.pages || 1) > 1) throw new Error('Cannot resize animated PNG: ' + asset.path);
+  const { data, info } = await sharp(source).resize(limit, limit, { fit: 'inside', withoutEnlargement: true })
+   .png({ compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
+  put(asset.path, data);
+  asset.width = info.width;
+  asset.height = info.height;
+  changes.push({ path: asset.path, width, height, outputWidth: info.width, outputHeight: info.height });
  }
- const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(centralLength, 12); end.writeUInt32LE(offset, 16);
- fs.writeFileSync(destination, Buffer.concat([...blocks, ...central, end]), { flag: 'wx' });
+ return changes;
 }
+
 async function convert(options) {
  const state = inspect(options);
  if (options['audit-only']) { console.log(JSON.stringify(state.report, null, 2)); return state.report; }
@@ -262,6 +301,7 @@ async function convert(options) {
    const width = buffer.readUInt32BE(16), height = buffer.readUInt32BE(20); if (!width || !height) throw new Error('Invalid PNG dimensions: ' + name);
    put('assets/' + name, buffer); add(assetId(name), { type: 'image', path: 'assets/' + name, width, height });
   }
+  state.report.resizedImages = await resizeImages(state.runtime, assets, file => fs.readFileSync(path.join(staged, file)), put, state.report.imageLimits);
   for (const [stem, sourceName] of state.audio) {
    const sourceFile = path.join(state.input, sourceName), target = path.join(staged, 'assets', stem); fs.mkdirSync(path.dirname(target), { recursive: true });
    const extension = path.extname(sourceName).toLowerCase();
@@ -286,6 +326,7 @@ async function convert(options) {
     } else throw new Error('Unsupported Effekseer resource: ' + file);
    }
   }
+  if (state.report.bakeEffects) await require('./bake-effects.cjs').bake(state,scratch,put,add);
   require('./convert-movies.cjs')(state, scratch, put, add);
   const manifest = createManifest(state, assets);
   const text = JSON.stringify(manifest);
@@ -293,11 +334,13 @@ async function convert(options) {
   put('game.json', text);
   const audioSources=new Map([...state.audio].map(([stem,name])=>['assets/'+stem,path.join(state.input,name)]));
   for(const movie of state.movieSources){const id='movie_'+crypto.createHash('sha256').update(movie.name).digest('hex').slice(0,16);audioSources.set('assets/movies/'+id,movie.file);}
-  const compression=await require('./compress-assets.cjs').compressAssets(staged,assets,state.maxBytes,scratch,audioSources,options.compression||'auto',message=>console.error(message),state.runtime);
-  const files = listFiles(staged), bytes = compression.afterBytes;
+  const compression=await require('./compress-assets.cjs').compressAssets(staged,assets,state.maxBytes,scratch,audioSources,state.report.compressionMode,message=>console.error(message),state.runtime);
+  const bytes = compression.afterBytes;
   if (bytes > state.maxBytes) throw new Error('Game still exceeds budget after compression: ' + bytes + ' > ' + state.maxBytes + ' (before: '+compression.beforeBytes+', saved: '+compression.savedBytes+'). Image dimensions and required assets were retained. Mode: '+compression.mode+'. Largest files: '+compression.largestFiles.map(f=>f.path+'='+f.bytes).join(', ')+'. Reduce source media or select assets explicitly; source files were not changed.');
-  const stagedZip = path.join(scratch, 'game.zip'); writeZip(staged, stagedZip);
-  const report = { ...state.report, compression, output: paths.output, zip: paths.zip, fileCount: files.length, uncompressedBytes: bytes, zipBytes: fs.statSync(stagedZip).size, gameJsonBytes: Buffer.byteLength(text), selectedImages: state.images, selectedAudioSources: [...state.audio.values()], dataPreservedByteForByte: true, eventsModified: false, verification: 'Static packaging verified; run the game separately before claiming playback success.' };
+  const stagedZip = path.join(scratch, 'game.zip');
+  const submission = writeZip(staged, stagedZip, { runtime: state.runtime, maxBytes: state.maxBytes, maxManifestBytes: options['max-manifest-bytes'] });
+  const rgbaBytes = Object.values(assets).reduce((sum, a) => sum + (a.type === 'image' ? a.width * a.height * 4 : 0), 0);
+  const report = { ...state.report, rgbaBytes, compression, output: paths.output, zip: paths.zip, ...submission, selectedImages: state.images, selectedAudioSources: [...state.audio.values()], dataPreservedByteForByte: true, eventsModified: false, verification: 'Static packaging verified; run the game separately before claiming playback success.' };
   // Publish only after all staging checks have passed. Never merge into an existing game.
   ensureDirectory(path.dirname(paths.output)); fs.mkdirSync(paths.output);
   fs.cpSync(staged, paths.output, { recursive: true }); fs.copyFileSync(stagedZip, paths.zip, fs.constants.COPYFILE_EXCL); fs.writeFileSync(paths.report, JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
@@ -309,8 +352,8 @@ async function convert(options) {
   fs.rmSync(target, { recursive: true });
  }
 }
-module.exports = { parseArgs, inspect, outputPaths, writeZip, convert, createManifest, bundleRuntime };
+module.exports = { parseArgs, inspect, outputPaths, writeZip, convert, createManifest, bundleRuntime, resizeImages };
 if (require.main === module) {
- try { const options = parseArgs(process.argv.slice(2)); if (options.help) console.log('node convert.cjs --input MZ --runtime RUNTIME [--audit-only | --output NEW_FOLDER] [--assets-file list.json] [--time-limit SECONDS] [--score-variable ID] [--omit-effekseer] [--skip-build] [--compression auto|lossless|converter]'); else convert(options).catch(error => { console.error(error.message); process.exitCode = 1; }); }
+ try { const options = parseArgs(process.argv.slice(2)); if (options.help) console.log('node convert.cjs --input MZ --runtime RUNTIME [--audit-only | --output NEW_FOLDER] [--assets-file list.json] [--mobile] [--bake-effects] [--effect-fps 30|60] [--image-limits limits.json] [--time-limit SECONDS] [--score-variable ID] [--omit-effekseer] [--skip-build] [--compression auto|lossless|converter]'); else convert(options).catch(error => { console.error(error.message); process.exitCode = 1; }); }
  catch (error) { console.error(error.message); process.exitCode = 1; }
 }

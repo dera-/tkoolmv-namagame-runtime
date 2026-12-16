@@ -1,5 +1,5 @@
 /* Convert the empty MZ Project_Sample into a compact Akashic ranking project.
- * Run: node node_modules/typescript/bin/tsc && node build/convert-sample.cjs
+ * Run: node node_modules/typescript/bin/tsc && node converter/projects/sample/convert-sample.cjs
  */
 const fs = require('fs');
 const path = require('path');
@@ -15,7 +15,7 @@ Module._resolveFilename = function(request, parent, isMain, options) {
   return resolve.call(this, request, { paths: module.paths }, isMain, options);
  }
 };
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '../../..');
 const source = path.join(root, 'Project_Sample');
 const output = path.join(root, 'dist', 'Project_Sample_nicolive');
 const read = name => JSON.parse(fs.readFileSync(path.join(source, 'data', name + '.json'), 'utf8'));
@@ -73,7 +73,7 @@ for(const relative of audioFiles) {
 (async()=>{
  const buffer=await new Promise((resolve,reject)=>require('browserify')({basedir:runtimeRoot,entries:[path.join(runtimeRoot,'script/tkool/index.js')],standalone:'TkoolmvNamagame'}).bundle((error,buffer)=>error?reject(error):resolve(buffer)));
  put('script/tkool/index.js',buffer);add('index',{type:'script',path:'script/tkool/index.js',global:true});
- const manifest={width:system.advanced.screenWidth,height:system.advanced.screenHeight,fps:60,renderers:['canvas'],main:'./script/_bootstrap.js',assets,environment:{'sandbox-runtime':'3',nicolive:{supportedModes:['ranking'],preferredSessionParameters:{totalTimeLimit:75}}}};
+ const manifest={width:system.advanced.screenWidth,height:system.advanced.screenHeight,fps:60,renderers:['webgl','canvas'],main:'./script/_bootstrap.js',assets,environment:{'sandbox-runtime':'3',nicolive:{supportedModes:['ranking'],preferredSessionParameters:{totalTimeLimit:75}}}};
  const json=JSON.stringify(manifest);if(Buffer.byteLength(json)>100000)throw new Error('game.json exceeds 100 KB');put('game.json',json);
  const walk=dir=>fs.readdirSync(dir).flatMap(name=>{const f=path.join(dir,name);return fs.statSync(f).isDirectory()?walk(f):[f];});const files=walk(staged),bytes=files.reduce((n,f)=>n+fs.statSync(f).size,0);if(bytes>30*1024*1024)throw new Error('Game exceeds 30 MB');
  fs.mkdirSync(output,{recursive:true});fs.cpSync(staged,output,{recursive:true});

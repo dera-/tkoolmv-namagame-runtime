@@ -3,6 +3,7 @@ import { DataManager as RuntimeDataManager } from "./managers/DataManager";
 export { DataManager } from "./managers/DataManager";
 export * from "./managers/globals";
 
+export { installRogueHudRendering } from "./core/RogueHud";
 export { Bitmap } from "./core/Bitmap";
 export type { CacheEntry } from "./core/CacheEntry";
 export { Graphics } from "./core/Graphics";

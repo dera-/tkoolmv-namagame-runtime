@@ -51,7 +51,9 @@ function convertPlugin(source, name, runtime) {
    const shorthand = ts.isShorthandPropertyAssignment(parent);
    const symbol = shorthand ? checker.getShorthandAssignmentValueSymbol(parent) : checker.getSymbolAtLocation(node);
    const unknownAssignment = ts.isBinaryExpression(parent) && parent.left === node && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken;
-   const unbound = !symbol || (node.text === 'globalThis' && !symbol.declarations?.length);
+   // TypeScript treats globalThis.foo = ... in JS as an expando declaration
+   // on the identifier. A parameter or local variable still shadows globalThis.
+   const unbound = !symbol || (node.text === 'globalThis' && !symbol.declarations?.some(d => !ts.isIdentifier(d)));
    if (!propertyName && !label && unbound && !unknownAssignment) edits.push([node.getStart(tree),node.end,(shorthand ? node.text + ': ' : '') + scope + '[' + JSON.stringify(node.text) + ']']);
   }
   ts.forEachChild(node, visit);
@@ -68,7 +70,8 @@ function convertPlugin(source, name, runtime) {
  const expose = [...globals].map(([key,kind]) => `Object.defineProperty(${scope}, ${JSON.stringify(key)}, {configurable:true, enumerable:true, get:function(){return ${key};}${kind === 'const' ? '' : ', set:function(value){' + key + '=value;}'} });`).join('\n');
  const code = `// Generated MZ plugin adapter: ${JSON.stringify(name)}\n` +
   `var ${runtimeVar} = require("../");\nvar ${scope} = ${runtimeVar}.PluginManager.createScriptScope(${runtimeVar});\n` +
-  `(function() {\n${directives}\n${seed}\n${source}\n${expose}\n}).call(${scope});\n`;
+  `(function() {\n${directives}\n${seed}\n${source}\n${expose}\n}).call(${scope});\n` +
+  (name === "RogueHUD" ? `${runtimeVar}.installRogueHudRendering(${scope}["globalThis"].Scene_Rogue);\n` : "");
  new vm.Script('"use strict";\n' + code, {filename});
  return {code, warnings: [...warnings], imageReferences: [...imageReferences]};
 }

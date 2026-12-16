@@ -254,8 +254,8 @@ export class TouchInput {
 	private static _onTouchStart(event: g.PointDownEvent) {
 		const point = event.point;
 		this._currentTouchedPointers[event.pointerId] = point;
-		const x = point.x;
-		const y = point.y;
+		const x = Graphics.pageToCanvasX(point.x);
+		const y = Graphics.pageToCanvasY(point.y);
 		this._screenPressed = true;
 		this._pressedTime = 0;
 		if (Object.keys(this._currentTouchedPointers).length >= 2) {
@@ -268,12 +268,15 @@ export class TouchInput {
 	private static _onTouchMove(event: g.PointMoveEvent) {
 		const point = { x: event.point.x + event.startDelta.x, y: event.point.y + event.startDelta.y };
 		this._currentTouchedPointers[event.pointerId] = point;
-		this._onMove(point.x, point.y);
+		this._onMove(Graphics.pageToCanvasX(point.x), Graphics.pageToCanvasY(point.y));
 	}
 
 	private static _onTouchEnd(event: g.PointUpEvent) {
 		this._screenPressed = false;
-		this._onRelease(event.point.x + event.startDelta.x, event.point.y + event.startDelta.y);
+		this._onRelease(
+			Graphics.pageToCanvasX(event.point.x + event.startDelta.x),
+			Graphics.pageToCanvasY(event.point.y + event.startDelta.y),
+		);
 		delete this._currentTouchedPointers[event.pointerId];
 	}
 

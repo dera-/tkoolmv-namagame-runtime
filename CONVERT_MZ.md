@@ -1,16 +1,24 @@
 # ツクールMZコンテンツの変換
 
-このリポジトリのMZランタイムを使って、プロジェクト／配布用コンテンツから実行用フォルダー・ZIP・変換レポートを作ります。Node.jsと、音声用のFFmpeg／ffprobeが必要です。
+このリポジトリのMZランタイムを使って、プロジェクト／配布用コンテンツから実行用フォルダー・ZIP・変換レポートを作ります。Node.js、音声用のFFmpeg／ffprobe、投稿用のAkashic CLI（2.16.22以降）が必要です。
+
+```sh
+npm install -g @akashic/akashic-cli
+```
+
+変換時に[公式の投稿手順](https://akashic-games.github.io/shin-ichiba/submit.html#generate-zip)に沿って `akashic export zip --nicolive` を実行します。CLIがランタイムのバージョン情報を取得するため、インターネット接続が必要です。変換結果のフォルダーはローカル確認用です。投稿画面では隣に生成された同名の `.zip` をそのまま選択してください。書き出し失敗時に通常のZIPで代用することはありません。
+
+[ニコ生ゲーム関連の仕様](https://akashic-games.github.io/shin-ichiba/spec.html)に合わせ、1280×720を超える場合は画面比率を保って収まるように縮小します。MZの論理解像度は維持し、ポインター座標を変換します。AkashicRankingModeが無効または未登録の場合は `single`（放送者のみ操作可能）、有効な場合は `ranking` で出力します。
 
 ```powershell
 pnpm run convert:mz --input Project_Sample_Battle --audit-only
 pnpm run convert:mz --input Project_Sample_Battle --output dist/Project_Sample_Battle_nicolive_new
 ```
 
-Node.jsでも直接実行できます。
+変換コマンドは [converter/convert-mz.cjs](converter/convert-mz.cjs) にあります。リポジトリ直下から実行します。Windows で WSL の共有パスを開いている場合は、Node.js で直接実行すると npm 既定の cmd.exe による作業ディレクトリの変更を避けられます。
 
 ```powershell
-node build/convert-mz.cjs --input Project_Sample_Battle --output dist/Project_Sample_Battle_nicolive_new
+node converter/convert-mz.cjs --input Project_Sample_Battle --output dist/Project_Sample_Battle_nicolive_new
 ```
 
 出力先は新規名にしてください。ランタイムは既定でこのリポジトリです。別のMZ移植版を指定する場合は `--runtime <path>` を使います。TypeScriptをコンパイルしてからバンドルします。
@@ -29,14 +37,14 @@ AkashicRankingModeは元で有効な場合だけ利用し、未登録なら追�
 
 これは任意のプラグインを完全移植する機能ではありません。DOM描画・外部通信・PIXI固有処理・動的eval・コアクラス自体の置き換えは個別対応が必要です。ブラウザーAPI等の利用は `.conversion.json` のwarningsに記録します。生成版がある場合もsandboxで対象機能を確認してください。無効なプラグインは生成しません。依存プラグインは元コンテンツ側で有効にしておいてください。
 
-描画設定（Effekseer使用時はWebGL、それ以外はCanvas）、PNG寸法、OGG/AAC生成、非圧縮容量30MBとgame.json 100KB、ZIP直下のgame.jsonを検査します。素材が多い場合は、使用範囲を確認して `--assets-file <JSON配列>` を指定できます。
+描画設定（常に `"renderers": ["webgl", "canvas"]`）、PNG寸法、OGG/AAC生成、非圧縮容量30MBとgame.json 100KB、ZIP直下のgame.jsonを検査します。素材が多い場合は、使用範囲を確認して `--assets-file <JSON配列>` を指定できます。
 
 ```powershell
 pnpm run test:convert:mz
 akashic serve -B -s nicolive dist/Project_Sample_Battle_nicolive_new
 ```
 
-生成プラグインを含むZIP作成までの結合テストは、ランタイムをビルド後に `node build/convert-plugins-package.test.cjs` で実行できます。
+生成プラグインを含むZIP作成までの結合テストは、ランタイムをビルド後に `node converter/tests/convert-plugins-package.test.cjs` で実行できます。
 
 実ゲームのタイトル入力、マップ、イベント、戦闘、音声はsandboxでも確認してください。
 
@@ -78,3 +86,59 @@ pnpm run test:compression
 Effekseerの待機は描画のないサーバーとの同期のためフレーム数で管理します。標準は最後の効果音／フラッシュから60フレームです。長い演出にはAnimations.jsonの該当エントリーに `durationFrames`（60fps単位）を設定してください。指定時間で描画も終了するため、長いエフェクトの末尾が切れないか確認してください。
 
 TextPictureとButtonPictureのMZプラグインコマンドに対応しています。動画の再生（コマンド261）はMP4/WebMをPNGフレームシート＋OGG/AAC音声へ変換し、元のイベントの待機を保持して再生します。最大30fps、1クリップ3000フレーム、シート最大2048pxで、出力サイズ上限にも含まれます。動画ファイルがない場合や変換後の容量超過はエラーになります。動的なスクリプト指定の動画は別途素材収録が必要です。
+
+## モバイル軽量版の生成
+
+ランタイムの描画最適化は通常版でも有効です。ダンジョンの軽量版は新しい出力名と `--mobile` を指定して生成します。
+
+```sh
+node converter/convert-mz.cjs --input samples/cheat-skill-dungeon --output dist/dungeon_mobile_new --mobile
+```
+
+### ダンジョン戦闘画面の再描画
+
+RogueHUD の変換時に戦闘画面の描画最適化を自動で組み込みます。追加オプションは不要です。HUD、パーティーの重ね表示、通知の各レイヤーは、全消去から始まる描画命令が前回と一致するときに画像を再利用します。操作判定やレイアウトの計算は毎回行います。敵の点滅はフレーム内の最終色を合成し、戦闘中は表示中の敵ごとに最大512×512ピクセル相当の作業画像を1枚再利用します。
+
+この最適化は3つの独立したレイヤーに対する `clear`、`fillRect`、`drawText`、`blt` を前提とします。プラグインを変更してレイヤー間の転写、描画中のピクセル参照、直接のコンテキスト描画を追加する場合は、対象のレイヤーを `src/tkool/core/RogueHud.ts` の対象から外すか、キャッシュの処理を更新してください。
+
+変換前後の出力フォルダーそれぞれに対して次のコマンドを実行すると、固定条件の戦闘120フレームで描画内容・操作領域・敵の色のハッシュと、描画処理の呼び出し回数を比較できます。端末の実測FPSは含みません。
+
+```sh
+node converter/projects/dungeon/verify-dungeon-effekseer.cjs dist/dungeon_mobile_battle --battle-replay
+```
+
+### エフェクトを変換時に画像化する
+
+モバイル端末でエフェクト表示に遅延が出る場合は `--bake-effects` を指定します。
+
+```sh
+node converter/convert-mz.cjs --input samples/cheat-skill-dungeon --output dist/dungeon_mobile_baked_new --mobile --bake-effects
+```
+
+変換時にEdgeまたはChromium系ブラウザーをヘッドレスで起動します。変換中だけループバック上で描画用ページと画像データを受け渡します。ゲームのプラグインはこのページでは実行しません。
+
+WSLではLinux版のブラウザーを使います。システムにインストールされたブラウザーに加え、PlaywrightのChromiumも自動検出します。探索先は `PLAYWRIGHT_BROWSERS_PATH` と、通常は `~/.cache/ms-playwright` にあるキャッシュです。複数のバージョンがある場合は実行可能な新しいものを優先します。自動検出できない場合は、環境変数 `EFFECT_BROWSER` にブラウザー実行ファイルのパスを指定してください。この指定が最優先です。
+
+元のEffekseer演出を30fpsの透過画像に変換してシートにまとめ、ゲームでは画像を再生します。ゲーム進行は60fpsで、効果音、点滅の開始・終了、演出の待ち時間は維持します。全端末で粒子の配置が固定され、拡大時の解像感、加算発光や背景との合成に差が出ます。変換レポートの `bakedEffects` で演出数、画像数、シート数、展開時の画像容量を確認できます。
+
+対象はAnimations.jsonに登録された、PNGテクスチャを使う標準的な演出です。独自モデルや同一素材に複数の速度・回転設定がある場合は通常変換を使用してください。プラグインが実行中に速度・回転を変更する場合も画像には反映されません。`--omit-effekseer` や `--effect-fps 60` との併用はできません。
+
+### リアルタイム描画を維持する
+
+端末で粒子計算を行い、更新頻度だけを抑える場合は `--effect-fps 30` を追加できます。
+
+```sh
+node converter/convert-mz.cjs --input samples/cheat-skill-dungeon --output dist/dungeon_mobile_effects_new --mobile --effect-fps 30
+```
+
+ゲーム進行は60fpsを維持し、Effekseerの更新を原則2フレーム分ずつまとめます。点滅は開始と終了を残し、中間の色更新を間引きます。エフェクト中の画面全体の強制再描画も減らしますが、入力やHUDなどから再描画要求があれば描画します。効果音や演出の待ち時間は従来どおりです。同じZIPを使う全端末で動きの滑らかさが変わる可能性があります。省略時は `60` で、`--mobile` と独立に指定できます。
+
+モバイル版の既定は `--compression converter`（PNGの減色と音声の再圧縮あり）です。`--compression` を明示するとその指定を優先します。画像の縮小設定は以下の順で最初に一致するものを使います。
+
+1. `--image-limits <ファイル>` で明示したJSON
+2. 入力プロジェクト直下の `mobile-image-limits.json`
+3. RogueHUDが有効な場合はランタイムの [ダンジョン用設定](converter/config/dungeon-image-limits.json)
+
+ほかのゲームでは、入力ルート相対パスと長辺の上限（ピクセル）の対応を指定します。例えば `{"img/pictures/Background.png": 1280}` です。該当する設定がなければ元の寸法を保ち、警告を記録します。`--audit-only --mobile` で適用対象を事前に確認できます。`--mobile` を付けない場合は明示した `--image-limits` だけが適用されます。
+
+ダンジョン用設定では敵4枚を長辺512px、4×4の顔画像5枚を長辺640pxまで縮小します。元ファイルは変更しません。縮小すると細部が失われるため、タイルセット、固定座標で切り出す素材、画像寸法で当たり判定が変わる素材には指定しないでください。縮小は圧縮前に行います。`lossless` の指定時も明示した縮小は行われます。変更した画像の寸法は変換レポートの `resizedImages` で確認できます。

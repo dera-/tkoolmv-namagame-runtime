@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),os=require('os');
-const {writeZip}=require('../skills/convert-tkoolmz-nicolive/scripts/convert.cjs');
+const {writeZip}=require('../../../skills/convert-tkoolmz-nicolive/scripts/convert.cjs');
 const root=path.resolve('dist/Project_Sample_Battle_nicolive');
 const file=path.join(root,'text/Map001.json'),map=JSON.parse(fs.readFileSync(file));
 if(map.events[1]?.pages.length!==1||map.events[1].pages[0].conditions.selfSwitchCh!=='A')throw new Error('Review changed event before applying this content-specific repair.');

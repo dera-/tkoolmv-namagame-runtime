@@ -5,6 +5,7 @@ import { TouchInput } from "../core/TouchInput";
 import { Utils } from "../core/Utils";
 import type { Scene_Base } from "../scenes/SceneBase";
 import { AudioManager } from "./AudioManager";
+import { EffectManager } from "./EffectManager";
 import { DataManager } from "./DataManager";
 import * as GL from "./globals";
 import { ImageManager } from "./ImageManager";
@@ -22,15 +23,12 @@ function assignAsset(targetScene: g.Scene) {
 	// ダウンロード完了したデータを利用可能にする。
 	// TODO v3 のアセットアクセッサ (g.game.scene().asset) を使うようにして、この代入をなくす。
 	DataManager._requestedDataNames = DataManager._requestedDataNames.filter((pair) => {
-		// NOTE: ! グローバル変数に変数名でアクセスしている。
-		// グローバル変数ではなくハッシュテーブル的なものにすべて収まっている形にしたほうが品が良いかも。
-		// window[pair.name] = JSON.parse((pushedScene.assets[Utils.flatten(pair.src)] as g.TextAsset).data);
-		// DataManager.onLoad(window[pair.name]);
 		const anAsset = targetScene.assets[Utils.flatten(pair.src)];
 		if (anAsset) {
-			// TODO: グローバル変数に直接代入するのではなく、setter経由で値を渡すように
-			(GL as any)[pair.name] = JSON.parse((anAsset as g.TextAsset).data);
-			DataManager.onLoad((GL as any)[pair.name]);
+			const data = JSON.parse((anAsset as g.TextAsset).data);
+			(GL as any)[pair.name] = data;
+			PluginManager.publishDatabase(pair.name, data);
+			DataManager.onLoad(data);
 		}
 		return !anAsset;
 	});
@@ -443,8 +441,10 @@ export class SceneManager {
 			mvScene.thisSceneLoaded = true;
 
 			const updateSceneManager = () => {
+				EffectManager.deferRedraw = false;
 				SceneManager.update();
-				akashicScene.modified();
+				// Keep explicit entity invalidations (input, HUD, etc.) intact.
+				if (!EffectManager.deferRedraw) akashicScene.modified();
 			};
 
 			akashicScene.onUpdate.add(updateSceneManager);
@@ -464,7 +464,7 @@ export class SceneManager {
 			}
 
 			if (this.isCurrentSceneStarted()) {
-				this._scene.update();
+				Bitmap.batchDraw(() => this._scene.update());
 			}
 
 			const assetIds: any[] = [];
@@ -584,7 +584,7 @@ export class SceneManager {
 	}
 
 	static snap(): Bitmap {
-		return Bitmap.snap(this._scene.scene);
+		return Bitmap.snap(this._scene.snapshotRoot);
 	}
 
 	static snapForBackground() {

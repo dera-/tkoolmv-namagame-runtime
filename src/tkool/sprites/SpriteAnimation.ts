@@ -3,11 +3,12 @@ import { Graphics } from "../core/Graphics";
 import { Sprite } from "../core/Sprite";
 import { Utils } from "../core/Utils";
 import { AudioManager } from "../managers/AudioManager";
-import { EffectManager } from "../managers/EffectManager";
+import { BakedEffect, EffectManager } from "../managers/EffectManager";
 import { Point } from "../PIXI/Point";
 // RPG Maker MZ 1.9.0 logic, with Akashic platform adapters.
 
 export class Sprite_Animation extends Sprite {
+	private _baked: BakedEffect;
 	static _checker1: any;
 
 	static _checker2: any;
@@ -60,9 +61,12 @@ export class Sprite_Animation extends Sprite {
 		this._mirror = mirror;
 		this._delay = delay;
 		this._previous = previous;
-		const playback = animation.effectName ? EffectManager.acquirePlayback(animation.effectName) : null;
+		this._baked = EffectManager.baked.get(animation.effectName);
+		const playback = animation.effectName && !this._baked ? EffectManager.acquirePlayback(animation.effectName) : null;
 		this._effectContext = playback?.context || null;
 		this._effect = playback?.effect || null;
+		this._hasPlayback = !!(this._effectContext || this._baked);
+		this._pendingFrames = 0;
 		this._playing = true;
 		const timings: any = animation.soundTimings.concat(animation.flashTimings);
 		for (const timing of timings) {
@@ -83,7 +87,11 @@ export class Sprite_Animation extends Sprite {
 			this._delay--;
 		} else if (this._playing) {
 			if (!this._started && this.canStart()) {
-				if (this._effect) {
+				if (this._baked) {
+					// Keep the same random sequence as native playback.
+					g.game.random.generate();
+					this._started = true;
+				} else if (this._effect) {
 					if (this._effect.isLoaded) {
 						this._handle = this._effectContext.play(this._effect, 0, 0, 0);
 						if (this._handle) this._handle.setRandomSeed(Math.floor(g.game.random.generate() * 0x100000000));
@@ -96,11 +104,27 @@ export class Sprite_Animation extends Sprite {
 				}
 			}
 			if (this._started) {
-				if (this._effectContext) this._effectContext.update(60 / g.game.fps);
-				this.updateEffectGeometry();
+				if (this._effectContext) this.updateParticles();
 				this.updateMain();
 				this.updateFlash();
 			}
+		}
+	}
+
+	private updateParticles(): void {
+		this._pendingFrames += 60 / g.game.fps;
+		if (this._frameIndex > 0 && this._frameIndex + 1 < this._effectDuration && !EffectManager.shouldSample()) {
+			EffectManager.deferRedraw = true;
+			return;
+		}
+		this._effectContext.update(this._pendingFrames);
+		this._pendingFrames = 0;
+		if (this._handle?.exists) {
+			this.updateEffectGeometry();
+		} else {
+			// Native particles can expire before later sounds, flashes or the gameplay wait.
+			EffectManager.releasePlayback(this._animation.effectName, this._effectContext, this._effect);
+			this._effectContext = this._effect = this._handle = null;
 		}
 	}
 
@@ -152,6 +176,7 @@ export class Sprite_Animation extends Sprite {
 			if (timing.frame === this._frameIndex) {
 				this._flashColor = Utils.cloneArray(timing.color);
 				this._flashDuration = timing.duration;
+				this._flashStart = timing.duration;
 			}
 		}
 	}
@@ -160,7 +185,7 @@ export class Sprite_Animation extends Sprite {
 		if (
 			this._frameIndex > this._maxTimingFrames &&
 			this._flashDuration === 0 &&
-			(!this._effectContext || this._frameIndex >= this._effectDuration)
+			(!this._hasPlayback || this._frameIndex >= this._effectDuration)
 		) {
 			this._playing = false;
 		}
@@ -170,6 +195,7 @@ export class Sprite_Animation extends Sprite {
 		if (this._flashDuration > 0) {
 			const d: any = this._flashDuration--;
 			this._flashColor[3] *= (d - 1) / d;
+			if (d !== this._flashStart && d > 1 && !EffectManager.shouldSample()) return;
 			for (const target of this._targets) {
 				target.setBlendColor(this._flashColor);
 			}
@@ -187,7 +213,23 @@ export class Sprite_Animation extends Sprite {
 	}
 
 	renderSelf(renderer: g.Renderer): boolean {
-		if (this._targets.length && this._handle?.exists && this._effectContext) {
+		if (this._baked && this._targets.length && this._frameIndex > 0) {
+			const frame = this._baked.frames[Math.floor((this._frameIndex - 1) / 2)];
+			if (!frame) return true;
+			const pos = this.targetPosition();
+			const units = this._viewportSize / (2 * (1 + (10 * this._viewportSize) / Graphics.height));
+			const scale = units * this._animation.scale / (100 * this._baked.units);
+			const sx = g.game.width / Graphics.width, sy = g.game.height / Graphics.height;
+			const image = g.game.assets[frame.asset] as g.ImageAsset;
+			renderer.save();
+			// targetPosition already includes the plugin's layout scale.
+			renderer.setTransform([sx * scale * (this._mirror ? -1 : 1), 0, 0, sy * scale,
+				sx * (pos.x + this._animation.offsetX), sy * (pos.y + this._animation.offsetY)]);
+			renderer.drawImage(image.asSurface(), frame.sx, frame.sy, frame.w, frame.h, frame.x, frame.y);
+			renderer.restore();
+			return true;
+		}
+		if (this._targets.length && this._handle && this._effectContext) {
 			const pos = this.targetPosition();
 			// Match MZ's 4096px viewport and perspective projection at camera z=10.
 			const units = this._viewportSize / (2 * (1 + (10 * this._viewportSize) / Graphics.height));

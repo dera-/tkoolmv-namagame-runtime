@@ -1,8 +1,22 @@
 import * as effekseer from "@akashic-extension/effekseer-for-akashic-engine";
 import { Graphics } from "../core/Graphics";
 
+export interface BakedEffect {
+	name: string;
+	units: number;
+	frames: Array<{ asset: string; sx: number; sy: number; w: number; h: number; x: number; y: number } | null>;
+}
+
 /** Akashic assets and renderer adapter for MZ's Effekseer animations. */
 export class EffectManager {
+	static baked = new Map<string, BakedEffect>();
+	static effectFps = 60;
+	static deferRedraw = false;
+
+	static shouldSample(): boolean {
+		return this.effectFps !== 30 || g.game.fps !== 60 || Graphics.frameCount % 2 === 0;
+	}
+
 	static _ready = false;
 	static _error: Error = null;
 	static _contexts = new Map<effekseer.EffekseerContext, Set<any>>();
@@ -14,6 +28,13 @@ export class EffectManager {
 
 	static acquirePlayback(filename: string): { context: effekseer.EffekseerContext; effect: any } {
 		const scene = g.game.scene();
+		// Only one animation may drive a context's camera and update loop at a time.
+		// Preloads can belong to the bootstrap scene, which stays alive under the game scene.
+		const cached = this._preloads.get(filename);
+		if (cached?.effect?.isLoaded && this._contexts.has(cached.context) && !this._activePlaybacks.has(cached.context)) {
+			this._activePlaybacks.add(cached.context);
+			return cached;
+		}
 		const index = this._idlePlaybacks.findIndex(entry => entry.filename === filename && entry.scene === scene);
 		if (index >= 0) {
 			const entry = this._idlePlaybacks.splice(index, 1)[0];
@@ -38,6 +59,7 @@ export class EffectManager {
 			return;
 		}
 		context.stopAll();
+		if (context === this._preloadContext) return;
 		this._idlePlaybacks.push({ filename, context, effect, scene: this._destroyHandlers.get(context).scene });
 		// Bound native memory; concurrent animations never share a context.
 		if (this._idlePlaybacks.length > 4) {
@@ -47,22 +69,31 @@ export class EffectManager {
 	}
 
 	static initialize(done: () => void): void {
+		this.baked.clear();
+		const atlas = g.game.assets.baked_effects as g.TextAsset;
+		if (atlas) {
+			for (const animation of JSON.parse(atlas.data) as BakedEffect[]) this.baked.set(animation.name, animation);
+			// MZ plugins check this flag before scheduling animation, sound and flash.
+			Graphics.effekseer = { baked: true };
+			done();
+			return;
+		}
 		const wasm = g.game.assets.effekseer_wasm as g.BinaryAsset;
 		if (!wasm) {
 			done();
 			return;
 		}
-		effekseer.initRuntimeWithWasmBinary(
-			wasm.data,
-			() => {
-				this._ready = true;
-				this.getPreloadContext();
-				done();
-			},
-			() => {
-				throw new Error("Effekseer WASM initialization failed");
-			},
-		);
+		const ready = (): void => {
+			this._ready = true;
+			this.getPreloadContext();
+			done();
+		};
+		// Canvas and the headless runner use the library's NullContext. They
+		// still run the same timing, sound, flash and random seed logic.
+		if (!rendererHasWebGL()) return ready();
+		effekseer.initRuntimeWithWasmBinary(wasm.data, ready, () => {
+			throw new Error("Effekseer WASM initialization failed");
+		});
 	}
 
 	static createContext(): effekseer.EffekseerContext {
@@ -89,6 +120,7 @@ export class EffectManager {
 
 	static load(filename: string, context?: effekseer.EffekseerContext): any {
 		if (!filename) return null;
+		if (this.baked.has(filename)) return { isLoaded: true };
 		if (!context) {
 			if (!this._ready) return null;
 			// MZ plugins call load(name) to preload. Native effects belong to a
@@ -144,6 +176,7 @@ export class EffectManager {
 	static clear(): void {
 		this._contexts.forEach((effects, context) => {
 			if (context === this._preloadContext) {
+				this._activePlaybacks.delete(context);
 				context.stopAll();
 				for (const effect of Array.from(effects)) context.releaseEffect(effect);
 				effects.clear();

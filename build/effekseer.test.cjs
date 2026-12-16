@@ -15,8 +15,43 @@ try{
  const animation=new runtime.Sprite_Animation();
  animation.setup([target],{effectName:'SlashPhysical',soundTimings:[],flashTimings:[],rotation:{x:0,y:0,z:0},scale:100,speed:100,offsetX:0,offsetY:0,displayType:0},false,0,null);
  animation.update();animation.renderSelf(g.game.renderers[0]);assert.equal(draws,1);
- for(let i=0;i<120;i++)animation.update();assert.equal(animation.isPlaying(),false);assert.equal(updates,60,'duration must not depend on visual handle lifetime');
+ for(let i=1;i<59;i++)animation.update();
+ assert.equal(animation.isPlaying(),true);
+ assert.equal(updates,6,'stop native work once particles expire');
+ assert.equal(runtime.EffectManager._activePlaybacks.size,0);
+ animation.update();
+ assert.equal(animation.isPlaying(),false);
  animation.destroy();assert.equal(released,0);assert.equal(stopped,1);assert.equal(runtime.EffectManager._idlePlaybacks.length,1);
+ // Hold a visual handle open for a full second and compare the two update rates.
+ const originalSe=runtime.AudioManager.playSe;
+ for(const fps of [60,30]){
+  const steps=[],sounds=[],flashes=[];
+  handle.exists=true;
+  context.update=delta=>steps.push(delta);
+  runtime.EffectManager.effectFps=fps;
+  const visual=new runtime.Sprite_Animation();
+  runtime.AudioManager.playSe=()=>sounds.push(visual._frameIndex);
+  visual.setup([{setBlendColor:color=>flashes.push(color[3])}],
+   {...animation._animation,displayType:2,durationFrames:60,soundTimings:[{frame:3,se:{}}],flashTimings:[{frame:1,duration:7,color:[255,255,255,140]}]},false,0,null);
+  draws=0;
+  for(let i=0;i<60;i++){
+   runtime.Graphics.frameCount=i;
+   runtime.EffectManager.deferRedraw=false;
+   visual.update();
+   if(!runtime.EffectManager.deferRedraw)visual.renderSelf(g.game.renderers[0]);
+   assert.equal(visual.isPlaying(),i<59);
+  }
+  assert.equal(steps.length,fps===30?31:60);
+  assert.equal(draws,steps.length);
+  assert.equal(steps.reduce((a,b)=>a+b),60);
+  assert.deepEqual(sounds,[3]);
+  assert.equal(flashes[0],120);
+  assert.equal(flashes.at(-1),0);
+  assert.equal(flashes.length,fps===30?5:7);
+  visual.destroy();
+ }
+ runtime.EffectManager.effectFps=60;
+ runtime.AudioManager.playSe=originalSe;
  runtime.EffectManager.release(context,effect);assert.equal(released,1,'release must be idempotent');
  let preloadLoads=0,preloadReleases=0;const preloadContexts=[];
  ea.utils.createEffekseerContext=()=>{const c={effects:new Set(),loadEffectBinaryAsset(asset,scale,onLoad,onError){preloadLoads++;this.onError=onError;const e={isLoaded:false};this.effects.add(e);return e;},stopAll(){},releaseEffect(e){assert.ok(this.effects.delete(e));preloadReleases++;}};preloadContexts.push(c);return c;};

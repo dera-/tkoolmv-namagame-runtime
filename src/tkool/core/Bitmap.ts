@@ -6,10 +6,39 @@ import { Utils } from "./Utils";
 declare const console: any;
 
 const fontMap: g.DynamicFont[] = [];
+const widths = new WeakMap<g.DynamicFont, Map<string, number>>();
+
+// Akashic binds a framebuffer and commits pending vertices on every begin/end.
+// Keep only the current WebGL target open during a synchronous scene update.
+let batching = false;
+let activeRenderer: g.Renderer | null = null;
+
+function flushDraws(): void {
+	const renderer = activeRenderer;
+	activeRenderer = null;
+	if (renderer) renderer.end();
+}
+
+function drawOn(renderer: g.Renderer, draw: (renderer: g.Renderer) => void): void {
+	if (renderer !== activeRenderer) {
+		flushDraws();
+		renderer.begin();
+		const webgl = renderer as any;
+		if (batching && webgl._shared?._context && webgl._renderTarget?.texture) activeRenderer = renderer;
+	}
+	renderer.save();
+	try {
+		draw(renderer);
+	} finally {
+		renderer.restore();
+		if (activeRenderer !== renderer) renderer.end();
+	}
+}
 
 const unreadableRenderers = new WeakSet<g.Renderer>();
 
 function readImageData(renderer: g.Renderer, x: number, y: number, width: number, height: number): ReturnType<g.Renderer["_getImageData"]> {
+	flushDraws();
 	if (unreadableRenderers.has(renderer)) return null;
 	renderer.begin();
 	try {
@@ -66,7 +95,83 @@ export type BitmapLoadingState =
 	| "loaded" // loaded. isReady() === true, so It's usable.
 	| "error"; // error occurred
 
+type HudCommand =
+	| ["clear", g.Surface]
+	| ["blt", object, ...Parameters<Bitmap["blt"]>]
+	| ["fill", number, ...Parameters<Bitmap["fillRect"]>]
+	| ["text", number, number, string, string, number, ...Parameters<Bitmap["drawText"]>];
+
 export class Bitmap {
+	// Opt-in for HUD layers rebuilt from a full clear, static images, text and rectangles.
+	// Keep the actual MZ draw routine running so layout and hit testing stay current.
+	private _hudCommands: HudCommand[] = null;
+	private _previousHud: HudCommand[] = null;
+
+	static redrawHud(layers: Bitmap[], draw: () => void): void {
+		if (layers.some(layer => !layer || layer._hudCommands)) return draw();
+		for (const layer of layers) layer._hudCommands = [];
+		try {
+			draw();
+			for (const layer of layers) layer._commitHud();
+		} finally {
+			for (const layer of layers) layer._hudCommands = null;
+		}
+	}
+
+	private _commitHud(): void {
+		const commands = this._hudCommands;
+		this._hudCommands = null;
+		if (!commands.length) return;
+		const prev = this._previousHud;
+		if (prev && prev.length === commands.length && commands.every((cmd, i) => Utils.isArrayEqual(cmd, prev[i]))) return;
+		this._previousHud = null;
+		const { paintOpacity, fontSize, textColor, outlineWidth, outlineColor } = this;
+		try {
+			for (const cmd of commands) {
+				switch (cmd[0]) {
+					case "clear":
+						this.clear();
+						break;
+					case "blt": {
+						const [, , ...args] = cmd;
+						this.blt(...args);
+						break;
+					}
+					case "fill": {
+						const [, opacity, ...args] = cmd;
+						this.paintOpacity = opacity;
+						this.fillRect(...args);
+						break;
+					}
+					case "text": {
+						const [, opacity, size, color, outline, width, ...args] = cmd;
+						this.paintOpacity = opacity;
+						this.fontSize = size;
+						this.textColor = color;
+						this.outlineColor = outline;
+						this.outlineWidth = width;
+						this.drawText(...args);
+						break;
+					}
+				}
+			}
+			if (commands[0][0] === "clear") this._previousHud = commands;
+		} finally {
+			Object.assign(this, { paintOpacity, fontSize, textColor, outlineWidth, outlineColor });
+		}
+	}
+
+	static batchDraw(update: () => void): void {
+		if (batching) return update();
+		batching = true;
+		try {
+			update();
+		} finally {
+			batching = false;
+			flushDraws();
+		}
+	}
+
 	// for iOS. img consumes memory. so reuse it.
 	// Bitmap._reuseImages = [];
 
@@ -170,7 +275,7 @@ export class Bitmap {
 			const renderer = surface.renderer();
 			renderer.begin();
 			renderer.save();
-			const children = stage.children;
+			const children = stage.children ?? [];
 			for (let i = 0; i < children.length; i++) {
 				const child = children[i];
 				child.render(renderer);
@@ -323,6 +428,7 @@ export class Bitmap {
 	}
 
 	get context(): any {
+		flushDraws();
 		if (this._image && this.__surface === this._image.asSurface()) this._createCanvas();
 		const renderer = this._surface.renderer() as any;
 		if (
@@ -383,6 +489,7 @@ export class Bitmap {
 	}
 
 	resize(width: number, height: number) {
+		flushDraws();
 		width = Math.max(width || 0, 1);
 		height = Math.max(height || 0, 1);
 		// this._canvas.width = width;
@@ -390,7 +497,7 @@ export class Bitmap {
 		// this._baseTexture.width = width;
 		// this._baseTexture.height = height;
 
-		// TODO: 以前の内容をコピーする必要がある？
+		if (this.__surface && this.__surface !== this._image?.asSurface()) this.__surface.destroy();
 		this.__surface = g.game.resourceFactory.createSurface(width, height);
 	}
 
@@ -409,6 +516,13 @@ export class Bitmap {
 	 * @param {Number} [dh=sh] The height to draw the image in the destination
 	 */
 	blt(source: Bitmap, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw?: number, dh?: number) {
+		if (this._hudCommands) {
+			// Never assume a mutable or still-loading bitmap has the same pixels.
+			const asset = source._image && source.__surface === source._image.asSurface() ? source._image : {};
+			this._hudCommands.push(["blt", asset, source, sx, sy, sw, sh, dx, dy, dw, dh]);
+			return;
+		}
+		this._previousHud = null;
 		// dw = dw || sw;
 		// dh = dh || sh;
 		// if (sx >= 0 && sy >= 0 && sw > 0 && sh > 0 && dw > 0 && dh > 0 &&
@@ -421,16 +535,10 @@ export class Bitmap {
 		dw = dw || sw;
 		dh = dh || sh;
 		if (sx >= 0 && sy >= 0 && sw > 0 && sh > 0 && dw > 0 && dh > 0 && sx + sw <= source.width && sy + sh <= source.height) {
-			const renderer = this._surface.renderer();
-			renderer.begin();
-			renderer.save();
-
-			renderer.transform([dw / sw, 0, 0, dh / sh, dx, dy]);
-			renderer.drawImage(source._surface, sx, sy, sw, sh, 0, 0);
-
-			renderer.restore();
-			renderer.end();
-
+			drawOn(this._surface.renderer(), renderer => {
+				renderer.transform([dw / sw, 0, 0, dh / sh, dx, dy]);
+				renderer.drawImage(source._surface, sx, sy, sw, sh, 0, 0);
+			});
 			this._setDirty();
 		}
 	}
@@ -467,16 +575,10 @@ export class Bitmap {
 		dw = dw || sw;
 		dh = dh || sh;
 		if (sx >= 0 && sy >= 0 && sw > 0 && sh > 0 && dw > 0 && dh > 0 && sx + sw <= source.width && sy + sh <= source.height) {
-			const renderer = this._surface.renderer();
-			renderer.begin();
-			renderer.save();
-
-			renderer.transform([dw / sw, 0, 0, dh / sh, dx, dy]);
-			renderer.drawImage(source._image.asSurface(), sx, sy, sw, sh, 0, 0);
-
-			renderer.restore();
-			renderer.end();
-
+			drawOn(this._surface.renderer(), renderer => {
+				renderer.transform([dw / sw, 0, 0, dh / sh, dx, dy]);
+				renderer.drawImage(source._image.asSurface(), sx, sy, sw, sh, 0, 0);
+			});
 			this._setDirty();
 		}
 	}
@@ -536,6 +638,8 @@ export class Bitmap {
 	 * @param {Number} height The height of the rectangle to clear
 	 */
 	clearRect(x: number, y: number, width: number, height: number) {
+		this._previousHud = null;
+		flushDraws();
 		// this._context.clearRect(x, y, width, height);
 		// this._setDirty();
 
@@ -592,6 +696,19 @@ export class Bitmap {
 	 * @method clear
 	 */
 	clear() {
+		if (this._hudCommands) {
+			this._hudCommands.length = 0;
+			this._hudCommands.push(["clear", this._surface]);
+			return;
+		}
+		this._previousHud = null;
+		const renderer = this._surface.renderer();
+		if ((renderer as any)._renderTarget?.texture && typeof renderer.clear === "function") {
+			// Clear the bound framebuffer directly instead of blending a full-screen rectangle.
+			flushDraws();
+			drawOn(renderer, r => r.clear());
+			return;
+		}
 		this.clearRect(0, 0, this.width, this.height);
 	}
 
@@ -606,6 +723,11 @@ export class Bitmap {
 	 * @param {String} color The color of the rectangle in CSS format
 	 */
 	fillRect(x: number, y: number, width: number, height: number, color: string) {
+		if (this._hudCommands) {
+			this._hudCommands.push(["fill", this.paintOpacity, x, y, width, height, color]);
+			return;
+		}
+		this._previousHud = null;
 		// var context = this._context;
 		// context.save();
 		// context.fillStyle = color;
@@ -613,16 +735,10 @@ export class Bitmap {
 		// context.restore();
 		// this._setDirty();
 
-		const renderer = this._surface.renderer();
-		renderer.begin();
-		renderer.save();
-
-		renderer.opacity(this.paintOpacity / MAX_PAINT_OPACITY);
-
-		renderer.fillRect(x, y, width, height, color);
-
-		renderer.restore();
-		renderer.end();
+		drawOn(this._surface.renderer(), renderer => {
+			renderer.opacity(this.paintOpacity / MAX_PAINT_OPACITY);
+			renderer.fillRect(x, y, width, height, color);
+		});
 	}
 
 	/**
@@ -776,6 +892,12 @@ export class Bitmap {
 	 * @param {String} align The alignment of the text
 	 */
 	drawText(_text: string | number, x: number, y: number, maxWidth: number, lineHeight: number, align?: string) {
+		if (this._hudCommands) {
+			this._hudCommands.push(["text", this.paintOpacity, this.fontSize, this.textColor, this.outlineColor,
+				this.outlineWidth, _text, x, y, maxWidth, lineHeight, align]);
+			return;
+		}
+		this._previousHud = null;
 		// Note: Firefox has a bug with textBaseline: Bug 737852
 		//       So we use "alphabetic" here.
 		// if (text !== undefined) {
@@ -814,18 +936,14 @@ export class Bitmap {
 				tx += maxWidth;
 			}
 
-			const renderer = this._surface.renderer();
-
-			renderer.begin();
-			renderer.save();
-
-			// context.textAlign = align
-			this._textAlign = align ?? null;
-			this._drawTextBody(text, tx, ty, maxWidth);
-			this._textAlign = null; // _textAlignはテキスト描画時にしか利用しないので、テキスト描画終了時に初期値に戻しておく
-
-			renderer.restore();
-			renderer.end();
+			drawOn(this._surface.renderer(), () => {
+				this._textAlign = align ?? null;
+				try {
+					this._drawTextBody(text, tx, ty, maxWidth);
+				} finally {
+					this._textAlign = null;
+				}
+			});
 			this._setDirty();
 		}
 	}
@@ -846,16 +964,26 @@ export class Bitmap {
 		// return width;
 
 		const font = getFont(this.fontSize, this.textColor, this.outlineColor, this.outlineWidth);
+		let cache = widths.get(font);
+		if (!cache) widths.set(font, (cache = new Map()));
+		const cached = cache.get(text);
+		if (cached !== undefined) return cached;
 		let width = 0;
+		let valid = true;
 		const glyphScale = this.fontSize / font.size;
 		for (let i = 0; i < text.length; i++) {
 			const code = g.Util.charCodeAt(text, i);
 			const glyph = font.glyphForCharacter(code);
 			const glyphWidth = glyph.advanceWidth * glyphScale;
 			if (!glyph.isSurfaceValid) {
+				valid = false;
 				continue;
 			}
 			width += glyphWidth;
+		}
+		if (valid && text.length <= 128) {
+			if (cache.size >= 256) cache.clear();
+			cache.set(text, width);
 		}
 
 		return width;
@@ -1099,6 +1227,7 @@ export class Bitmap {
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	_akashic_destroy(): void {
+		flushDraws();
 		if (this.__surface && this.__surface !== this._image?.asSurface()) this.__surface.destroy();
 		this.__surface = null;
 
@@ -1285,6 +1414,7 @@ export class Bitmap {
 	}
 
 	private _createCanvas(width?: number, height?: number): void {
+		flushDraws();
 		// this.__canvas = this.__canvas || document.createElement('canvas');
 		// this.__context = this.__canvas.getContext('2d');
 

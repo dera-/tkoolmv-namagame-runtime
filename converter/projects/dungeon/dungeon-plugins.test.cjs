@@ -1,7 +1,7 @@
-require('./run-mz-tests.cjs');
+require('../../../build/run-mz-tests.cjs');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const {convertPlugin}=require('../skills/convert-tkoolmz-nicolive/scripts/convert-plugins.cjs');
-const runtime=require('../src/tkool/index.ts');
+const {convertPlugin}=require('../../../skills/convert-tkoolmz-nicolive/scripts/convert-plugins.cjs');
+const runtime=require('../../../src/tkool/index.ts');
 const input=path.resolve('samples/cheat-skill-dungeon/js/plugins');
 const names=['RogueContent','RogueRunCore','RogueEnhancements','RogueRevision5','RogueInput','RogueHUD'];
 const sources=Object.fromEntries(names.map(name=>[name,fs.readFileSync(path.join(input,name+'.js'),'utf8')]));
